@@ -1,0 +1,71 @@
+"""Comprobación independiente de los archivos producidos, sin servidores ni tráfico."""
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
+import sys, subprocess, tempfile, shutil, json
+
+ROOT=Path(__file__).resolve().parent
+class Doc(HTMLParser):
+    def __init__(self,path):
+        super().__init__()
+        self.refs=[]; self.meta={};self.h1=0;self.ids=set();self.jsonld=False
+        self.feed(path.read_text())
+    def handle_starttag(self,tag,attrs):
+        obj=dict(attrs)
+        if 'id' in obj:
+            assert obj['id'] not in self.ids, obj['id']
+            self.ids.add(obj['id'])
+        if tag=='h1': self.h1+=1
+        if tag=='meta': self.meta[obj.get('name')]=obj.get('content')
+        if tag=='link' and obj.get('rel')=='canonical': self.canonical=obj['href']
+        if tag=='body':self.mode=obj['data-mode']
+        if tag=='script':self.jsonld=obj.get('type')=='application/ld+json'
+        if tag in ('img','a','link','script'):
+            addr=obj.get('href') or obj.get('src')
+            if addr:self.refs.append(addr)
+    def handle_endtag(self,tag):
+        if tag=='script':self.jsonld=False
+    def handle_data(self,data):
+        if self.jsonld:self.graph=json.loads(data)['@graph']
+def check(folder,count,live,case):
+    docs={f:Doc(f) for f in folder.rglob('*.html')}
+    assert len(docs)==count+1,len(docs)
+    assert len({d.meta['description'] for d in docs.values()})==len(docs)
+    assert len({d.canonical for d in docs.values()})==len(docs)
+    graph={}
+    for f,d in docs.items():
+        graph[f]=set()
+        assert d.h1==1 and d.graph and d.mode==('live' if live else 'review'),f
+        if not live:assert 'noindex' in d.meta['robots']
+        if not case:assert 'aris mining' not in f.read_text().lower()
+        for ref in d.refs:
+            part=urlsplit(ref)
+            if part.scheme:continue
+            if folder.name=='portable':assert not part.path.startswith('/'),ref
+            target=((folder/part.path[1:]) if part.path.startswith('/') else (f.parent/part.path) if part.path else f).resolve()
+            if target.is_dir():target/='index.html'
+            assert target.is_relative_to(folder) and target.is_file(),(f,ref)
+            if part.fragment:assert part.fragment in docs[target].ids,(f,part.fragment)
+            if target in docs:graph[f].add(target)
+    reachable=set();pending=[folder/'index.html']
+    while pending:
+        page=pending.pop()
+        if page in reachable:continue
+        reachable.add(page);pending.extend(graph[page]-reachable)
+    assert len(reachable)==count,set(graph)-reachable
+    if live:
+        urls={node.text for node in ElementTree.parse(folder/'sitemap.xml').iter() if node.tag.endswith('}loc')}
+        assert urls=={d.canonical for d in docs.values() if 'noindex' not in d.meta['robots']}
+    print(folder.name,live,case,len(reachable),'rutas accesibles',sum(len(d.refs) for d in docs.values()),'referencias examinadas')
+if __name__=='__main__':
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp).resolve()
+        shutil.copy2(ROOT/'build.py',root)
+        shutil.copytree(ROOT/'src',root/'src')
+        shutil.copytree(ROOT/'dist/assets',root/'dist/assets')
+        for flags in [[],['--offline'],['--live'],['--live','--without-case']]:
+            subprocess.run([sys.executable,'-B','build.py',*flags],cwd=root,check=True)
+            case='--without-case' not in flags
+            check(root/('portable' if '--offline' in flags else 'dist'),26 if case else 24,'--live' in flags,case)
+

@@ -1,0 +1,64 @@
+<section class="pud" aria-labelledby="pud-title">
+ <div class="pud-shell">
+  <div class="pud-head">
+   <div><span class="pud-tag">Demostración · Datos ficticios</span>
+    <h1 id="pud-title">CI Pulso</h1>
+    <p>Explora las entregas de ACPM del Proyecto Ejemplo. Abre una tirilla para ver cómo se vincula a su remisión.</p>
+   </div>
+   <a href="/cotizar/?interes=pulso" class="pud-btn">Solicitar evaluación</a>
+  </div>
+  <noscript>Activa JavaScript para filtrar y consultar las entregas.</noscript>
+  <div class="pud-filter">
+   <label>Periodo<select id="pud-period">
+   <option value="3">3 de junio de 2026</option>
+   <option value="week">1 al 7 de junio de 2026</option>
+   <option value="1">1 de junio de 2026</option>
+   <option value="2">2 de junio de 2026</option>
+   <option value="4">4 de junio de 2026</option>
+   <option value="5">5 de junio de 2026</option>
+   <option value="6">6 de junio de 2026</option>
+   <option value="7">7 de junio de 2026</option>
+   </select></label>
+   <label>Frente<select id="pud-front"></select></label>
+   <label>Equipo o tanque<select id="pud-target"></select></label>
+   <label>Tirilla o remisión<input id="pud-query" type="search" placeholder="Ej. T-101" maxlength="32"></label>
+   <button class="pud-reset" type="button">Restablecer</button>
+  </div>
+  <div class="pud-duo">
+   <div class="pud-kpi">
+    <svg aria-hidden="true" viewBox="0 0 300 200" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M0 110H117L166 60H238L305 -7M35 191L114 112H179L272 205M85 215L188 112H248L316 44M195 219L245 169H315"/>
+    <path stroke="#ffdd21" stroke-width="3" d="M25 147H110L165 92H223L266 49"/>
+    <circle cx="266" cy="49" r="14" fill="#ffdd21" fill-opacity=".2" stroke="#ffdd21"/><circle cx="266" cy="49" r="6" fill="#ffdd21" stroke="none"/></svg>
+    <h2>ACPM entregado</h2>
+    <div role="status" id="pud-total"></div>
+    <small id="pud-cut"></small>
+   </div>
+   <div class="pud-plot">
+    <h2>Galones por destino</h2>
+    <p>Selecciona una barra para filtrar por destino.</p>
+    <div id="pud-chart"></div>
+   </div>
+  </div>
+  <div class="pud-records">
+   <div class="pud-row"><h2>Entregas y soportes</h2>
+    <button type="button" class="pud-btn" id="pud-export">Exportar CSV</button>
+   </div>
+   <p role="status" id="pud-file"></p>
+   <table aria-label="Entregas de ACPM filtradas"><thead><tr><th>Fecha y hora</th><th>Frente</th><th>Destino</th><th>Galones</th><th>Remisión</th><th>Tirilla</th></tr></thead><tbody id="pud-list"></tbody></table>
+   <div id="pud-empty" hidden><p>No hay entregas para esta búsqueda. Cambia los filtros o vuelve al ejemplo inicial.</p><button type="button" class="pud-reset">Restablecer filtros</button></div>
+   <p class="pud-note">Cada tirilla cuenta una vez. La remisión agrupa entregas y no suma galones adicionales. Una descarga al tanque no indica cuánto consumió cada máquina. Este reporte no determina existencias ni facturación.</p>
+  </div>
+  <aside class="pud-sim">
+   <label>Simular conciliación de R-40<select id="pud-mode"><option value="ok">Registro original</option><option value="diff">Diferencia de volumen</option><option value="missing">Falta de soporte</option></select></label>
+   <div id="pud-alert" role="status"></div>
+  </aside>
+  <p class="pud-note">Ensayo independiente del reporte filtrado. Los cambios son simulados y no alteran el archivo exportado. Una diferencia requiere revisión y por sí sola no prueba fraude.</p>
+  <nav aria-label="Más información sobre las entregas"><a href="/pulso/">Conoce CI Pulso</a><a href="/como-entregamos/">Cómo entregamos</a><a href="/compras/ficha-de-proveedor/">Ficha para Compras</a></nav>
+ </div>
+ <dialog id="pud-detail" aria-labelledby="pud-ticket">
+  <div class="pud-row"><span class="pud-tag">Ejemplo ficticio · ACPM</span><form method="dialog"><button type="submit" class="pud-close" autofocus>Cerrar</button></form></div>
+  <div id="pud-content"></div>
+  <button type="button" id="pud-print" class="pud-btn">Imprimir ficha</button>
+ </dialog>
+</section>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} | CI Pulso</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a href="#contenido" class="skip">Saltar al contenido</a>
+<header><div class="wrap flex">
+<a class="brand" href="/"><img src="/assets/ranita.webp" alt="C.I. Centro" width="64" height="64">CI Pulso</a>
+{% if g.uid %}
+<nav class="flex" aria-label="Cuenta"><a href="/proyectos">Proyectos</a>
+{% if p %}<a href="/entregas?proyecto={{ p.id }}">Entregas</a><a href="/informes?proyecto={{ p.id }}">Informes</a>{% endif %}
+<form method="post" action="/salir"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button>Salir</button></form></nav>
+{% endif %}
+</div></header>
+<main class="wrap" id="contenido">
+{% if p %}<p>{{ p.client }} · {{ p.name }} · Contrato {{ p.contract }}</p>{% endif %}
+<h1>{{ title }}</h1>
+{% if error %}
+<p>Revise los filtros o vuelva a seleccionar un proyecto autorizado.</p>
+<a class="btn" href="/">Volver al portal</a>
+{% elif not g.uid %}
+<form class="box login" method="post" action="/acceso">
+<input type="hidden" name="csrf" value="{{ session.csrf }}">
+{% if failed or blocked %}<p role="alert">{{ 'Intente de nuevo en diez minutos.' if blocked else 'No pudimos validar los datos de acceso.' }}</p>{% endif %}
+<label>Correo corporativo<input type="email" name="email" required maxlength="254" autocomplete="username"></label>
+<label>Contraseña<input type="password" name="password" maxlength="256" required autocomplete="current-password"></label>
+<button>Ingresar</button>
+<details id="ayuda"><summary>Recuperar el acceso</summary>
+<p>Solicite al responsable del contrato verificar su identidad y gestionar la recuperación con C.I. Centro. Nunca comparta su contraseña por correo.</p>
+<a href="mailto:comercial@cicentro.com.co?subject=Acceso%20a%20CI%20Pulso">Solicitar asistencia</a></details>
+</form>
+{% elif projects is defined %}
+<div class="cards">
+{% for item,span in projects %}
+<article class="box">
+<small>{{ item.client }} · Contrato {{ item.contract }}</small><h2>{{ item.name }}</h2>
+{% if span[2] %}
+<p>{{ span[2] }} entregas<br>{{ span[0] }} al {{ span[1] }}</p><small>Actualización en Colombia · {{ item.cutoff }}</small>
+{% else %}<p>Sin registros publicados.</p>{% endif %}
+<p class="flex"><a class="btn" href="/entregas?proyecto={{ item.id }}">Entregas</a>
+<a href="/informes?proyecto={{ item.id }}">Ver informe</a></p></article>
+{% else %}<p>Su cuenta aún no tiene proyectos asignados. <a href="mailto:comercial@cicentro.com.co">Pedir asistencia</a></p>{% endfor %}
+</div>
+{% elif d %}
+<article class="box">
+<div class="flex"><h2>{{ d.hundredths|gal }} gal</h2> {{ d.day }} · {{ d.hour }} (Colombia)</div>
+<dl>{% for name,value in [('Frente',d.front),('Destino',d.target),('Modalidad','A tanque' if d.mode=='tanque' else 'A máquina'),('Tirilla',d.ticket),('Remisión',d.dispatch),('Calidad',d.quality or 'Sin registro publicado'),('Novedad',d.issue or 'Sin registro publicado'),('Versión de ingreso',d.revision)] %}
+<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+{% if d.attached and p.role=='informes' %}<a class="btn" href="/entregas/{{ d.id }}/soporte?proyecto={{ p.id }}">Descargar soporte PDF</a>
+{% elif d.attached %}<p>La descarga requiere permiso de informes.</p>{% else %}<p>Sin soporte PDF adjunto.</p>{% endif %}
+<p><a href="mailto:liderlogistica@cicentro.com.co?subject=Consulta%20sobre%20entrega">Reportar una diferencia a Logística</a></p>
+</article>
+{% else %}
+<p>{{ 'Corte del '+p.cutoff+' · Hora de Colombia · Versión '+p.revision|string if p.cutoff else 'Pendiente de publicación' }}</p>
+<form method="get" class="box filters">
+<input type="hidden" name="proyecto" value="{{ p.id }}">
+<label>Desde<input type="date" name="desde" value="{{ query.desde }}"></label>
+<label>Hasta<input type="date" name="hasta" value="{{ query.hasta }}"></label>
+<label>Frente<select name="frente"><option value="">Todos</option>
+{% for f in fronts %}<option {% if query.frente==f %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></label>
+<label>Modalidad<select name="modalidad"><option value="">Todas</option><option value="maquina" {% if query.modalidad=='maquina' %}selected{% endif %}>Máquina</option><option value="tanque" {% if query.modalidad=='tanque' %}selected{% endif %}>Tanque</option></select></label>
+<label>Destino exacto<input name="destino" value="{{ query.destino }}"></label>
+<label>Tirilla exacta<input name="tirilla" value="{{ query.tirilla }}"></label>
+<button>Aplicar filtros</button><a href="{{ request.path }}?proyecto={{ p.id }}">Limpiar filtros</a>
+</form>
+<div class="summary flex">
+<div><strong>{{ total|gal }} gal</strong><br>{{ count }} entregas en la selección</div>
+{% if report %}
+{% if p.role!='informes' %}<span>Acceso de consulta sin descarga</span>
+{% elif count > 50000 %}<span>Acorte el periodo para exportar hasta 50.000 registros.</span>
+{% elif count %}<a class="btn" href="{{ '/informes/exportar?' + (query|urlencode) }}&amp;version={{ p.revision }}">Descargar CSV filtrado</a>{% endif %}
+{% else %}<a class="btn" href="{{ '/informes?' + (query|urlencode) }}">Ver informe filtrado</a>{% endif %}
+</div>
+{% if report and by_mode %}
+<div class="cards">{% for group in by_mode %}<div class="box"><strong>{{ 'A tanque' if group.mode=='tanque' else 'A máquina' }}</strong><br>{{ group.amount|gal }} gal · {{ group.qty }} registros</div>{% endfor %}</div>
+{% endif %}
+<p>Se suman galones entregados al destino. Para comprobar consumo, inventario o facturación, consulte los registros correspondientes.</p>
+{% if rows %}
+<div class="tablebox" role="region" aria-label="Tabla de entregas, desplazable horizontalmente" tabindex="0">
+<table><caption>Entregas por fecha local · Página {{ page }} de {{ last }}</caption>
+<thead><tr>{% for label in ['Fecha y hora','Frente','Destino','Galones','Tirilla y detalle','Remisión'] %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for item in rows %}<tr><td>{{ item.day }} {{ item.hour }}</td><td>{{ item.front }}</td><td>{{ item.target }}<br><small>{{ 'Tanque' if item.mode=='tanque' else 'Máquina' }}</small></td><td>{{ item.hundredths|gal }}</td><td><a href="/entregas/{{ item.id }}?proyecto={{ p.id }}">{{ item.ticket }}</a></td><td>{{ item.dispatch }}</td></tr>{% endfor %}
+</tbody></table>
+</div>
+<nav class="flex" aria-label="Páginas">
+{% if page>1 %}<a href="{{ request.path }}?{{ query|urlencode }}&amp;pagina={{ page-1 }}">Anterior</a>{% endif %}
+{% if page<last %}<a href="{{ request.path }}?{{ query|urlencode }}&amp;pagina={{ page+1 }}">Siguiente</a>{% endif %}
+</nav>
+{% else %}<p role="status">Sin entregas para esta selección.</p>{% endif %}
+{% endif %}
+</main>
+<footer class="wrap"><small>CI Pulso · Información reservada para clientes autorizados</small></footer>
+</body></html>

@@ -1,0 +1,26 @@
+01|/|Inicio
+02|/soluciones|Comparar modalidades
+03|/soluciones/acpm-a-boca-de-maquina|ACPM a boca de máquina
+04|/soluciones/acpm-a-tanque|ACPM a tanque
+05|/sectores|Sectores
+06|/sectores/mineria|Minería
+07|/sectores/infraestructura|Infraestructura vial
+08|/como-entregamos|Cómo entregamos
+09|/experiencia/aris-mining|Aris Mining
+10|/pulso|CI Pulso
+11|/pulso/demo|Demostración de CI Pulso
+12|/empresa|Empresa
+13|/cobertura|Cobertura
+14|/cotizar|Cotizar
+15|/atencion|Atención
+16|/compras/ficha-de-proveedor|Ficha para Compras
+17|/sectores/industria|Industria
+18|/privacidad|Privacidad
+19|/legal|Información legal
+20|/guias/solicitar-acpm-para-obra|Guía de cotización
+21|/soluciones/almacenamiento-y-mantenimiento|Infraestructura de combustible
+22|/soluciones/respaldo-energetico|Respaldo energético
+23|/experiencia|Experiencias
+24|/guias|Guías técnicas
+25|/guias/conciliar-entregas|Conciliar entregas
+26|/empresa/calidad-y-seguridad|Calidad y seguridad
