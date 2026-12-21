@@ -28,7 +28,7 @@ class Doc(HTMLParser):
         if tag=='script':self.jsonld=False
     def handle_data(self,data):
         if self.jsonld:self.graph=json.loads(data)['@graph']
-def check(folder,count,live,case):
+def check(folder,count,live,case,base_path=''):
     docs={f:Doc(f) for f in folder.rglob('*.html')}
     assert len(docs)==count+1,len(docs)
     assert len({d.meta['description'] for d in docs.values()})==len(docs)
@@ -43,7 +43,11 @@ def check(folder,count,live,case):
             part=urlsplit(ref)
             if part.scheme:continue
             if folder.name=='portable':assert not part.path.startswith('/'),ref
-            target=((folder/part.path[1:]) if part.path.startswith('/') else (f.parent/part.path) if part.path else f).resolve()
+            path=part.path
+            if path.startswith('/') and base_path:
+                assert path==base_path or path.startswith(base_path+'/'),ref
+                path=path[len(base_path):]
+            target=((folder/path.lstrip('/')) if path.startswith('/') else (f.parent/path) if path else f).resolve()
             if target.is_dir():target/='index.html'
             assert target.is_relative_to(folder) and target.is_file(),(f,ref)
             if part.fragment:assert part.fragment in docs[target].ids,(f,part.fragment)
@@ -64,8 +68,8 @@ if __name__=='__main__':
         shutil.copy2(ROOT/'build.py',root)
         shutil.copytree(ROOT/'src',root/'src')
         shutil.copytree(ROOT/'dist/assets',root/'dist/assets')
-        for flags in [[],['--offline'],['--live'],['--live','--without-case']]:
+        for flags,base_path in [([],''),(['--base-path','/cicentromvp'],'/cicentromvp'),(['--offline'],''),(['--live'],''),(['--live','--without-case'],'')]:
             subprocess.run([sys.executable,'-B','build.py',*flags],cwd=root,check=True)
             case='--without-case' not in flags
-            check(root/('portable' if '--offline' in flags else 'dist'),26 if case else 24,'--live' in flags,case)
+            check(root/('portable' if '--offline' in flags else 'dist'),26 if case else 24,'--live' in flags,case,base_path)
 

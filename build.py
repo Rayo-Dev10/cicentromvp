@@ -10,8 +10,13 @@ args.add_argument('--portal', help='Origen HTTPS real del portal habilitado')
 args.add_argument('--live',action='store_true',help='Permite indexación y envío al servidor de solicitudes')
 args.add_argument('--offline',action='store_true',help='Genera una copia navegable desde archivos en portable/')
 args.add_argument('--without-case',action='store_true',help='Retira por completo el caso Aris Mining')
+args.add_argument('--base-path',default='',help='Prefijo de ruta para alojamientos bajo un subdirectorio')
 opt=args.parse_args()
 if opt.live and opt.offline:args.error('La copia offline solo admite demostración')
+BASE_PATH=opt.base_path.rstrip('/')
+if opt.base_path and (not re.fullmatch(r'(?:/[A-Za-z0-9._~-]+)+',BASE_PATH) or any(part in ('.','..') for part in BASE_PATH.split('/')[1:])):
+ args.error('El prefijo de ruta debe contener segmentos URL simples, por ejemplo /cicentromvp')
+if BASE_PATH and opt.offline:args.error('--base-path no se combina con la copia offline')
 LIVE=opt.live
 if opt.portal:
  host=urlsplit(opt.portal)
@@ -221,6 +226,8 @@ def html(i,desc,body):
    path,sep,query=x.partition('?')
    return m.group(1)+'../'*depth+path[1:]+('index.html' if path.endswith('/') else '')+sep+query+'"'
   markup=re.sub(r'((?:href|src)=")(/[^"]*)"',transform,markup)
+ elif BASE_PATH:
+  markup=re.sub(r'((?:href|src)=")(/[^"]*)"',lambda m:m.group(1)+BASE_PATH+m.group(2)+'"',markup)
  return markup
 assert sorted(pages)==[i for i in range(27) if CASE or i not in (9,23)]
 for i,p in pages.items():

@@ -28,6 +28,10 @@ python -B build.py --offline
 
 La última instrucción produce `portable/` con rutas relativas para abrir su `index.html` sin servidor. En navegadores que aíslan cada archivo local, la transferencia temporal de municipio a cotización puede requerir reingreso. Se puede imprimir la ficha para compartirla sin exponer una ruta local. Para probar la navegación con URLs limpias, usar un servidor local de pruebas restringido a la propia máquina, con raíz en `dist/`.
 
+## Demostración visual en GitHub Pages
+
+El workflow `.github/workflows/pages.yml` publica `dist/` en `https://rayo-dev10.github.io/cicentromvp/` al actualizar `main`. Genera el sitio con `--base-path /cicentromvp` para que las rutas y los recursos funcionen bajo el subdirectorio del repositorio. La demostración usa la versión de revisión: el formulario permite simular y revisar una solicitud, pero no la envía. GitHub Pages es público y no ejecuta el servidor ni el portal.
+
 ## Preparación de producción
 
 1. Confirmar contactos, evidencia de servicios y autorización del caso Aris Mining. La presentación interna de minería sustenta la referencia a contratistas de expansión, sin afirmar contrato directo ni resultados de otros proyectos. Usar `--without-case` para retirar por completo esa referencia y su índice.
