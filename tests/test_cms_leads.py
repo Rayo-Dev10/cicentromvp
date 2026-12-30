@@ -306,6 +306,97 @@ class Site(unittest.TestCase):
         if 'title' in fields:
             self.assertIn('Experiencias por necesidad',self.req(route)[1])
 
+    def test_4_solar_publicacion_y_restauracion(self):
+        catalog=json.loads((Path(self.work.name)/'pages/catalog.json').read_text())
+        pages=catalog['pages']
+        routes={entry['service']:path for path,entry in pages.items() if entry.get('service')}
+        solar=routes['solar']
+        previous=self.stamp().split('-')[1]
+
+        def visible(enabled,preview=False):
+            self.assertEqual(self.req(solar)[0],200 if enabled else 404)
+            # Separar la cabecera del contenido para que un enlace del menú no
+            # haga pasar las comprobaciones del catálogo o de la guía.
+            def sections(path):
+                status,html=self.req(path)
+                self.assertEqual(status,200,path)
+                self.assertEqual('data-preview="true"' in html,preview,path)
+                header,separator,main=html.partition('<main')
+                self.assertTrue(separator,path)
+                return header,main.partition('</main>')[0]
+
+            header,home=sections('/')
+            _,listing=sections('/soluciones/')
+            _,quote=sections('/cotizar/?linea=solar')
+            _,sheet=sections('/compras/ficha-de-proveedor/?lineas=solar')
+            _,guides=sections('/guias/')
+            _,industry=sections('/sectores/industria/')
+            # La otra línea debe seguir disponible aunque se oculte la solar.
+            for slug,show in [('solar',enabled),('acpm',True)]:
+                for source,markup in [('cabecera',header),('inicio',home),('catálogo',listing)]:
+                    self.assertEqual(f'href="{routes[slug]}"' in markup,show,(slug,source))
+                self.assertEqual(f'value="{slug}"' in quote,show,(slug,'cotizador'))
+                self.assertEqual(f'value="{slug}"' in sheet,show,(slug,'filtro'))
+                self.assertEqual(f'id="linea-{slug}"' in sheet,show,(slug,'ficha'))
+                self.assertEqual(f'id="guia-{slug}"' in guides,show,(slug,'guía'))
+            self.assertEqual('id="aplicacion-solar"' in industry,enabled)
+            if not preview:
+                for path in ['/sitemap.xml','/llms.txt']:
+                    status,content=self.req(path)
+                    self.assertEqual(status,200)
+                    self.assertEqual(solar in content,enabled,path)
+
+        request_solar=dict(FORM,linea='solar',modalidad='solar')
+        visible(True)
+        try:
+            self.change('page',path=solar,**pages[solar]['fields'])
+            visible(True)
+            self.change('preview',mode='draft')
+            visible(False,preview=True)
+            self.change('preview',mode='off')
+            visible(True)
+            self.change('publish')
+            visible(False)
+            self.assertEqual(self.req('/api/solicitudes',request_solar)[0],403)
+            self.change('preview',mode='all')
+            visible(True,preview=True)
+        finally:
+            self.change('rollback',version=previous)
+        visible(True)
+        self.assertEqual(self.req('/api/solicitudes',request_solar)[0],201)
+
+
+    def test_5_migracion_versiones(self):
+        # Simular una publicación anterior con un borrador pendiente y una sección
+        # que ya estaba expresamente desactivada. Revertir la prueba completa.
+        folder=Path(self.work.name)
+        shutil.copy(ROOT/'production/migrations/003_portafolio.php',folder)
+        code=r"""
+        require 'db.php';require 'cms.php';require '003_portafolio.php';
+        $catalog=cms_catalog();$db->beginTransaction();
+        try {
+            $v=cms_snapshot(1,$catalog);
+            foreach ($catalog['pages'] as $path=>$item) {
+                if (($item['id']??0)>=34) unset($v['pages'][$path]);
+            }
+            $v['pages']['/soluciones/urea/']=['on'=>false];
+            foreach (['publicada','borrador'] as $kind) {
+                if ($kind==='borrador') $v['pages']['/']['fields']['title']='Solo borrador';
+                q("INSERT INTO cms_versions(kind,created_at,summary,snapshot) VALUES(?,UTC_TIMESTAMP(),'Anterior',?)",[$kind,json_encode($v)]);
+                $ids[]=(int)$db->lastInsertId();
+            }
+            q('UPDATE cms_head SET draft=?,published=? WHERE id=1',[$ids[1],$ids[0]]);
+            $head=cms_publish_portfolio($catalog);
+            if ($head!==cms_publish_portfolio($catalog)) exit(1);
+            foreach ($head as $label=>$id) {
+                $s=cms_snapshot($id,$catalog,$label==='published');
+                if (cms_line_published('urea',$catalog,$s) || !cms_line_published('solar',$catalog,$s)) exit(2);
+                if (isset($s['pages']['/']['fields']['title'])!==($label==='draft')) exit(3);
+                if ($s['modules']!==$v['modules']) exit(4);
+            }
+        } finally {$db->rollBack();}
+        """
+        subprocess.run(['php','-r',code],cwd=folder,env=self.env,check=True)
 
 if __name__=='__main__':
     unittest.main()

@@ -59,11 +59,21 @@ function cms_active(string $route,array $catalog,array $state): bool {
     // Un directorio vacío se retira también de la navegación y del mapa del sitio.
     if (in_array($route,['/sectores/','/guias/'],true)) {
         foreach ($catalog['pages'] as $child=>$entry) {
-            if ($child!==$route && strpos($child,$route)===0 && cms_active($child,$catalog,$state)) return true;
+            $partOfIndex=$child!==$route && str_starts_with($child,$route);
+            if ($route==='/guias/' && !empty($entry['service'])) $partOfIndex=true;
+            if ($partOfIndex && cms_active($child,$catalog,$state)) return true;
         }
         return false;
     }
     return true;
+}
+function cms_line_published(string $slug,?array $catalog=null,?array $state=null): bool {
+    $catalog??=cms_catalog();
+    $state??=cms_get_public_state($catalog,'');
+    foreach ($catalog['pages'] as $path=>$entry) {
+        if ($slug!=='' && ($entry['service']??'')===$slug) return cms_active($path,$catalog,$state);
+    }
+    return false;
 }
 function cms_get_public_state(array $catalog,string $mode): array {
     global $db;
@@ -89,6 +99,15 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
     foreach ($xp->query('//*[@data-module]') as $node) {
         $module=$node->getAttribute('data-module');
         if (empty($state['modules'][$module]) || ($module==='casos' && !$experience)) $remove($node);
+    }
+    // Cada servicio tiene un solo interruptor para su página, guía, ficha y formulario.
+    foreach ($xp->query('//*[@data-service]') as $node) {
+        if (!cms_active($node->getAttribute('data-service'),$catalog,$state)) $remove($node);
+        else $node->removeAttribute('data-service');
+    }
+    foreach ($xp->query('//select[@id="cp-linea"]/option') as $option) {
+        $value=$option->getAttribute('value');
+        if (!in_array($value,['asesoria','ingenieria'],true) && !cms_line_published($value,$catalog,$state)) $remove($option);
     }
     foreach ($xp->query('//a[@href]') as $link) {
         if ($link->getAttribute('data-module')==='pqr') {
@@ -122,6 +141,10 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
             }
             $remove($link);
         }
+    }
+    foreach (array_reverse(iterator_to_array($xp->query('//*[@data-has-services]'))) as $node) {
+        if (!$xp->query('.//a[@href]|.//article|.//details',$node)->length) $remove($node);
+        else $node->removeAttribute('data-has-services');
     }
     foreach ($xp->query('//*[@data-edit]') as $node) {
         $key=explode('.',$node->getAttribute('data-edit'),2)[1]??'';
@@ -229,7 +252,7 @@ function cms_public(string $path): void {
         if (empty($cfg['indexed']) || !$db || $mode!=='') abort_http(404);
         header('Content-Type: text/plain; charset=utf-8');
         $origin=$catalog['origin'];
-        echo "# C.I. Centro Combustibles\n\n> Comercializadora Industrial Centro S.A.S. Suministro de ACPM en Colombia.\n\n## Información pública\n\n";
+        echo "# C.I. Centro Combustibles\n\n> Comercializadora Industrial Centro S.A.S. Combustibles, energía y servicios industriales en Colombia.\n\n## Información pública\n\n";
         foreach ($catalog['pages'] as $route=>$meta) {
             if ($route==='/pulso/' || !cms_active($route,$catalog,$state)) continue;
             echo '- ['.$meta['name'].']('.$origin.$route.")\n";

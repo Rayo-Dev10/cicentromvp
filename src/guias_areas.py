@@ -1,0 +1,191 @@
+"""Guías de compra por línea y aplicaciones en los sectores del sitio."""
+
+GUIAS = {
+    'acpm': {
+        'titulo': 'Cómo comparar el costo del ACPM puesto en obra',
+        'entrada': 'Dos ofertas con el mismo precio por galón pueden tener costos distintos si cambia el número de visitas o de puntos de entrega.',
+        'pasos': [
+            ('Fija una semana de referencia', 'Anota cuánto recibirías cada día, en qué frente y cuántos equipos estarían disponibles. Envía el mismo calendario a quienes cotizan.'),
+            ('Pide el total de la semana', 'Confirma si el transporte, las paradas adicionales y los mínimos por visita ya están incluidos. Divide el total cotizado entre los galones previstos.'),
+            ('Prueba un cambio de programa', 'Pregunta cuánto costaría mover una visita o recibir menos volumen. Revisa también hasta qué fecha rige el precio por galón.'),
+        ],
+        'ejemplo': 'Una obra necesita 600 galones semanales. Compras pide dos alternativas que Operaciones considera viables, dos visitas de 300 galones o tres de 200. Así puede valorar el costo de la visita adicional.',
+        'pregunta': '¿Cuánto pagaríamos en total por la misma cantidad si la última entrega se divide entre dos frentes?',
+        'sectores': {
+            'mineria': 'Para comparar el costo de atender dos niveles de la mina, pide que se identifiquen las paradas y los galones de cada recorrido autorizado.',
+            'infraestructura': 'Cuando la obra avanza por tramos, cotiza el recorrido de esta semana y el del siguiente tramo. Usa el kilometraje de la vía para distinguir los puntos de encuentro.',
+            'obra-civil': 'Si el contrato de alquiler incluye el primer abastecimiento de una máquina, descuéntalo de la cantidad que debe comprar la obra.',
+            'agro': 'En cosecha, separa los pedidos ordinarios de los que requieren una segunda visita al predio. Así puedes comparar el costo del refuerzo durante los días de mayor actividad.',
+        },
+    },
+    'almacenamiento': {
+        'titulo': 'Qué incluye el presupuesto de un tanque instalado',
+        'entrada': 'Antes de comparar precios, dibuja el recorrido entre el punto de recepción y el equipo que usará el producto. Marca dónde empieza y termina cada contrato.',
+        'pasos': [
+            ('Describe dos jornadas', 'Comparte con el equipo técnico el consumo de un día habitual y el de un día de alta demanda, junto con el intervalo entre reposiciones. Pide que explique la capacidad útil planteada.'),
+            ('Asigna cada trabajo', 'Prepara una lista con la adecuación del sitio, el traslado, el montaje, las conexiones y las pruebas. Identifica el responsable y el costo de cada partida.'),
+            ('Define el recibo', 'Acuerda qué debe quedar funcionando al entregar el proyecto, qué documentos recibirá tu sede y quién deberá completar las tareas excluidas.'),
+        ],
+        'ejemplo': 'Una planta conserva su punto de descarga y cambia el tanque. Al revisar el trazado, Compras identifica que debe cotizar también la conexión entre ambos.',
+        'pregunta': '¿Qué trabajos y costos quedarían a cargo de nuestra sede para poner en servicio la instalación propuesta?',
+        'sectores': {
+            'industria': 'Para ampliar una instalación dentro de una fábrica, identifica las conexiones que deben conservarse y las etapas que coincidirían con una parada de producción.',
+            'transporte': 'En un patio de flota, explica cuántos vehículos regresan en cada franja. Pide que la evaluación distinga la capacidad de almacenamiento del ritmo de atención que necesita el patio.',
+            'energia': 'Si varias plantas eléctricas comparten una reserva, identifica qué unidades podrían operar simultáneamente y pide que se documente el escenario usado para estimar la capacidad.',
+            'infraestructura': 'En un campamento vial temporal, compara el presupuesto de montaje con el costo de desmontar, retirar o trasladar la instalación al finalizar el tramo.',
+        },
+    },
+    'mantenimiento': {
+        'titulo': 'Cómo contratar una intervención sin dejar costos abiertos',
+        'entrada': 'Un diagnóstico puede revelar una reparación que todavía no tiene precio. Decide quién podrá aprobarla y qué información necesitará para hacerlo.',
+        'pasos': [
+            ('Distingue visita y reparación', 'Pide el valor del desplazamiento y el diagnóstico. Pregunta si ese valor se descuenta al aprobar la reparación y si se prevé otra visita.'),
+            ('Acuerda el punto de aprobación', 'Define quién recibe el diagnóstico, qué debe detallar la oferta de repuestos y cuándo se requiere una nueva orden de compra.'),
+            ('Compara el tiempo sin servicio', 'Separa las horas de trabajo en sitio del plazo para conseguir piezas. Confirma cuándo recibirás el informe y cómo se atiende una novedad posterior.'),
+        ],
+        'ejemplo': 'Un taller puede recibir al técnico el viernes, pero necesita el equipo el lunes. Antes de autorizar el trabajo, consulta qué ocurriría si el repuesto solo llega la semana siguiente.',
+        'pregunta': '¿Qué cobrarían por una visita de diagnóstico y qué información recibiríamos para decidir la reparación?',
+        'sectores': {
+            'mineria': 'Si el equipo trabaja por turnos, registra en cuál aparece la falla y qué actividad interrumpe. Coordina el acceso del técnico con el turno que puede mostrar el problema.',
+            'industria': 'Para una parada anual de planta, distingue las tareas con repuestos confirmados de las que dependen de un diagnóstico durante la visita.',
+            'avicola': 'Consulta qué visitas podrían coincidir con los intervalos entre lotes y comparte con el proveedor las condiciones de ingreso de cada granja.',
+            'comercio': 'Cuando la intervención debe realizarse fuera del horario de atención al público, pide que la propuesta identifique los recargos y el plazo para devolver el equipo al servicio.',
+        },
+    },
+    'respaldo': {
+        'titulo': 'Cómo cotizar el respaldo eléctrico por escenario',
+        'entrada': 'Para una prueba breve y una interrupción prolongada pueden cambiar los equipos en uso, el tiempo de operación y la atención que necesita la sede.',
+        'pasos': [
+            ('Elige los escenarios', 'Prepara una fila para la prueba programada y otra para el corte que deseas cubrir. Registra la duración y los procesos que deben permanecer activos en cada caso.'),
+            ('Documenta lo que ya tienes', 'Pide al responsable de la planta los datos de una prueba reciente y las condiciones en que se realizó. Diferencia las mediciones de las estimaciones que requieren revisión técnica.'),
+            ('Separa lo programado de lo eventual', 'Solicita el valor de las visitas previstas y las condiciones para pedir atención adicional. Confirma con quién se coordina, en qué horario y con qué anticipación.'),
+        ],
+        'ejemplo': 'Una sede prueba su planta una vez al mes y prevé una suspensión de red durante una jornada. Solicita dos valores para distinguir el costo recurrente del gasto extraordinario.',
+        'pregunta': '¿Qué apoyo adicional se puede solicitar si la interrupción se prolonga, con qué plazo y a qué costo?',
+        'sectores': {
+            'telecomunicaciones': 'Clasifica los sitios por tiempo de acceso y autonomía registrada. Para cada estación remota, confirma quién puede autorizar el ingreso durante una interrupción.',
+            'avicola': 'Pide al equipo de la granja que identifique qué sistemas de ventilación y alimentación coinciden en el turno de mayor demanda antes de solicitar la evaluación.',
+            'comercio': 'En un centro comercial, diferencia los servicios comunes de los equipos que cada local atiende por su cuenta. Así puedes delimitar el presupuesto de la administración.',
+            'energia': 'Para una central con varias unidades auxiliares, solicita costos por prueba individual y por operación simultánea de las unidades que determine el responsable técnico.',
+        },
+    },
+    'solar': {
+        'titulo': 'Cómo comparar propuestas de paneles solares',
+        'entrada': 'La propuesta debe explicar cuánta electricidad produciría el sistema y qué parte podría aprovechar tu sede durante las horas de generación.',
+        'pasos': [
+            ('Usa el mismo periodo de consumo', 'Reúne las facturas de un año, si las tienes, y señala vacaciones, temporadas altas y cambios de turno. Si hay mediciones horarias, compártelas por sede.'),
+            ('Distingue producción y uso', 'Solicita por mes la generación estimada en kWh, la parte que se consumiría en el sitio y los posibles excedentes. Pide que se expliquen los supuestos sobre sombras y horarios.'),
+            ('Revisa la cuenta del ahorro', 'Compara las propuestas con la misma tarifa de referencia y el mismo plazo. Identifica costos de conexión, mantenimiento y reposición, además de los conceptos de la factura que seguirías pagando.'),
+        ],
+        'ejemplo': 'Una bodega opera de lunes a viernes. Para valorar dos proyectos con distinta cantidad de paneles, pide a ambos oferentes que expliquen cómo tratan la energía generada durante el fin de semana.',
+        'pregunta': '¿Qué parte del ahorro estimado proviene de consumir energía en la sede y qué parte depende del valor asignado a los excedentes?',
+        'sectores': {
+            'agro': 'Cruza el calendario de riego y bombeo con la generación solar estimada mes a mes. Señala los meses en que la finca reduce su actividad.',
+            'industria': 'Al comparar cubiertas de dos naves, identifica qué medidor corresponde a cada proceso y cuándo opera cada turno. Pide una estimación separada por punto de consumo.',
+            'comercio': 'En un local arrendado, aclara quién autoriza el uso de la cubierta, quién paga la energía y a quién correspondería el mantenimiento durante el contrato.',
+            'avicola': 'Para galpones con consumo diurno y nocturno, pide una estimación por franja horaria y por ciclo productivo que muestre cuánta energía se aprovecharía en la granja.',
+        },
+    },
+    'urea': {
+        'titulo': 'Cómo calcular el pedido de urea por presentación',
+        'entrada': 'El tamaño del envase determina cuántas unidades debes comprar, cuánto producto queda después del pedido y qué debe recibir cada sede.',
+        'pasos': [
+            ('Confirma el producto', 'Copia de la ficha del equipo la aplicación y la especificación exigida. Solicita al oferente la referencia exacta para que el responsable técnico pueda revisarla.'),
+            ('Convierte envases a litros', 'Para presentaciones líquidas, multiplica el contenido de cada envase por el número de unidades. Compara ese volumen con el que necesitas y registra el sobrante por sede.'),
+            ('Calcula el costo recibido', 'Suma los envases completos, el transporte y los cargos de entrega. Divide el total entre los litros recibidos e identifica por separado cualquier depósito reembolsable.'),
+        ],
+        'ejemplo': 'Un patio necesita 90 litros. Con envases de 10 litros compraría nueve unidades. Con envases de 20 litros necesitaría cinco y le quedarían 10 litros para el siguiente periodo.',
+        'pregunta': '¿Cuántos envases completos facturarían por sede y cuánto costaría cada litro entregado con esa presentación?',
+        'sectores': {
+            'transporte': 'Agrupa los vehículos que requieren la misma especificación de urea y distingue en qué patio se atienden. Así puedes preparar un pedido por base de operación.',
+            'infraestructura': 'Si una cuadrilla cambia de campamento, confirma qué envases podrá recibir antes del traslado y qué saldo debe enviarse al siguiente tramo.',
+            'obra-civil': 'En maquinaria arrendada, verifica si la urea está incluida en el alquiler y qué referencia admite cada equipo antes de incorporarla al pedido de la obra.',
+            'mineria': 'Para una flota con varios contratistas, asigna los envases por empresa y turno. Pide que los soportes permitan identificar a qué lote corresponde cada grupo de unidades.',
+        },
+    },
+    'lubricantes': {
+        'titulo': 'Cómo comparar referencias de lubricantes para una flota',
+        'entrada': 'Una lista por marca puede ocultar diferencias entre los componentes que se van a atender. Prepara el pedido desde el plan de mantenimiento de cada equipo.',
+        'pasos': [
+            ('Identifica la aplicación', 'Arma una fila por modelo y componente. Transcribe del manual la referencia o especificación requerida y la cantidad que prevé utilizar el taller.'),
+            ('Revisa las alternativas', 'Si recibes una referencia distinta, solicita la ficha que respalda la propuesta. Pide a Mantenimiento que documente su aprobación antes de consolidar cantidades.'),
+            ('Calcula el costo por servicio', 'Para cada producto aprobado, compara el costo por unidad de medida y la cantidad prevista para una intervención. Anota cuántos envases debes comprar para atender el calendario completo.'),
+        ],
+        'ejemplo': 'El taller atiende dos modelos de tractor. Antes de unificar la compra, revisa por separado las referencias indicadas para el motor y el sistema hidráulico de cada modelo.',
+        'pregunta': '¿Qué referencia se cotiza para cada componente y en qué parte de la ficha se sustenta la equivalencia propuesta?',
+        'sectores': {
+            'agro': 'Organiza el pedido previo a la cosecha por tractor, implemento y labor prevista. Identifica qué referencias se requieren antes de que la maquinaria salga del taller.',
+            'transporte': 'Cruza el calendario de mantenimiento con los retornos de la flota a cada patio. Separa las cantidades que recibirá el taller central de las que necesita una base regional.',
+            'mineria': 'Distingue los componentes de los equipos de cargue y los de acarreo. Cuando el taller recibe varias marcas, conserva la referencia aprobada para cada modelo en la orden de compra.',
+            'industria': 'Para una línea con varios reductores, relaciona la identificación de cada activo con su referencia de lubricante y la cantidad prevista para la próxima parada.',
+        },
+    },
+    'microfiltracion': {
+        'titulo': 'Cómo comparar el alcance de una microfiltración',
+        'entrada': 'Para evaluar una propuesta necesitas saber qué volumen se trataría, qué resultado se busca y cómo se podría comprobar al finalizar.',
+        'pasos': [
+            ('Delimita la intervención', 'Enumera los depósitos y el volumen estimado en cada uno. Indica qué motivó la consulta y comparte los antecedentes disponibles para que el proveedor evalúe si el servicio es pertinente.'),
+            ('Aclara la unidad de cobro', 'Pregunta si el valor corresponde a una jornada, a un volumen o a una intervención completa. Confirma cómo se cobra un trabajo adicional si el volumen real cambia.'),
+            ('Acuerda la comparación', 'Pide al responsable técnico que defina con el proveedor los puntos de verificación, el método y el criterio para aceptar el resultado. Solicita que el informe identifique cada depósito.'),
+        ],
+        'ejemplo': 'Una sede tiene dos tanques, pero el antecedente que originó la consulta corresponde a uno. Compras pide que se cotice ese depósito por separado y se justifique cualquier ampliación del alcance.',
+        'pregunta': '¿Con qué evidencia podremos comparar la condición inicial y final del mismo depósito y qué ocurriría si se requiere otra intervención?',
+        'sectores': {
+            'energia': 'Si una reserva permanece almacenada entre pruebas de generación, reúne las fechas de reposición y los controles previos para decidir con el equipo técnico qué depósito evaluar.',
+            'telecomunicaciones': 'En estaciones dispersas, pide que el traslado y la intervención se coticen por separado. Compara una ruta agrupada con visitas individuales a los sitios que requieren evaluación.',
+            'industria': 'Cuando distintos procesos se abastecen de depósitos independientes, relaciona cada novedad con el tanque correspondiente antes de solicitar el tratamiento.',
+            'comercio': 'Para la reserva de una planta de emergencia en un edificio, identifica quién administra el depósito y quién revisará los resultados en nombre de la copropiedad.',
+        },
+    },
+    'suministros': {
+        'titulo': 'Cómo comparar una lista de suministros por sede',
+        'entrada': 'Una oferta por cajas y otra por unidades se pueden comparar si se conoce el contenido de cada empaque y la cantidad que recibirá cada punto.',
+        'pasos': [
+            ('Numera los renglones', 'Asigna un código de compra a cada referencia y pide que se conserve en la respuesta. Así podrás identificar artículos omitidos, sustituidos o pendientes de cotizar.'),
+            ('Revisa los múltiplos de venta', 'Anota cuántas unidades trae cada caja y si se vende el empaque completo. Calcula el total de unidades que recibiría cada sede con el pedido mínimo.'),
+            ('Verifica el valor entregado', 'Separa los renglones disponibles de los que tendrían un despacho posterior. Incluye el costo de cada envío y confirma si una entrega parcial implica un nuevo flete.'),
+        ],
+        'ejemplo': 'Tres estaciones necesitan ocho unidades cada una. Una caja de 24 cubre la cantidad conjunta. Compras consulta si puede repartir el contenido entre las estaciones o si el proveedor despacha cajas completas por destino.',
+        'pregunta': '¿Qué cantidad recibirá cada punto, en qué fecha y con qué costo total si hay referencias que llegan por separado?',
+        'sectores': {
+            'transporte': 'Para los consumibles de las estaciones de servicio de una ruta, compara el despacho consolidado al centro de distribución con la entrega directa a cada punto.',
+            'obra-civil': 'Divide los materiales entre las etapas de cimentación y acabados. Pide fechas de entrega por etapa para evitar que la obra reciba toda la lista al inicio.',
+            'comercio': 'En una cadena de locales, registra el código de tienda junto a cada referencia y pide que el empaque permita distinguir los pedidos de sucursales cercanas.',
+            'telecomunicaciones': 'Si las cuadrillas retiran materiales en bases regionales, organiza la lista por ruta y fecha de salida. Identifica qué referencias dejarían incompleta una visita programada.',
+        },
+    },
+    'calidad': {
+        'titulo': 'Qué evidencia pedir al recibir combustible',
+        'entrada': 'El equipo de compras puede acordar de antemano qué dato necesita comprobar, quién lo revisará y cómo identificará la entrega correspondiente.',
+        'pasos': [
+            ('Escribe el requisito', 'Transcribe el control que pide tu empresa. Si el procedimiento exige un ensayo o documento concreto, solicita confirmación de su disponibilidad y costo antes de emitir la orden.'),
+            ('Relaciona resultado y entrega', 'Acuerda un identificador común entre el soporte y la remisión. Cuando hay varios puntos de recepción, pide que se especifique a cuál corresponde cada verificación.'),
+            ('Prepara el cierre', 'Define con tu equipo quién valida el soporte, a quién se comunica una diferencia y qué información se necesita para revisar el caso con el proveedor.'),
+        ],
+        'ejemplo': 'Dos sedes reciben producto el mismo día. Para archivar los soportes sin confundirlos, la persona que recibe comprueba la sede, la fecha y el número de remisión de cada entrega.',
+        'pregunta': '¿Qué documento recibiremos para cada control solicitado y cómo podremos vincularlo con la entrega que revisó nuestro equipo?',
+        'sectores': {
+            'infraestructura': 'Si un contrato exige soportes por tramo, acuerda el código de frente que debe acompañar cada verificación para presentar la documentación a la interventoría.',
+            'energia': 'Cuando una entrega precede a una prueba de generación, confirma qué soporte necesita el responsable de la prueba y en qué momento debe estar disponible.',
+            'avicola': 'En una operación con varias granjas, distingue el nombre de la empresa del código de la granja receptora al organizar los soportes de cada despacho.',
+            'mineria': 'Si intervienen el operador de la mina y un contratista, aclara quién presencia el control y quién conserva el resultado vinculado con la remisión.',
+        },
+    },
+    'formacion': {
+        'titulo': 'Cómo pedir una capacitación orientada a una tarea',
+        'entrada': 'Elige una situación que tu equipo deba resolver al volver al trabajo. Úsala para consultar la disponibilidad del programa y comparar los contenidos propuestos.',
+        'pasos': [
+            ('Describe la situación', 'Indica quién realiza la tarea, en qué momento y qué resultado esperas. Prepara un ejemplo sin datos personales ni información reservada de la empresa.'),
+            ('Define el ejercicio', 'Pregunta si el programa permite practicar con una situación similar y recibir comentarios. Distingue el tiempo de explicación del tiempo que tendrá cada grupo para practicar.'),
+            ('Compara el costo de cubrir los turnos', 'Pide el valor por grupo, el cupo y las condiciones para repetir la actividad. Calcula cuántas sesiones se requieren para que participe todo el personal previsto.'),
+        ],
+        'ejemplo': 'Dos turnos entregan novedades con criterios distintos. La empresa consulta si es posible trabajar con un caso ficticio y verificar que ambos equipos registren la misma información al cerrar el turno.',
+        'pregunta': '¿Cómo se comprobaría que cada participante puede realizar la tarea y qué recomendaciones recibiría al terminar?',
+        'sectores': {
+            'obra-civil': 'Cuando ingresan nuevos contratistas, plantea un ejercicio para identificar el frente de trabajo, la persona autorizada para recibir y el documento que debe conservarse.',
+            'agro': 'Antes de la temporada alta, consulta una actividad para que el personal temporal aprenda a distinguir los pedidos de distintos predios y comunicar diferencias al administrador.',
+            'telecomunicaciones': 'Para cuadrillas itinerantes, propón un caso de cierre de visita en el que se identifiquen el sitio atendido, la novedad y el responsable del siguiente paso.',
+            'avicola': 'Para personal que rota entre granjas, consulta una práctica de relevo que permita comunicar a la siguiente jornada los pedidos pendientes y la sede a la que corresponden.',
+        },
+    },
+}

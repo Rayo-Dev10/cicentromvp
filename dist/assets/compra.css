@@ -14,6 +14,10 @@ body{margin:0}
 .cp .cp-reference{font-size:1.12rem;font-weight:800;border-left:5px solid #ffdd21;padding:.45em .8em;background:white;color:#191749;margin:1.25em 0 .95em;overflow-wrap:anywhere}
 .cp summary{padding:14px 0;font-weight:700;cursor:pointer;line-height:1.45}
 .cp summary span{font-weight:400}
+.cp #cp-extra{font-weight:700}
+.cp .cp-optional{font-weight:400;color:var(--text)}
+.cp #cp-scope{margin:-6px 0 0;font-size:.93rem;color:var(--text);line-height:1.48}
+.cp select{padding-right:36px}
 .cp summary::marker{color:#b01b2b}
 .cp details{border-block:1px solid #ccd1df}
 .cp details p{margin-bottom:1em}

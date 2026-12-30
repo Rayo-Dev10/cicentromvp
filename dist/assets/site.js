@@ -46,11 +46,22 @@
      const target=new URL(link.href);
      if(target.origin!==location.origin)continue;
      if(/\/(cotizar|cobertura)\/(index\.html)?$/.test(target.pathname)){
-       if(!target.searchParams.has('modalidad'))target.searchParams.set('modalidad',mode);
+       if(!target.searchParams.has('modalidad')&&!target.searchParams.has('linea'))target.searchParams.set('modalidad',mode);
      }else if(!target.pathname.includes('/soluciones/'))continue;
      if(sector)target.searchParams.set('sector',sector);
      link.href=target.href;
    }
+ }
+ const quoteLink=document.querySelector('.userlinks .navbtn');
+ if(quoteLink&&document.querySelector('.pf-sector')){
+   const fallback=quoteLink.getAttribute('href');
+   const sync=()=>{
+     const article=document.getElementById(location.hash.slice(1));
+     const action=article?.matches('.pf-sector article')?article.querySelector('a[href*="?linea="]'):null;
+     quoteLink.setAttribute('href',action?.getAttribute('href')||fallback);
+   };
+   window.addEventListener('hashchange',sync);
+   sync();
  }
  const rail=document.querySelector('.si-rail');
  if(rail){
@@ -73,21 +84,32 @@
  if(filters){
    const items=all('.si-grid .si-item');
    const buttons=all('.si-filter button');
+   const choice=filters.querySelector('#pf-sector-filter');
+   const original=new Map(items.map(item=>[item,item.getAttribute('href')]));
    const matches=(item,type)=>!type||item.dataset.use.split(' ').includes(type);
-   function filter(type){
+   function filter(type,line=""){
      let count=0;
-     for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.type===type));
+     for(const button of buttons)button.setAttribute('aria-pressed',String(!line&&button.dataset.type===type));
      for(const item of items){
-       item.hidden=!matches(item,type);
+       const apps=[...item.querySelectorAll('[data-guide]')];
+       const selectedApp=apps.find(p=>p.dataset.guide===line);
+       for(const p of apps)p.hidden=p!==selectedApp;
+       item.querySelector('.si-copy p:not([data-guide])').hidden=!!selectedApp;
+       item.setAttribute('href',original.get(item)+(selectedApp?'#aplicacion-'+line:''));
+       item.hidden=line?!selectedApp:!matches(item,type);
        if(!item.hidden) count++;
      }
      filters.querySelector('[role=status]').textContent=count===1?'1 sector':count+' sectores';
    }
    for(const button of buttons){
      button.hidden=!items.some(item=>matches(item,button.dataset.type));
-     button.addEventListener('click',()=>filter(button.dataset.type));
+     button.addEventListener('click',()=>{if(choice)choice.value='';filter(button.dataset.type)});
    }
-   filter('');
+   if(choice){
+     choice.addEventListener('change',()=>filter('',choice.value));
+     for(const opt of [...choice.options])if(opt.value&&!items.some(item=>[...item.querySelectorAll('[data-guide]')].some(p=>p.dataset.guide===opt.value)))opt.remove();
+   }
+   filter('',choice?.value||'');
    filters.hidden=items.length<2;
  }
  if(page===1){

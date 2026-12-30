@@ -185,5 +185,5 @@ if __name__=='__main__':
         for flags,base_path in [([],''),(['--base-path','/cicentromvp'],'/cicentromvp'),(['--offline'],''),(['--live'],''),(['--live','--without-case'],'')]:
             subprocess.run([sys.executable,'-B','build.py',*flags],cwd=root,check=True)
             case='--without-case' not in flags
-            check(root/('portable' if '--offline' in flags else 'dist'),30+int('--live' in flags)-int(not case),'--live' in flags,case,base_path)
+            check(root/('portable' if '--offline' in flags else 'dist'),40+int('--live' in flags)-int(not case),'--live' in flags,case,base_path)
 

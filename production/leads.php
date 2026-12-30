@@ -13,16 +13,45 @@ const LEADS_FIELDS = [
     'sector'=>'Sector','volumen'=>'Galones por entrega','frecuencia'=>'Frecuencia','fecha'=>'Fecha deseada',
     'notas'=>'Detalles','autorizacion'=>'Autorización de tratamiento'
 ];
+// Las primeras columnas del CSV y el orden de los JSON anteriores se conservan.
+const LEADS_SCOPE = ['linea'=>'Línea de negocio','alcance'=>'Alcance','especificacion'=>'Especificación'];
+const LEADS_LINES = [
+    'asesoria'=>['Asesoría','Necesidad de la empresa','Alcance estimado'],
+    'acpm'=>['Suministro de ACPM','Equipos o puntos de entrega','Horario de recepción'],
+    'almacenamiento'=>['Almacenamiento','Tipo de instalación','Capacidad o días de autonomía'],
+    'mantenimiento'=>['Mantenimiento industrial','Equipo o instalación','Intervención requerida'],
+    'respaldo'=>['Respaldo energético','Equipo o proceso que requiere respaldo','Potencia y autonomía'],
+    'solar'=>['Energía solar','Consumo mensual de energía','Espacio disponible para los paneles'],
+    'urea'=>['Urea','Uso o referencia del producto','Cantidad y presentación'],
+    'lubricantes'=>['Lubricantes','Equipo y especificación','Cantidad y presentación'],
+    'microfiltracion'=>['Microfiltración','Producto y condición actual','Volumen por depósito'],
+    'suministros'=>['Suministros industriales','Producto o referencia','Cantidad y unidad de compra'],
+    'calidad'=>['Calidad del combustible','Producto o referencia de entrega','Verificación o soporte requerido'],
+    'formacion'=>['Formación','Tema u objetivo de la formación','Participantes y disponibilidad'],
+    'ingenieria'=>['Almacenamiento y mantenimiento','Instalación o equipo','Alcance de la intervención']
+];
 function leads_document(array $input): array {
+    $scoped=array_key_exists('linea',$input);
+    $fields=$scoped?LEADS_FIELDS+LEADS_SCOPE:LEADS_FIELDS;
     $choices=[
         'modalidad'=>['maquina','tanque','asesoria','ingenieria','respaldo'],
         'sector'=>['mineria','infraestructura','industria','obra-civil','agro','avicola','transporte','energia','telecomunicaciones','comercio','otro'],
         'frecuencia'=>['Por definir','Entrega única','Diaria','Semanal','Quincenal','Mensual','Variable'],
         'volumen'=>['Por definir','Menos de 500','500 a menos de 1.000','1.000 a menos de 5.000','5.000 o más','No aplica']
     ];
-    if (array_diff_key($input,LEADS_FIELDS,['interes'=>true]) || ($input['interes']??'')!=='') throw new InvalidArgumentException();
+    if ($scoped) {
+        $line=$input['linea'];
+        if (!is_string($line) || !isset(LEADS_LINES[$line])) throw new InvalidArgumentException();
+        $choices['modalidad']=$line==='acpm'?['maquina','tanque','ambas','asesoria']:[$line];
+        if ($line!=='acpm' && array_key_exists('volumen',$input)) throw new InvalidArgumentException();
+        if (!in_array($line,['acpm','urea','lubricantes','suministros','respaldo','mantenimiento','ingenieria'],true)
+            && array_key_exists('frecuencia',$input)) throw new InvalidArgumentException();
+        if (in_array($line,['asesoria','solar','formacion'],true) && array_key_exists('acceso',$input)) throw new InvalidArgumentException();
+    }
+    if (array_diff_key($input,$fields,['interes'=>true]) || ($input['interes']??'')!=='') throw new InvalidArgumentException();
     $data=[];
-    foreach (LEADS_FIELDS as $k=>$label) {
+    foreach ($fields as $k=>$label) {
+        if ($scoped && in_array($k,['volumen','frecuencia','acceso'],true) && !array_key_exists($k,$input)) continue;
         if (in_array($k,['autorizacion','porConfirmar','variasSedes'],true)) {
             $v=$input[$k]??false;
             if (!is_bool($v)) throw new InvalidArgumentException();
@@ -74,7 +103,9 @@ function leads_api(): void {
         if (is_file(__DIR__.'/cms.php')) {
             require_once __DIR__.'/cms.php';
             $catalog=cms_catalog();
-            if (cms_preview()!=='' || !cms_active('/cotizar/',$catalog,cms_get_public_state($catalog,''))) {
+            if (cms_preview()!=='') leads_response(403,['error'=>'Solicitud no disponible.']);
+            $state=cms_get_public_state($catalog,'');
+            if (!cms_active('/cotizar/',$catalog,$state)) {
                 leads_response(403,['error'=>'Solicitud no disponible.']);
             }
         }
@@ -86,6 +117,11 @@ function leads_api(): void {
         if (!is_array($input)) throw new InvalidArgumentException();
         $data=leads_document($input);
         $payload=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+        if (isset($data['linea']) && !in_array($data['linea'],['asesoria','ingenieria'],true)
+            && function_exists('cms_line_published') && !cms_line_published($data['linea'],$catalog,$state)) {
+            leads_replay($token,$payload);
+            leads_response(403,['error'=>'La línea de negocio no está disponible.']);
+        }
         $today=(new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('Y-m-d');
         if ($data['fecha']!=='' && $data['fecha']<$today) {
             // Una respuesta perdida antes de medianoche se puede recuperar al día siguiente.
@@ -135,7 +171,7 @@ function leads_export(string $stage): void {
     header('Cache-Control: private, no-store');
     $fp=fopen('php://output','wb');
     fwrite($fp,"\xEF\xBB\xBF");
-    leads_csv($fp,array_merge(['Referencia','Fecha Colombia','Estado'],array_values(LEADS_FIELDS)));
+    leads_csv($fp,array_merge(['Referencia','Fecha Colombia','Estado'],array_values(LEADS_FIELDS+LEADS_SCOPE)));
     $end=$cutoff->format('Y-m-d H:i:s'); $ref='~';
     do {
         $sql='SELECT reference,created_at,stage,payload FROM leads WHERE (created_at<? OR (created_at=? AND reference<?))';
@@ -146,7 +182,7 @@ function leads_export(string $stage): void {
             $end=$row['created_at'];$ref=$row['reference'];
             $data=json_decode($row['payload'],true);
             $line=[$ref,leads_local($end),LEADS_STAGES[$row['stage']]];
-            foreach (LEADS_FIELDS as $k=>$label) $line[]=$data[$k]??'';
+            foreach (LEADS_FIELDS+LEADS_SCOPE as $k=>$label) $line[]=$data[$k]??'';
             leads_csv($fp,$line);
         }
     } while(count($rows)===200);
@@ -194,7 +230,18 @@ function leads_admin(): void {
         elseif (isset($_GET['ok'])) echo '<p role="status">Estado guardado.</p>';
         echo '<form method="post" action="'.$base.'?ref='.$ref.'" class="row">'.csrf().'<input type="hidden" name="action" value="stage"><input type="hidden" name="revision" value="'.(int)$lead['revision'].'"><label>Estado <select name="stage">'.leads_options($lead['stage']).'</select></label><button class="button">Guardar estado</button></form>';
         echo '<dl class="panel">';
-        foreach (LEADS_FIELDS as $k=>$label) echo '<dt><strong>'.$label.'</strong></dt><dd>'.nl2br(h(leads_value($data[$k]??'')?:'—')).'</dd>';
+        $fields=LEADS_FIELDS;
+        if (isset(LEADS_LINES[$data['linea']??''])) {
+            [$line,$scope,$spec]=LEADS_LINES[$data['linea']];
+            if ($data['linea']!=='acpm') unset($fields['modalidad']);
+            $fields=['linea'=>'Línea de negocio','alcance'=>$scope,'especificacion'=>$spec]+$fields;
+            $data['linea']=$line;
+        }
+        foreach ($fields as $k=>$label) {
+            if (!array_key_exists($k,$data)) continue;
+            $value=leads_value($data[$k]);
+            echo '<dt><strong>'.$label.'</strong></dt><dd>'.nl2br(h($value===''?'—':$value)).'</dd>';
+        }
         echo '</dl>';
         return;
     }
@@ -209,7 +256,9 @@ function leads_admin(): void {
     if (!$count) echo '<p class="panel">No se encontraron solicitudes con este filtro.</p>';
     while($r=$list->fetch()){
         $d=json_decode($r['payload'],true);
-        echo '<article class="panel"><h2><a href="'.$base.'?ref='.h($r['reference']).'">'.h($d['empresa']).'</a></h2><p>'.h($r['reference']).' · '.leads_local($r['created_at']).' · '.LEADS_STAGES[$r['stage']].'</p><p>'.h($d['municipio']?:'Lugar por confirmar').' · '.h($d['volumen']).' · '.h($d['frecuencia']).'</p></article>';
+        $overview=[LEADS_LINES[$d['linea']??''][0]??$d['modalidad'],$d['municipio']?:'Lugar por confirmar'];
+        foreach (['volumen','frecuencia'] as $k) if (isset($d[$k]) && !in_array($d[$k],['Por definir','No aplica'],true)) $overview[]=$d[$k];
+        echo '<article class="panel"><h2><a href="'.$base.'?ref='.h($r['reference']).'">'.h($d['empresa']).'</a></h2><p>'.h($r['reference']).' · '.leads_local($r['created_at']).' · '.LEADS_STAGES[$r['stage']].'</p><p>'.h(implode(' · ',$overview)).'</p></article>';
     }
     if ($pages>1) {
         $url=$base.'?estado='.$filter.'&amp;pagina=';

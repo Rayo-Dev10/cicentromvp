@@ -5,18 +5,42 @@
  const quote=root.id==='cp-cotizar', live=document.body.dataset.mode==='live';
  const fields=['municipio','departamento','porConfirmar','modalidad','frecuencia','acceso'];
  const storage='ci.cobertura', params=new URLSearchParams(location.search);
- // El catálogo de la API recibe las dos modalidades juntas como asesoría con un detalle explícito.
- const combinedNote='Necesitamos ACPM a boca de máquina y a tanque.';
- const noteLimit=quote?f.notas.maxLength:0;
- const expandedServices=['respaldo','ingenieria','ambas'];
+ // Los ejemplos son orientativos. El envío solo incluye datos escritos por la persona.
+ const lines={
+   asesoria:['Cuéntanos qué necesitas resolver. Te ayudaremos a definir el producto o servicio.',
+     'Necesidad de tu empresa','Ej. Compras para una obra','Alcance estimado','Ej. Tres frentes de trabajo'],
+   acpm:['Elige cómo recibir el combustible. Si conoces el volumen por visita, indícalo en los detalles.',
+     'Equipos o puntos de entrega','Ej. Dos excavadoras y un tanque','Horario de recepción','Ej. Entre 7 y 10 a. m.'],
+   almacenamiento:['Describe si necesitas un montaje nuevo, ampliar tu instalación o adecuar un depósito.',
+     'Tipo de instalación','Ej. Montaje de un tanque','Capacidad o días de autonomía','Ej. Reserva para cinco días'],
+   mantenimiento:['Identifica el equipo y el trabajo que necesitas. Si se presentó una falla, describe el síntoma.',
+     'Equipo o instalación','Ej. Bomba de trasiego','Intervención requerida','Ej. Revisión semestral'],
+   respaldo:['Indica si necesitas evaluar una planta eléctrica o programar una reposición para una prueba o un corte.',
+     'Equipo o proceso que requiere respaldo','Ej. Cámaras de refrigeración','Potencia y autonomía','Ej. Planta de 100 kVA por 4 horas'],
+   solar:['Si tienes a mano una factura de energía, consulta el consumo mensual en kWh. Puedes continuar sin conocerlo.',
+     'Consumo mensual de energía','Ej. 3.500 kWh al mes','Espacio disponible para los paneles','Ej. Cubierta de 250 m²'],
+   urea:['Describe para qué utilizarás la urea. Si tu empresa exige una especificación, inclúyela en los detalles.',
+     'Uso o referencia del producto','Ej. Referencia según ficha técnica','Cantidad y presentación','Ej. Diez envases de 20 litros'],
+   lubricantes:['Consulta la especificación del fabricante e indica la viscosidad o referencia que requiere tu equipo.',
+     'Equipo y especificación','Ej. Motor diésel, SAE 15W-40','Cantidad y presentación','Ej. Seis envases de 4 litros'],
+   microfiltracion:['Describe el producto almacenado, su condición y el motivo por el que deseas evaluar la microfiltración.',
+     'Producto y condición actual','Ej. Diésel con sedimentos','Volumen por depósito','Ej. Dos depósitos de 2.000 litros'],
+   suministros:['Para cotizar varios artículos, escribe la lista con cantidades por referencia en los detalles.',
+     'Producto o referencia','Ej. Filtros para maquinaria','Cantidad y unidad de compra','Ej. Tres cajas de doce unidades'],
+   calidad:['Indica el producto y el control que exige tu empresa. Puedes relacionar la entrega con su remisión.',
+     'Producto o referencia de entrega','Ej. Diésel para la planta','Verificación o soporte requerido','Ej. Control de presencia de agua'],
+   formacion:['Describe qué debe aprender el equipo y a quién se dirige la actividad.',
+     'Tema u objetivo de la formación','Ej. Recepción en planta','Participantes y disponibilidad','Ej. Dos turnos de diez personas'],
+   // Entrada heredada de enlaces que ofrecen ambos servicios técnicos juntos.
+   ingenieria:['Indica si necesitas montar una instalación o intervenir un equipo existente.',
+     'Instalación o equipo','Ej. Sistema de almacenamiento','Alcance de la intervención','Ej. Revisión de conexiones']
+ };
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota'}).format(new Date());
  const hints={
    asesoria:'Describe qué equipos o instalaciones necesitas atender.',
    maquina:'Indica el tipo de maquinaria y los turnos del frente de trabajo.',
    tanque:'Indica el tipo de depósito y la ventana de recepción.',
    ambas:'Si conoces el reparto, indica cuántos galones van a la maquinaria y cuántos al tanque.',
-   ingenieria:'Describe la instalación y el trabajo que necesitas. En volumen puedes elegir «No aplica».',
-   respaldo:'Indica si tienes planta eléctrica y qué servicio necesitas respaldar.'
  };
  const read=k=>f[k].type==='checkbox'?f[k].checked:f[k].value.trim();
  function set(k,v){
@@ -24,15 +48,51 @@
    if(el.type==='checkbox') el.checked=v===true;
    else if(typeof v==='string' && (el.type!=='select-one'||Array.from(el.options).some(o=>o.value===v))) el.value=v.slice(0,120);
  }
+ const previous=new Map();
+ let current='';
+ const included=k=>!f[k].closest('[data-cp-lines][hidden]');
+ function configure(){
+   const line=read('linea');
+   if(current===line)return;
+   // Al cambiar de línea, conservar su borrador solo en memoria y nunca enviarlo en otra.
+   const scoped=['alcance','especificacion','notas','acceso','modalidad','volumen','frecuencia'];
+   if(current){
+     previous.set(current,Object.fromEntries(scoped.map(k=>[k,f[k].value])));
+     const draft=previous.get(line);
+     for(const k of scoped) f[k].value=draft?.[k]??f[k].options?.[0].value??'';
+   }
+   current=line;
+   const [guide,requirement,example,spec,reference]=lines[line];
+   $('scope').textContent=guide;
+   $('requirement').textContent=requirement;
+   $('spec').textContent=spec;
+   f.alcance.placeholder=example;
+   f.especificacion.placeholder=reference;
+   $('extra').textContent=line==='acpm'?'Volumen, fechas y otras sedes':'Fecha, sedes y otros detalles';
+   for(const row of form.querySelectorAll('[data-cp-lines]')){
+     row.hidden=!row.dataset.cpLines.split(' ').includes(line);
+   }
+   const sheet=$('sheet');
+   if(sheet){
+     const url=new URL(sheet.href);
+     url.search=['asesoria','ingenieria'].includes(line)?'':'?lineas='+line;
+     sheet.href=url.href;
+   }
+   if(step===0)enableStep();
+ }
+ function enableStep(){
+   sections.forEach((s,i)=>{
+     s.hidden=i!==step;
+     s.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=i!==step||!included(el.name));
+   });
+ }
  function sync(){
    f.municipio.required=f.departamento.required=!f.porConfirmar.checked;
    for(const e of form.querySelectorAll('input')) e.setCustomValidity(e.required && e.type==='text' && e.value && !e.value.trim()?'Escribe un valor válido.':'');
    if(!quote) return;
-   const service=read('modalidad');
-   const limit=service==='ambas'?noteLimit-combinedNote.length-1:noteLimit;
-   f.notas.setCustomValidity(read('notas').length>limit?'Reduce los detalles a '+limit+' caracteres para incluir las dos modalidades.':'');
+   configure();
    $('sites').hidden=!read('variasSedes');
-   const hint=hints[service]+' Evita coordenadas, rutas sensibles y datos de terceros. Máximo '+limit+' caracteres.';
+   const hint=(current==='acpm'?hints[read('modalidad')]+' ':'')+'Evita coordenadas, rutas sensibles y datos de terceros. Máximo '+f.notas.maxLength+' caracteres.';
    if($('hint').textContent!==hint)$('hint').textContent=hint;
    const tel=read('telefono');
    f.telefono.setCustomValidity(tel && (!/^\+?[\d ()-]+$/.test(tel)||!/^\d{7,15}$/.test(tel.replace(/\D/g,'')))?'Revisa el teléfono. Incluye entre 7 y 15 dígitos.':'');
@@ -71,10 +131,7 @@
  function show(n,focus=true){
    step=n;
    $('steps').hidden=n===3;
-   sections.forEach((s,i)=>{
-     s.hidden=i!==n;
-     s.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=i!==n);
-   });
+   enableStep();
    steps.forEach((li,i)=>li.setAttribute('aria-current',i===n?'step':'false'));
    if(focus){
      sections[n].querySelector('h2').focus({preventScroll:true});
@@ -89,6 +146,8 @@
    }
    if(params.get('modalidad')==='ambas'||(params.get('ambas')==='1' && (!context.modalidad||context.modalidad==='asesoria')))context.modalidad='ambas';
    if(quote){
+     previous.clear();
+     current='';
      let transfer=false;
      try{
        const raw=sessionStorage.getItem(storage);
@@ -108,11 +167,20 @@
      set('sector',context.sector);
      f.fecha.min=today();
      clearDateError();
+     const requested=params.get('linea');
+     const mode=context.modalidad;
+     const legacy=['maquina','tanque','ambas'].includes(mode)?'acpm':mode;
+     const candidate=requested??legacy;
+     const line=Object.prototype.hasOwnProperty.call(lines,candidate)&&
+       Array.from(f.linea.options).some(opt=>opt.value===candidate&&!opt.disabled)?candidate:'asesoria';
+     const engineering=f.linea.querySelector('[value="ingenieria"]');
+     if(engineering)engineering.hidden=line!=='ingenieria';
+     set('linea',line);
+     if(line==='acpm')set('modalidad',mode);
      show(0,false);
-   }
-   set('modalidad',context.modalidad);
-   if(quote){
-     $('options').open=Boolean(expandedServices.includes(read('modalidad'))||read('acceso')||read('frecuencia')!=='Por definir');
+     $('options').open=Boolean(['respaldo','ingenieria'].includes(line)||read('modalidad')==='ambas'||read('acceso')||read('frecuencia')!=='Por definir');
+   }else{
+     set('modalidad',context.modalidad);
    }
    sync();
    $('alternative').hidden=true;
@@ -122,13 +190,10 @@
  const context=init();
  form.addEventListener('input',sync);
  form.addEventListener('change',sync);
- const labels={municipio:'Municipio',departamento:'Departamento',porConfirmar:'Ubicación',modalidad:'Servicio',frecuencia:'Frecuencia',acceso:'Acceso',sede:'Sede',sector:'Sector',volumen:'Galones por entrega',fecha:'Fecha deseada',variasSedes:'Varias sedes',notas:'Detalles',empresa:'Empresa',nombre:'Nombre',email:'Correo',telefono:'Teléfono'};
+ const labels={linea:'Línea de negocio',modalidad:'Modalidad de entrega',alcance:'Alcance',especificacion:'Especificación',sector:'Sector',municipio:'Municipio',departamento:'Departamento',porConfirmar:'Ubicación',volumen:'Galones por entrega',frecuencia:'Frecuencia',acceso:'Acceso',sede:'Sede',fecha:'Fecha deseada',variasSedes:'Varias sedes',notas:'Detalles',empresa:'Empresa',nombre:'Nombre',email:'Correo',telefono:'Teléfono'};
  function payload(){
-   const data=Object.fromEntries(Object.keys(labels).map(k=>[k,read(k)]));
-   if(data.modalidad==='ambas'){
-     data.modalidad='asesoria';
-     data.notas=combinedNote+(data.notas?'\n'+data.notas:'');
-   }
+   const data=Object.fromEntries(Object.keys(labels).filter(included).map(k=>[k,read(k)]));
+   if(data.linea!=='acpm')data.modalidad=data.linea;
    data.interes='';
    data.autorizacion=read('autorizacion');
    return data;
@@ -138,19 +203,20 @@
    registered='';
    summary='';
    for(const [k,label] of Object.entries(labels)){
+     if(!included(k))continue;
      const value=read(k);
      // El servidor conserva sus valores de catálogo. La copia del solicitante
      // resume únicamente los datos que aportó, sin inventar tareas pendientes.
      if(!value || (k==='sector'&&value==='otro') ||
         ((k==='volumen'||k==='frecuencia')&&value==='Por definir'))continue;
      const e=f[k],dt=document.createElement('dt'),dd=document.createElement('dd');
-     dt.textContent=label;
+     dt.textContent=k==='alcance'?$('requirement').textContent:k==='especificacion'?$('spec').textContent:label;
      if(k==='porConfirmar')dd.textContent='Aún estoy eligiendo la sede';
      else if(k==='modalidad'&&value==='ambas')dd.textContent='ACPM a boca de máquina y a tanque';
      else if(k==='fecha')dd.textContent=value.split('-').reverse().join('/');
      else dd.textContent=e.type==='checkbox'?'Sí':e.type==='select-one'?e.selectedOptions[0].text:value;
      list.append(dt,dd);
-     summary+=label+': '+dd.textContent+'\n';
+     summary+=dt.textContent+': '+dd.textContent+'\n';
    }
    $('summary').replaceChildren(list);
    if(!waitUntil)$('status').textContent='';
@@ -252,7 +318,7 @@
    });
    f.notas.addEventListener('invalid',()=>{$('options').open=true;});
    f.modalidad.addEventListener('change',()=>{
-     if(expandedServices.includes(read('modalidad')))$('options').open=true;
+     if(read('modalidad')==='ambas')$('options').open=true;
    });
    form.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>show(Number(b.dataset.step)));
    $('download').onclick=()=>{
@@ -270,6 +336,7 @@
  window.addEventListener('pagehide',()=>{
    form.reset();registered=summary=key=last='';
    if(quote){
+     previous.clear();
      controller?.abort();controller=null;
      clearTimeout(timer);waitUntil=0;pending=false;
      sections[2].insertBefore($('summary'),sections[2].querySelector('.cp-actions'));
