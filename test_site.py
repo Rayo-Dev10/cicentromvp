@@ -30,9 +30,46 @@ class Doc(HTMLParser):
         if tag=='script':self.jsonld=False
     def handle_data(self,data):
         if self.jsonld:self.graph=json.loads(data)['@graph']
+def sector_contract(folder,docs):
+    """La comparación contempla publicación normal, subdirectorio y copia portátil."""
+    from hashlib import sha256
+    from urllib.parse import parse_qs
+    headers=set()
+    photos=set()
+    questions=set()
+    sectors=[f for f in docs if f.parent.parent==folder/'sectores']
+    assert len(sectors)>=10
+    for idx in (folder/'index.html',folder/'sectores/index.html'):
+        page=idx.read_text()
+        assert page.count('class="si-item"')==len(sectors),idx
+    for path in sectors:
+        slug=path.parent.name
+        doc=docs[path]
+        page=path.read_text()
+        photos_here=[Path(urlsplit(ref).path).name for ref in doc.refs if ref.endswith('.webp') and 'marca.webp' not in ref]
+        cover='sector-'+slug+'.webp'
+        assert photos_here[0]==cover and len(photos_here)>=2,(path,photos_here)
+        for file in photos_here[:2]:
+            digest=sha256((folder/'assets'/file).read_bytes()).digest()
+            assert digest not in photos,(path,file)
+            photos.add(digest)
+        assert 'content="'+doc.canonical.split('/sectores/')[0]+'/assets/'+cover+'"' in page,path
+        assert all(cover in (folder/f).read_text() for f in ['index.html','sectores/index.html'])
+        faq=next(e['mainEntity'] for e in doc.graph if e['@type']=='FAQPage')
+        assert len(faq)>=2 and page.count('<details>')==len(faq)
+        for q in faq:
+            assert q['name'] not in questions and q['acceptedAnswer']['text']
+            questions.add(q['name'])
+        assert doc.meta['description'] not in headers
+        headers.add(doc.meta['description'])
+        for target in ('cotizar','cobertura'):
+            assert any(target+'/' in ref and parse_qs(urlsplit(ref).query).get('sector')==[slug]
+                       and 'modalidad=' in ref for ref in doc.refs), (slug,target)
+
 def check(folder,count,live,case,base_path=''):
     docs={f:Doc(f) for f in folder.rglob('*.html')}
     assert len(docs)==count+1,len(docs)
+    sector_contract(folder,docs)
     assert len({d.meta['description'] for d in docs.values()})==len(docs)
     assert len({d.canonical for d in docs.values()})==len(docs)
     home=(folder/'index.html').read_text()

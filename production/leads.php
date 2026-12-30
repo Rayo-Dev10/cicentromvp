@@ -54,6 +54,12 @@ function leads_response(int $status, array $data): void {
     echo json_encode($data,JSON_UNESCAPED_UNICODE);
     exit;
 }
+function leads_replay(string $token, string $payload): void {
+    $existing=q('SELECT reference,payload FROM leads WHERE token=?',[$token])->fetch();
+    if (!$existing) return;
+    if ($existing['payload']!==$payload) leads_response(409,['error'=>'La referencia de envío ya está en uso.']);
+    leads_response(200,['reference'=>$existing['reference']]);
+}
 function leads_api(): void {
     global $cfg;
     if ($_SERVER['REQUEST_METHOD']!=='POST') {
@@ -78,7 +84,14 @@ function leads_api(): void {
         if ($raw===false || strlen($raw)>16384) leads_response(413,['error'=>'Solicitud demasiado extensa.']);
         $input=json_decode($raw,true,5,JSON_THROW_ON_ERROR);
         if (!is_array($input)) throw new InvalidArgumentException();
-        $payload=json_encode(leads_document($input),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+        $data=leads_document($input);
+        $payload=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+        $today=(new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('Y-m-d');
+        if ($data['fecha']!=='' && $data['fecha']<$today) {
+            // Una respuesta perdida antes de medianoche se puede recuperar al día siguiente.
+            leads_replay($token,$payload);
+            leads_response(422,['field'=>'fecha','error'=>'Elige hoy o una fecha posterior, o deja la fecha en blanco.']);
+        }
         $reference='CI-'.strtoupper(bin2hex(random_bytes(8)));
         $notice=empty($cfg['notify'])?null:gmdate('Y-m-d H:i:s');
         try {
@@ -86,10 +99,8 @@ function leads_api(): void {
         } catch (PDOException $e) {
             // La clave única de MySQL también serializa dos reintentos simultáneos.
             if ((int)($e->errorInfo[1]??0)!==1062) throw $e;
-            $existing=q('SELECT reference,payload FROM leads WHERE token=?',[$token])->fetch();
-            if (!$existing) throw $e;
-            if ($existing['payload']!==$payload) leads_response(409,['error'=>'La referencia de envío ya está en uso.']);
-            leads_response(200,['reference'=>$existing['reference']]);
+            leads_replay($token,$payload);
+            throw $e;
         }
         leads_response(201,['reference'=>$reference]);
     } catch (DomainException $e) {

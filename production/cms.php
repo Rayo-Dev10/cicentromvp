@@ -33,6 +33,13 @@ function cms_active(string $route,array $catalog,array $state): bool {
     $module=$catalog['pages'][$route]['module'];
     if ($module!=='' && empty($state['modules'][$module])) return false;
     if ($route==='/cobertura/' && empty($state['pages']['/cotizar/']['on'])) return false;
+    // Un directorio vacío se retira también de la navegación y del mapa del sitio.
+    if (in_array($route,['/sectores/','/experiencia/','/guias/'],true)) {
+        foreach ($catalog['pages'] as $child=>$entry) {
+            if ($child!==$route && strpos($child,$route)===0 && cms_active($child,$catalog,$state)) return true;
+        }
+        return false;
+    }
     return true;
 }
 function cms_get_public_state(array $catalog,string $mode): array {
@@ -71,7 +78,21 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
         $parent=$link->parentNode;
         if ($parent && strpos(' '.$parent->getAttribute('class').' ',' navgroup ')!==false) $remove($parent);
         elseif ($parent && $parent->nodeName==='li') $remove($parent);
-        else $remove($link);
+        else {
+            // La barra de una ruta intermedia pertenece al enlace que se oculta.
+            $separator=$link->nextSibling;
+            if ($parent && $parent->nodeName==='nav' && $separator && $separator->nodeName==='span'
+                && trim($separator->textContent)==='/') $remove($separator);
+            if ($parent && $parent->nodeName==='dd') {
+                foreach ([$link->nextSibling,$link->previousSibling] as $part) {
+                    if ($part instanceof DOMText && in_array(trim($part->textContent),['·','o'],true)) {
+                        $remove($part);
+                        break;
+                    }
+                }
+            }
+            $remove($link);
+        }
     }
     foreach ($xp->query('//*[@data-edit]') as $node) {
         $key=explode('.',$node->getAttribute('data-edit'),2)[1]??'';
@@ -96,14 +117,36 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
             $remove($box);
         }
     }
-    foreach ($xp->query('//section[contains(concat(" ",normalize-space(@class)," ")," next ")]') as $section) {
-        if (!$section->getElementsByTagName('a')->length) $remove($section);
+    // Ya se filtraron los enlaces individuales. No dejar encabezados o llamadas sin destino.
+    foreach ($xp->query('//main//section[.//*[contains(concat(" ",normalize-space(@class)," ")," si-rail ") and not(.//a)]]') as $section) {
+        if (!$section->getElementsByTagName('h1')->length) $remove($section);
+    }
+    foreach ($xp->query('//main//section[contains(concat(" ",normalize-space(@class)," ")," next ")
+        or contains(concat(" ",normalize-space(@class)," ")," pitch ")
+        or (contains(concat(" ",normalize-space(@class)," ")," pale ") and not(.//p))
+        or .//*[contains(concat(" ",normalize-space(@class)," ")," case-index ")]
+        or .//*[contains(concat(" ",normalize-space(@class)," ")," scenes ")]]') as $section) {
+        if (!$xp->query('.//a[@href]|.//button|.//h1',$section)->length) $remove($section);
+    }
+    foreach ($xp->query('//main//div[contains(concat(" ",normalize-space(@class)," ")," actions ")
+        or contains(concat(" ",normalize-space(@class)," ")," case-index ")
+        or contains(concat(" ",normalize-space(@class)," ")," scenes ")
+        or contains(concat(" ",normalize-space(@class)," ")," si-options ")
+        or contains(concat(" ",normalize-space(@class)," ")," sector-links ")]') as $box) {
+        if (!$box->getElementsByTagName('a')->length && !$box->getElementsByTagName('button')->length
+            && trim($box->textContent)==='') $remove($box);
+    }
+    foreach ($xp->query('//dl[contains(concat(" ",normalize-space(@class)," ")," record ")]
+        /div[dd[not(normalize-space()) or starts-with(normalize-space(),". ")]]') as $row) {
+        $remove($row);
     }
     foreach ($xp->query('//script[@type="application/ld+json"]') as $script) {
         $ld=json_decode($script->textContent,true,32,JSON_THROW_ON_ERROR);
         foreach ($ld['@graph'] as $key=>$entry) {
-            if (($entry['@type']??'')==='Service' && isset($state['pages'][$route]['fields']['lead'])) {
-                $ld['@graph'][$key]['description']=$state['pages'][$route]['fields']['lead'];
+            if (($entry['@type']??'')==='Service') {
+                $fields=$state['pages'][$route]['fields']??[];
+                if (isset($fields['title'])) $ld['@graph'][$key]['name']=$fields['title'];
+                if (isset($fields['lead'])) $ld['@graph'][$key]['description']=$fields['lead'];
             }
             if (($entry['@type']??'')!=='BreadcrumbList') continue;
             $items=[];

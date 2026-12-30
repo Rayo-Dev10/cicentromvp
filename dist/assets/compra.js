@@ -5,6 +5,14 @@
  const quote=root.id==='cp-cotizar', live=document.body.dataset.mode==='live';
  const fields=['municipio','departamento','porConfirmar','modalidad','frecuencia','acceso'];
  const storage='ci.cobertura', params=new URLSearchParams(location.search);
+ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota'}).format(new Date());
+ const hints={
+   asesoria:'Describe qué equipos o instalaciones necesitas atender.',
+   maquina:'Indica el tipo de maquinaria y los turnos del frente de trabajo.',
+   tanque:'Indica el tipo de depósito y la ventana de recepción.',
+   ingenieria:'Describe la instalación y el trabajo que necesitas. En volumen puedes elegir «No aplica».',
+   respaldo:'Indica si tienes planta eléctrica y qué servicio necesitas respaldar.'
+ };
  const read=k=>f[k].type==='checkbox'?f[k].checked:f[k].value.trim();
  function set(k,v){
    const el=f[k];if(!el)return;
@@ -15,20 +23,54 @@
    f.municipio.required=f.departamento.required=!f.porConfirmar.checked;
    for(const e of form.querySelectorAll('input')) e.setCustomValidity(e.required && e.type==='text' && e.value && !e.value.trim()?'Escribe un valor válido.':'');
    if(!quote) return;
+   const hint=hints[read('modalidad')]+' Evita coordenadas, rutas sensibles y datos de terceros.';
+   if($('hint').textContent!==hint)$('hint').textContent=hint;
    const tel=read('telefono');
    f.telefono.setCustomValidity(tel && (!/^\+?[\d ()-]+$/.test(tel)||!/^\d{7,15}$/.test(tel.replace(/\D/g,'')))?'Revisa el teléfono. Incluye entre 7 y 15 dígitos.':'');
    f.email.setCustomValidity(!tel&&!read('email')?'Escribe tu correo o tu teléfono.':read('email')&&!/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(read('email'))?'Incluye el dominio completo del correo.':'');
  }
  const sections=[...form.querySelectorAll('section')], steps=[...form.querySelectorAll('li')];
  let step=0,key='',last='',summary='',pending=false;
+ let waitUntil=0,timer,controller;
+ function clearDateError(){
+   $('date-error').hidden=true;
+   f.fecha.removeAttribute('aria-invalid');
+   f.fecha.setCustomValidity('');
+ }
+ function dateError(){
+   $('options').open=true;
+   const msg='Elige hoy o una fecha posterior, o deja la fecha en blanco.';
+   $('date-error').textContent=msg;
+   $('date-error').hidden=false;
+   f.fecha.setAttribute('aria-invalid','true');
+   f.fecha.setCustomValidity(msg);
+   f.fecha.focus();
+ }
+ function allowSubmit(){
+   const seconds=Math.ceil((waitUntil-Date.now())/1000);
+   clearTimeout(timer);
+   $('send').disabled=pending||seconds>0;
+   if(seconds>0){
+     $('send').textContent='Reintentar en '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+     timer=setTimeout(allowSubmit,1000);
+   }else if(waitUntil){
+     waitUntil=0;
+     $('send').textContent='Reintentar envío';
+     $('status').textContent='Ya puedes volver a intentar el envío.';
+   }
+ }
  function show(n,focus=true){
    step=n;
+   $('steps').hidden=n===3;
    sections.forEach((s,i)=>{
      s.hidden=i!==n;
      s.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=i!==n);
    });
    steps.forEach((li,i)=>li.setAttribute('aria-current',i===n?'step':'false'));
-   if(focus){const title=sections[n].querySelector('h2');title.focus({preventScroll:true});title.scrollIntoView({block:'start',behavior:'instant'})}
+   if(focus){
+     sections[n].querySelector('h2').focus({preventScroll:true});
+     root.querySelector('.cp-panel').scrollIntoView({block:'start',behavior:'instant'});
+   }
  }
  function init(){
    const context={};
@@ -36,28 +78,37 @@
      const v=params.get(k);
      if(v && ((k==='sector'?["mineria", "infraestructura", "industria", "obra-civil", "agro", "avicola", "transporte", "energia", "telecomunicaciones", "comercio"]:['maquina','tanque','asesoria','ingenieria','respaldo']).includes(v))) context[k]=v;
    }
+   if(params.get('ambas')==='1' && (!context.modalidad||context.modalidad==='asesoria'))context.ambas='1';
    if(quote){
+     let transfer=false;
      try{
        const raw=sessionStorage.getItem(storage);
        sessionStorage.removeItem(storage);
        const data=JSON.parse(raw);
-       if(data && Date.now()-data.time<120000) fields.forEach(k=>set(k,data[k]));
+       if(params.has('cobertura') && data && Date.now()>=data.time && Date.now()-data.time<120000){
+         fields.forEach(k=>set(k,data[k]));
+         transfer=true;
+       }
      }catch{}
+     $('transfer').hidden=!params.has('cobertura');
+     $('transfer').textContent=transfer?'Conservamos los datos de cobertura. Puedes ajustarlos antes de enviar.':'No se pudo recuperar la ubicación de esta pestaña. Indica los datos del proyecto o marca «Ubicación por confirmar».';
      f.autorizacion.hidden=false;
      f.autorizacion.parentElement.hidden=!live;
      f.autorizacion.required=live;
      $('send').hidden=!live;
-     if(live){
-       $('mode').textContent='Solicitud comercial';
-       $('note').textContent='Al finalizar guarda la referencia de tu solicitud.';
-     }
      set('sector',context.sector);
-
-     f.fecha.min=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota'}).format(new Date());
+     if(context.ambas)set('notas','Necesitamos ACPM a boca de máquina y a tanque.');
+     f.fecha.min=today();
+     clearDateError();
      show(0,false);
    }
    set('modalidad',context.modalidad);
+   if(quote){
+     const technical=['respaldo','ingenieria'].includes(read('modalidad'));
+     $('options').open=Boolean(context.ambas||technical||read('acceso')||read('frecuencia')!=='Por definir');
+   }
    sync();
+   $('alternative').hidden=true;
    form.hidden=false;
    return context;
  }
@@ -78,22 +129,26 @@
      const e=f[k],dt=document.createElement('dt'),dd=document.createElement('dd');
      dt.textContent=label;
      dd.textContent=e.type==='checkbox'?(e.checked?'Sí':'No'):e.type==='select-one'?e.selectedOptions[0].text:read(k)||'Por confirmar';
+     if(k==='fecha'&&read(k))dd.textContent=read(k).split('-').reverse().join('/');
      list.append(dt,dd);
      summary+=label+': '+dd.textContent+'\n';
    }
    $('summary').replaceChildren(list);
-   $('status').textContent='';
+   if(!waitUntil)$('status').textContent='';
+   $('copy-status').textContent='';
  }
  form.addEventListener('submit',async ev=>{
    ev.preventDefault();
-   if(pending)return;
+   if(pending||step===3||(step===2 && Date.now()<waitUntil))return;
+   if(quote && step===0)f.fecha.min=today();
    sync();
    if(!form.reportValidity())return;
    if(!quote){
      try{sessionStorage.setItem(storage,JSON.stringify({time:Date.now(),...Object.fromEntries(fields.map(k=>[k,read(k)]))}))}catch{}
      const target=new URL($('next').href);
-     delete context.modalidad;
-     target.search=new URLSearchParams(context);
+     context.modalidad=read('modalidad');
+     if(context.modalidad!=='asesoria')delete context.ambas;
+     target.search=new URLSearchParams({...context,cobertura:'1'});
      location.assign(target.href);
      return;
    }
@@ -108,26 +163,73 @@
    const buttons=sections[2].querySelectorAll('button');
    buttons.forEach(b=>b.disabled=true);
    $('status').textContent='Registrando solicitud…';
-   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
+   const active=controller=new AbortController();
+   const timeout=setTimeout(()=>active.abort(),20000);
    try{
      const body=JSON.stringify(payload());
      if(last!==body){key=crypto.randomUUID();last=body}
      const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body,signal:controller.signal});
-     if(!response.ok){if(response.status===422||response.status===400)throw Error('invalid');throw Error();}
-     const {reference}=await response.json();
+     const data=await response.json().catch(()=>null);
+     if(active!==controller)return;
+     if(response.status===429){
+       const seconds=Number(response.headers.get('Retry-After'));
+       waitUntil=Date.now()+(Number.isFinite(seconds)&&seconds>0?seconds:600)*1000;
+       $('status').textContent='Hay varios intentos recientes. Espera a que se habilite el envío. Puedes guardar la solicitud mientras tanto.';
+       return;
+     }
+     if(response.status===422 && data?.field==='fecha'){
+       show(0);f.fecha.min=today();dateError();return;
+     }
+     if(!response.ok){
+       const messages={
+         400:'Revisa los datos de la operación, el correo o teléfono y la autorización de contacto.',
+         403:'El formulario no está disponible en esta sesión. Guarda la solicitud y comunícate con Comercial.',
+         409:'Esta referencia corresponde a otra solicitud. Consulta a Comercial antes de enviar una nueva.',
+         422:'Revisa los datos antes de enviar la solicitud.'
+       };
+       if(messages[response.status]){$('status').textContent=messages[response.status];return}
+       throw Error();
+     }
+     const reference=data?.reference;
      if(typeof reference!=='string'||!reference.trim())throw Error();
      $('ref').textContent='Referencia de tu solicitud: '+reference;
+     summary=$('ref').textContent+'\n'+summary;
+     $('confirmation').append($('summary'));
+     $('receipt').append($('tools'));
+     $('copy-status').textContent='';
      $('ref').dispatchEvent(new Event('ci:registro'));
      show(3);
-   }catch(err){
-     $('status').textContent=err.message==='invalid'?'Revisa los datos de la operación y del contacto. Si el problema continúa, escribe a Comercial.':'No pudimos confirmar el registro. Reintenta sin cambiar los datos o consulta a Comercial antes de enviar otra solicitud.';
+   }catch{
+     if(active!==controller)return;
+     $('status').textContent='No pudimos confirmar el registro. Reintenta sin cambiar los datos o consulta a Comercial antes de enviar otra solicitud.';
      $('send').textContent='Reintentar envío';
    }finally{
-     clearTimeout(timeout);pending=false;
-     buttons.forEach(b=>b.disabled=false);
+     clearTimeout(timeout);
+     if(active===controller){
+       controller=null;pending=false;
+       buttons.forEach(b=>b.disabled=false);
+       allowSubmit();
+     }
    }
  });
  if(quote){
+   const navButton=document.querySelector('header .navbtn');
+   if(navButton && navButton.pathname===location.pathname){
+     navButton.addEventListener('click',event=>{
+       if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+       event.preventDefault();
+       show(step);
+     });
+   }
+   f.fecha.addEventListener('input',clearDateError);
+   f.fecha.addEventListener('invalid',()=>{
+     $('options').open=true;
+     if(f.fecha.validity.rangeUnderflow)dateError();
+   });
+   f.modalidad.addEventListener('change',()=>{
+     if(['ingenieria','respaldo'].includes(read('modalidad')))$('options').open=true;
+     if(read('modalidad')!=='asesoria' && read('notas')==='Necesitamos ACPM a boca de máquina y a tanque.')set('notas','');
+   });
    form.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>show(Number(b.dataset.step)));
    $('download').onclick=()=>{
      const link=document.createElement('a');
@@ -136,13 +238,23 @@
      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
    };
    $('copy').onclick=async()=>{
-     try{await navigator.clipboard.writeText(summary);$('status').textContent='Resumen copiado.'}
-     catch{$('status').textContent='Tu navegador bloqueó la copia. Puedes descargar la solicitud.'}
+     try{await navigator.clipboard.writeText(summary);$('copy-status').textContent='Resumen copiado.'}
+     catch{$('copy-status').textContent='Tu navegador bloqueó la copia. Puedes descargar la solicitud.'}
    };
  }
  window.addEventListener('pagehide',()=>{
    form.reset();summary=key=last='';
-   if(quote){$('summary').replaceChildren();$('status').textContent='';$('ref').textContent='';show(0,false)}
+   if(quote){
+     controller?.abort();controller=null;
+     clearTimeout(timer);waitUntil=0;pending=false;
+     sections[2].insertBefore($('summary'),sections[2].querySelector('.cp-actions'));
+     sections[2].insertBefore($('tools'),sections[2].querySelector('.cp-help'));
+     sections[2].querySelectorAll('button').forEach(b=>b.disabled=false);
+     $('send').textContent='Enviar solicitud';
+     $('confirmation').open=false;
+     $('summary').replaceChildren();$('status').textContent='';$('copy-status').textContent='';$('ref').textContent='';
+     show(0,false);
+   }
  });
  window.addEventListener('pageshow',ev=>{if(ev.persisted)init()});
 })();

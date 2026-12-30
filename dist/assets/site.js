@@ -38,11 +38,57 @@
    catch{msg.textContent=url}
  });
  const page=+document.body.dataset.page;
- if([3,4].includes(page)){
-   const sector=new URLSearchParams(location.search).get('sector');
-   if(["mineria", "infraestructura", "industria", "obra-civil", "agro", "avicola", "transporte", "energia", "telecomunicaciones", "comercio"].includes(sector)){
-     all('main a[href*="modalidad="]').forEach(a=>{let url=new URL(a.href);url.searchParams.set('sector',sector);a.href=url.href})
+ const selected=new URLSearchParams(location.search).get('sector');
+ if([3,4,21,22].includes(page)){
+   const sector=["mineria","infraestructura","industria","obra-civil","agro","avicola","transporte","energia","telecomunicaciones","comercio"].includes(selected)?selected:'';
+   const mode={3:'maquina',4:'tanque',21:'ingenieria',22:'respaldo'}[page];
+   for(const link of all('a[href]')){
+     const target=new URL(link.href);
+     if(target.origin!==location.origin)continue;
+     if(/\/(cotizar|cobertura)\/(index\.html)?$/.test(target.pathname)){
+       if(!target.searchParams.has('modalidad'))target.searchParams.set('modalidad',mode);
+     }else if(!target.pathname.includes('/soluciones/'))continue;
+     if(sector)target.searchParams.set('sector',sector);
+     link.href=target.href;
    }
+ }
+ const rail=document.querySelector('.si-rail');
+ if(rail){
+   const track=rail.querySelector('.si-track'),nav=rail.querySelector('.si-nav');
+   const [back,next]=nav.querySelectorAll('button');
+   const update=()=>{
+     const last=track.scrollWidth-track.clientWidth;
+     nav.hidden=last<3;
+     back.disabled=track.scrollLeft<=2;
+     next.disabled=track.scrollLeft>=last-2;
+   };
+   for(const [button,offset] of [[back,-1],[next,1]])button.addEventListener('click',()=>{
+     track.scrollBy({left:offset*track.clientWidth*.9,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+   });
+   track.addEventListener('scroll',update,{passive:true});
+   window.addEventListener('resize',update);
+   update();
+ }
+ const filters=document.querySelector('.si-filter');
+ if(filters){
+   const items=all('.si-grid .si-item');
+   const buttons=all('.si-filter button');
+   const matches=(item,type)=>!type||item.dataset.use.split(' ').includes(type);
+   function filter(type){
+     let count=0;
+     for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.type===type));
+     for(const item of items){
+       item.hidden=!matches(item,type);
+       if(!item.hidden) count++;
+     }
+     filters.querySelector('[role=status]').textContent=count===1?'1 sector':count+' sectores';
+   }
+   for(const button of buttons){
+     button.hidden=!items.some(item=>matches(item,button.dataset.type));
+     button.addEventListener('click',()=>filter(button.dataset.type));
+   }
+   filter('');
+   filters.hidden=items.length<2;
  }
  if(page===1){
    const legacy={'#servicios':'soluciones','#contacto':'atencion','#blog':'guias','#nosotros':'empresa','#cotizar':'cotizar','#soluciones':'soluciones','#pulso':'pulso','#empresa':'empresa','#experiencia':'experiencia'};

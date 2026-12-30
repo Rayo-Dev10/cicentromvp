@@ -1,41 +1,122 @@
 <div class="cp" id="cp-cotizar">
-<div class="cp-intro"><h1>Solicita una cotización</h1><p>Empieza con una sede. Si aún no conoces el volumen, elige «Por definir» y cuéntanos qué necesitas.</p><p class="cp-mode" id="cp-mode">Solicitud comercial</p>
-<p id="cp-note">Revisa tus datos y guarda la referencia al finalizar.</p>
-<a href="/cobertura/">Cómo evaluamos la cobertura</a>
-<div class="cp-related"><a href="/soluciones/">Comparar modalidades</a>
-<a href="/atencion/">Atención a clientes</a></div></div>
-<div class="cp-panel">
-<noscript>Para completar el formulario, activa JavaScript o <a href="/atencion/">consulta los canales de atención</a>.</noscript>
-<form hidden method="post" autocomplete="off"><ol class="cp-steps"><li>Necesidad</li><li>Contacto</li><li>Revisión</li></ol>
-<section><h2 tabindex="-1">Datos de la operación</h2>
-<div class="cp-grid">
-<label>Municipio<input name="municipio" maxlength="120" required></label><label>Departamento<input name="departamento" maxlength="120" required></label>
-<label class="cp-check"><input type="checkbox" name="porConfirmar" >Ubicación por confirmar</label>
-<label>Servicio<select name="modalidad"><option value="asesoria">Necesito asesoría</option><option value="maquina">ACPM a boca de máquina</option><option value="tanque">ACPM a tanque</option><option value="ingenieria">Ingeniería</option><option value="respaldo">Respaldo energético</option></select></label><label>Frecuencia<select name="frecuencia"><option value="Por definir">Por definir</option><option value="Entrega única">Entrega única</option><option value="Diaria">Diaria</option><option value="Semanal">Semanal</option><option value="Quincenal">Quincenal</option><option value="Mensual">Mensual</option><option value="Variable">Variable</option></select></label>
-<label class="cp-wide">Condiciones de acceso (opcional)<input name="acceso" maxlength="120" placeholder="Ej. Vía destapada, ingreso diurno"></label>
+  <div class="cp-intro">
+    <h1>Solicita una cotización</h1>
+    <p>Empieza con una sede. Puedes solicitar asesoría si aún no conoces el volumen.</p>
+    <details class="cp-help">
+      <summary>Cómo evaluamos la cobertura</summary>
+      <p>Logística revisa la ruta, el acceso del vehículo y el punto de entrega. Comercial confirma la viabilidad, el precio y la fecha después de revisar tu solicitud.</p>
+      <p>Si tienes varias sedes, indica sus municipios en los detalles. Omite coordenadas y rutas sensibles.</p>
+    </details>
+    <div class="cp-related">
+      <a href="/soluciones/" target="_blank" rel="noopener">Comparar modalidades</a>
+      <a href="/atencion/" target="_blank" rel="noopener">Canales de atención</a>
+    </div>
+  </div>
+  <div class="cp-panel">
+    <p id="cp-alternative">Para usar el formulario necesitas JavaScript. También puedes <a href="tel:+573128711065">llamar a Comercial</a> o <a href="mailto:comercial@cicentro.com.co">escribir por correo</a>.</p>
+    <form hidden method="post" autocomplete="off">
+      <ol class="cp-steps" id="cp-steps" aria-label="Pasos de la solicitud"><li>Necesidad</li><li>Contacto</li><li>Revisión</li></ol>
+      <section>
+        <h2 tabindex="-1">Datos de la operación</h2>
+        <p id="cp-transfer" role="status" hidden></p>
+        <div class="cp-grid">
+          <label>Servicio
+            <select name="modalidad">
+              <option value="asesoria">Necesito asesoría</option>
+              <option value="maquina">ACPM a boca de máquina</option>
+              <option value="tanque">ACPM a tanque</option>
+              <option value="ingenieria">Ingeniería y mantenimiento</option>
+              <option value="respaldo">Respaldo energético</option>
+            </select>
+          </label>
+          <label>Sector
+            <select name="sector">
+              <option value="otro">Otro o por definir</option>
+              <option value="mineria">Minería</option>
+              <option value="infraestructura">Infraestructura vial</option>
+              <option value="industria">Industria</option>
+              <option value="obra-civil">Obra civil</option>
+              <option value="agro">Agro</option>
+              <option value="avicola">Avicultura</option>
+              <option value="transporte">Transporte</option>
+              <option value="energia">Energía</option>
+              <option value="telecomunicaciones">Telecomunicaciones</option>
+              <option value="comercio">Comercio</option>
+            </select>
+          </label>
+          <label class="cp-location">Municipio<input name="municipio" maxlength="120" required></label>
+          <label class="cp-location">Departamento<input name="departamento" maxlength="120" required></label>
+          <label class="cp-check"><input type="checkbox" name="porConfirmar">Ubicación por confirmar</label>
+        </div>
+        <details id="cp-options">
+          <summary>Volumen, fechas y otras sedes <span>(opcional)</span></summary>
+          <div class="cp-grid">
+            <label>Galones por entrega
+              <select name="volumen">
+                <option value="Por definir">Por definir</option>
+                <option value="Menos de 500">Menos de 500</option>
+                <option value="500 a menos de 1.000">500 a menos de 1.000</option>
+                <option value="1.000 a menos de 5.000">1.000 a menos de 5.000</option>
+                <option value="5.000 o más">5.000 o más</option>
+                <option value="No aplica">No aplica</option>
+              </select>
+            </label>
+            <label>Frecuencia
+              <select name="frecuencia">
+                <option value="Por definir">Por definir</option><option value="Entrega única">Entrega única</option>
+                <option value="Diaria">Diaria</option><option value="Semanal">Semanal</option>
+                <option value="Quincenal">Quincenal</option><option value="Mensual">Mensual</option>
+                <option value="Variable">Variable</option>
+              </select>
+            </label>
+            <label>Fecha deseada<input name="fecha" type="date" aria-describedby="cp-date-error"></label>
+            <label>Sede o proyecto<input name="sede" maxlength="120"></label>
+            <p id="cp-date-error" class="cp-wide cp-error" role="alert" hidden></p>
+            <label class="cp-check"><input type="checkbox" name="variasSedes">Necesito atención en varias sedes</label>
+            <label class="cp-wide">Condiciones de acceso<input name="acceso" maxlength="120" placeholder="Ej. Vía destapada, ingreso diurno"></label>
+            <label class="cp-wide">Detalles y otras sedes<textarea name="notas" maxlength="500" rows="3" aria-describedby="cp-hint"></textarea></label>
+            <p id="cp-hint" class="cp-wide"></p>
+          </div>
+        </details>
+        <button type="submit">Continuar a contacto</button>
+      </section>
+      <section hidden>
+        <h2 tabindex="-1">¿Con quién hablamos?</h2>
+        <p>Indica la empresa, tu nombre y al menos un medio de contacto.</p>
+        <div class="cp-grid">
+          <label>Empresa<input autocomplete="organization" name="empresa" maxlength="120" required></label>
+          <label>Nombre y apellido<input autocomplete="name" name="nombre" maxlength="120" required></label>
+          <label>Correo electrónico<input autocomplete="email" name="email" maxlength="254" type="email"></label>
+          <label>Teléfono<input autocomplete="tel" name="telefono" maxlength="120" type="tel" inputmode="tel"></label>
+          <label class="cp-check"><input type="checkbox" name="autorizacion" hidden><span>Autorizo a C.I. Centro a tratar mis datos para atender esta solicitud. <a href="/privacidad/" target="_blank" rel="noopener">Privacidad</a></span></label>
+        </div>
+        <div class="cp-actions"><button type="button" data-step="0">Volver</button><button type="submit">Revisar solicitud</button></div>
+      </section>
+      <section hidden>
+        <h2 tabindex="-1">Revisa tu solicitud</h2>
+        <div id="cp-summary"></div>
+        <div class="cp-actions"><button type="button" data-step="0">Editar necesidad</button><button type="button" data-step="1">Editar contacto</button></div>
+        <p>Comercial y Logística revisarán la viabilidad, el precio y la fecha de entrega.</p>
+        <button id="cp-send" type="submit" hidden>Enviar solicitud</button>
+        <p role="status" id="cp-status"></p>
+        <div id="cp-tools">
+          <div class="cp-actions"><button type="button" id="cp-download">Descargar solicitud</button><button type="button" id="cp-copy">Copiar solicitud</button></div>
+          <p role="status" id="cp-copy-status"></p>
+        </div>
+        <details class="cp-help">
+          <summary>¿Prefieres escribir a Comercial?</summary>
+          <p>El correo se abre en blanco. Si aún no has registrado la solicitud, puedes adjuntar el archivo descargado o pegar el resumen.</p>
+          <a id="cp-mail" href="mailto:comercial@cicentro.com.co">comercial@cicentro.com.co</a>
+        </details>
+      </section>
+      <section hidden>
+        <h2 tabindex="-1">Solicitud recibida</h2>
+        <p id="cp-ref" class="cp-reference"></p>
+        <p>Conserva la referencia. El equipo revisará la viabilidad y te contactará por el medio indicado.</p>
+        <details id="cp-confirmation"><summary>Ver datos enviados</summary></details>
+        <div id="cp-receipt"></div>
+        <a href="/atencion/">Contactar al equipo</a>
+      </section>
+    </form>
+  </div>
 </div>
-<div class="cp-grid">
-<label>Sede o proyecto (opcional)<input name="sede" maxlength="120" ></label><label>Sector<select name="sector"><option value="otro">Otro o por definir</option><option value="mineria">Minería</option><option value="infraestructura">Infraestructura vial</option><option value="industria">Industria</option><option value="obra-civil">Obra civil</option><option value="agro">Agro</option><option value="avicola">Avicultura</option><option value="transporte">Transporte</option><option value="energia">Energía</option><option value="telecomunicaciones">Telecomunicaciones</option><option value="comercio">Comercio</option></select></label>
-<label>Galones por entrega<select name="volumen"><option value="Por definir">Por definir</option><option value="Menos de 500">Menos de 500</option><option value="500 a menos de 1.000">500 a menos de 1.000</option><option value="1.000 a menos de 5.000">1.000 a menos de 5.000</option><option value="5.000 o más">5.000 o más</option><option value="No aplica">No aplica</option></select></label><label>Fecha deseada (opcional)<input name="fecha" maxlength="120" type="date"></label>
-<label class="cp-check"><input type="checkbox" name="variasSedes" >Necesito atención en varias sedes</label>
-
-<label class="cp-wide">Detalles y otras sedes (opcional)<textarea name="notas" maxlength="500" rows="3"></textarea></label></div>
-<button>Continuar a contacto</button></section>
-<section hidden><h2 tabindex="-1">¿Con quién hablamos?</h2>
-<p>Indica tu empresa, tu nombre y al menos un medio de contacto.</p>
-<div class="cp-grid"><label>Empresa<input autocomplete="organization" name="empresa" maxlength="120" required></label><label>Nombre y apellido<input autocomplete="name" name="nombre" maxlength="120" required></label>
-<label>Correo electrónico<input autocomplete="email" name="email" maxlength="254" type="email"></label><label>Teléfono<input autocomplete="tel" name="telefono" maxlength="120" type="tel" inputmode="tel"></label>
-<label class="cp-check"><input type="checkbox" name="autorizacion" hidden>Autorizo a C.I. Centro a tratar mis datos para atender esta solicitud. <a href="/privacidad/" target="_blank" rel="noopener">Privacidad</a></label></div>
-<div class="cp-actions"><button type="button" data-step="0">Volver</button><button>Revisar solicitud</button></div></section>
-<section hidden><h2 tabindex="-1">Revisa tu solicitud</h2>
-<div id="cp-summary"></div>
-<div class="cp-actions"><button type="button" data-step="0">Editar necesidad</button><button type="button" data-step="1">Editar contacto</button></div>
-<p>La viabilidad, el precio y la fecha de entrega quedan sujetos a evaluación.</p>
-<div class="cp-actions"><button id="cp-send" hidden>Enviar solicitud</button>
-<button type="button" id="cp-download">Descargar solicitud</button>
-<button type="button" id="cp-copy">Copiar solicitud</button></div>
-<p role="status" id="cp-status"></p>
-<a id="cp-mail" href="mailto:comercial@cicentro.com.co">Abrir mi correo para escribir a Comercial</a>
-<p>El correo se abre sin datos del formulario. Si decides escribir, adjunta o pega el resumen y revisa el mensaje antes de enviarlo.</p></section>
-<section hidden><h2 tabindex="-1">Solicitud recibida</h2><p id="cp-ref"></p><p>Pendiente de revisión de viabilidad por Logística y Comercial.</p></section></form>
-</div></div>

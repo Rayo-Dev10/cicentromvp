@@ -5,6 +5,7 @@ Opcionales CI_QA_MYSQL_USER y CI_QA_MYSQL_PASS. Requiere permisos para
 crear y retirar una base efímera aleatoria en 127.0.0.1. Sin correo saliente.
 """
 import contextlib
+from datetime import datetime, timedelta
 import http.cookiejar
 import json
 import os
@@ -20,6 +21,7 @@ import time
 import unittest
 from urllib import error, parse, request
 import uuid
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = os.environ.get('CI_QA_MYSQL_PORT')
@@ -153,6 +155,33 @@ class Site(unittest.TestCase):
                                    env=self.env,capture_output=True,text=True)
             self.assertEqual(process.returncode,1)
             self.assertIn('reintento: 1',process.stdout)
+
+    def test_1_requested_date(self):
+        api='/api/solicitudes'
+        today=datetime.now(ZoneInfo('America/Bogota')).date()
+        previous=dict(FORM,fecha=(today-timedelta(days=1)).isoformat())
+        status,reason=self.req(api,previous)
+        self.assertEqual(status,422)
+        self.assertEqual(json.loads(reason)['field'],'fecha')
+        self.assertEqual(self.req(api,dict(FORM,fecha='2026-02-29'))[0],400)
+        status,registered=self.req(api,dict(FORM,fecha=today.isoformat()))
+        self.assertEqual(status,201)
+        # Simular un registro confirmado ayer, antes de perder la respuesta.
+        age_record=r"""
+        $token=getenv('TEST_KEY');
+        $row=q('SELECT payload FROM leads WHERE token=?',[$token])->fetchColumn();
+        $data=json_decode($row,true,32,JSON_THROW_ON_ERROR);
+        $data['fecha']=getenv('TEST_YESTERDAY');
+        q('UPDATE leads SET payload=?, created_at=DATE_SUB(created_at,INTERVAL 1 DAY) WHERE token=?',
+          [json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$token]);
+        """
+        subprocess.run(['php','-r',DB+HELPERS+age_record],cwd=self.work.name,check=True,
+                       env=dict(self.env,TEST_KEY=self.key,TEST_YESTERDAY=previous['fecha']))
+        self.assertEqual(self.req(api,previous),(200,registered))
+        self.assertEqual(self.req(api,dict(previous,nombre='Otra persona'))[0],409)
+        self.key=str(uuid.uuid4())
+        self.assertEqual(self.req(api,previous)[0],422)
+        self.assertEqual(self.req(api,dict(FORM,fecha=(today+timedelta(days=1)).isoformat()))[0],201)
 
     def test_2_cms(self):
         self.assertIn('pqr.example.invalid',self.req('/')[1])
