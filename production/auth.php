@@ -9,14 +9,24 @@ function identity_email():string {
 function user_fields():string {
     return '<label>Correo electrónico<input required type="email" name="email" autocomplete="username" maxlength="190"></label>';
 }
+function access_help():string {
+    global $cfg;
+    if($cfg['app']==='pulso' && ($cfg['training']??false)===true)
+        return '<p class="muted">Usa los datos de tu invitación de prueba. Elige una contraseña diferente de la que usas en el trabajo.</p>';
+    $team=$cfg['app']==='pulso'?'Logística':'Comercial';
+    $email=$cfg['app']==='pulso'?'liderlogistica@cicentro.com.co':'comercial@cicentro.com.co';
+    return '<p class="muted">¿Necesitas recuperar tu acceso o pedir otra invitación? Escribe a '.$team.' en '.
+        '<a href="mailto:'.$email.'">'.$email.'</a>. No envíes contraseñas ni códigos.</p>';
+}
 function password_fields():string {
     return '<label>Contraseña nueva<input required type="password" name="newpassword" autocomplete="new-password" minlength="15" maxlength="72"></label><small>Usa una frase personal de al menos 15 caracteres.</small><label>Repite la contraseña<input required type="password" name="repeat" autocomplete="new-password" minlength="15" maxlength="72"></label>';
 }
 function new_hash():string {
     $p=field('newpassword');
-    if(!hash_equals($p,field('repeat')) || mb_strlen(trim($p))<15 || strlen($p)>72 ||
-        strpos($p,"\0")!==false || count(array_unique(str_split(strtolower($p))))<5 || $p===field('password'))
-        throw new DomainException('Revisa que ambas contraseñas coincidan y elige una frase distinta, entre 15 caracteres y 72 bytes.');
+    if(!hash_equals($p,field('repeat'))) throw new DomainException('Las dos contraseñas nuevas deben coincidir.');
+    if(strlen($p)>72) throw new DomainException('Acorta la contraseña. El límite es de 72 bytes y algunos caracteres, como las tildes, ocupan más de uno.');
+    if(mb_strlen(trim($p))<15 || strpos($p,"\0")!==false || count(array_unique(str_split(strtolower($p))))<5 || $p===field('password'))
+        throw new DomainException('Elige una frase nueva de al menos 15 caracteres y usa cinco o más caracteres distintos.');
     return password_hash($p,defined('PASSWORD_ARGON2ID')?PASSWORD_ARGON2ID:PASSWORD_BCRYPT,['cost'=>12]);
 }
 function current_user(): ?array {
@@ -37,12 +47,18 @@ function renew_session():void {
     session_regenerate_id(true);
 }
 function sign_in(array $row):void {
-    global $user;
+    global $user,$cfg;
+    $ref=$_SESSION['challenge']['lead_ref']??null;
     renew_session();
     $_SESSION+=['uid'=>$row['id'],'epoch'=>$row['epoch'],'active'=>time(),'start'=>time()];
     $user=$row;
     q('UPDATE users SET last_login=NOW() WHERE id=?',[$row['id']]);
     audit('acceso.inicio',$row['id']);
+    // La aplicación y el rol autenticado determinan el acceso a la bandeja.
+    if($cfg['app']==='site' && is_string($ref) && preg_match('/\ACI-[A-F0-9]{16}\z/',$ref)
+        && isset(routes()['/admin/solicitudes'])){
+        redirect_to('/admin/solicitudes?ref='.$ref);
+    }
     redirect_to($row['role']==='cliente'?'/entregas':'/admin');
 }
 function login():void {
@@ -56,21 +72,29 @@ function login():void {
         if(!$valid||empty($row['password_hash'])) throw new DomainException('No pudimos validar el acceso. Revisa los datos o activa tu cuenta si es tu primera visita.');
         if($row['role']==='cliente') sign_in($row);
         throttle('otp:'.$row['id'],4);
+        $notice=$_SESSION['lead_notice']??null;
         renew_session();
         $code=(string)random_int(10000000,99999999);
-        if(!function_exists('mail') || !mail($row['email'],'C.I. Centro | Verifica tu ingreso',
-            "Tu código de ingreso es $code. Vence en cinco minutos. Si no pediste este acceso, informa al administrador.","Content-Type: text/plain; charset=UTF-8"))
+        $appName=$cfg['app']==='pulso'?'CI Pulso':'Panel web de C.I. Centro';
+        $help=$cfg['app']==='pulso'?'liderlogistica@cicentro.com.co':'comercial@cicentro.com.co';
+        if(!function_exists('mail') || !mail($row['email'],$appName.' | Verifica tu ingreso',
+            "Tu código de ingreso a $appName es $code. Vence en cinco minutos. No lo compartas.\n\nSi no solicitaste este acceso, avisa a $help sin reenviar el código.","Content-Type: text/plain; charset=UTF-8"))
             throw new DomainException('No se pudo entregar el código de verificación. Vuelve a intentarlo más tarde.');
         $_SESSION['challenge']=['id'=>$row['id'],'epoch'=>$row['epoch'],'end'=>time()+300,'tries'=>0,'hash'=>hash_hmac('sha256',$code,$cfg['key'])];
+        if($cfg['app']==='site' && ($notice['until']??0)>time()) $_SESSION['challenge']['lead_ref']=$notice['ref'];
         redirect_to('/verificar');
     }
     page($cfg['app']==='pulso'?'Ingresa a CI Pulso':'Acceso al panel',
-    '<p>'.($cfg['app']==='pulso'?'Consulta las entregas de combustible de tus proyectos.':'Ingresa con tu cuenta de C.I. Centro.').'</p><form method="post" class="stack">'.csrf().user_fields().'<label>Contraseña<input type="password" required name="password" autocomplete="current-password"></label><button>Ingresar</button></form><p><a href="/activar">Activar mi cuenta</a></p><p class="muted">Si necesitas restablecer tu acceso, comunícate con tu contacto en C.I. Centro.</p>');
+    '<p>'.($cfg['app']==='pulso'?'Consulta las entregas de combustible de tus proyectos.':'Ingresa con tu cuenta de C.I. Centro.').'</p><form method="post" class="stack">'.csrf().user_fields().'<label>Contraseña<input type="password" required name="password" autocomplete="current-password"></label><button>Ingresar</button></form><p>¿Recibiste una invitación? <a href="/activar">Activa tu cuenta</a>.</p>'.access_help());
 }
 function verify_code():void {
     global $cfg;
     $c=$_SESSION['challenge']??null;
-    if(!$c||$c['end']<time()||$c['tries']>=5) {renew_session();redirect_to('/ingresar');}
+    if(!$c||$c['end']<time()||$c['tries']>=5) {
+        renew_session();
+        $_SESSION['flash']='Ingresa de nuevo para recibir otro código de verificación.';
+        redirect_to('/ingresar');
+    }
     if($_SERVER['REQUEST_METHOD']==='POST'){
         $_SESSION['challenge']['tries']++;
         if(!hash_equals($c['hash'],hash_hmac('sha256',trim(field('code')),$cfg['key']))) throw new DomainException('El código no coincide.');
@@ -78,7 +102,7 @@ function verify_code():void {
         if(!$row) abort_http(403);
         sign_in($row);
     }
-    page('Verifica tu ingreso','<p>Enviamos un código de ocho dígitos a tu correo. Tienes cinco minutos para usarlo.</p><form class="stack" method="post">'.csrf().'<label>Código de verificación<input required name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button>Verificar</button></form><a href="/ingresar">Volver al inicio de sesión</a>');
+    page('Verifica tu ingreso','<p>Enviamos un código de ocho dígitos a tu correo. Tienes cinco minutos para usarlo.</p><form class="stack" method="post">'.csrf().'<label>Código de verificación<input required name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button>Verificar</button></form><a href="/ingresar">Volver al inicio de sesión</a>'.access_help());
 }
 function activation(bool $first):void {
     global $db;
@@ -114,8 +138,9 @@ function activation(bool $first):void {
         redirect_to('/ingresar');
     }
     page($first?'Crear administrador':'Activa tu cuenta',
+        ($first?'':'<p>Escribe el correo y el código de tu invitación. Ingresa la contraseña inicial y crea la que usarás en adelante.</p>').
         '<form class="stack" method="post">'.csrf().user_fields().'<label>Código de '.($first?'instalación':'invitación').'<input name="code" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>'.
-        ($first?'':'<label>Contraseña inicial<input name="password" required type="password" autocomplete="off"></label>').password_fields().'<button>Crear mi contraseña</button></form><a href="/ingresar">Volver al ingreso</a>');
+        ($first?'':'<label>Contraseña inicial<input name="password" required type="password" autocomplete="off"></label>').password_fields().'<button>Crear mi contraseña</button></form><a href="/ingresar">Volver al ingreso</a>'.($first?'':access_help()));
 }
 function account():void {
     global $user;

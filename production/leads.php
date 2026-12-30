@@ -125,15 +125,18 @@ function leads_csv($out,array $values): void {
 }
 function leads_export(string $stage): void {
     audit('solicitudes.exportar',$stage?:'todas');
+    // La fecha del archivo y el límite UTC corresponden al mismo instante.
+    $cutoff=new DateTimeImmutable('now',new DateTimeZone('UTC'));
+    $day=$cutoff->setTimezone(new DateTimeZone('America/Bogota'))->format('Ymd');
     // No acumular la descarga completa en el búfer de la vista.
     if (ob_get_level()>0 && (ob_get_status()['flags'] & PHP_OUTPUT_HANDLER_REMOVABLE)) ob_end_clean();
     header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="solicitudes-'.gmdate('Ymd').'.csv"');
+    header('Content-Disposition: attachment; filename="solicitudes-'.$day.'.csv"');
     header('Cache-Control: private, no-store');
     $fp=fopen('php://output','wb');
     fwrite($fp,"\xEF\xBB\xBF");
     leads_csv($fp,array_merge(['Referencia','Fecha Colombia','Estado'],array_values(LEADS_FIELDS)));
-    $end=gmdate('Y-m-d H:i:s'); $ref='~';
+    $end=$cutoff->format('Y-m-d H:i:s'); $ref='~';
     do {
         $sql='SELECT reference,created_at,stage,payload FROM leads WHERE (created_at<? OR (created_at=? AND reference<?))';
         $params=[$end,$end,$ref];

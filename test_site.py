@@ -10,9 +10,11 @@ class Doc(HTMLParser):
     def __init__(self,path):
         super().__init__()
         self.mode='';self.module='';self.keys=[];self.refs=[]; self.meta={};self.h1=0;self.ids=set();self.jsonld=False
+        self.copy=[];self.in_main=False
         self.feed(path.read_text())
     def handle_starttag(self,tag,attrs):
         obj=dict(attrs)
+        if tag=='main': self.in_main=True
         if 'id' in obj:
             assert obj['id'] not in self.ids, obj['id']
             self.ids.add(obj['id'])
@@ -28,8 +30,10 @@ class Doc(HTMLParser):
             if addr:self.refs.append(addr)
     def handle_endtag(self,tag):
         if tag=='script':self.jsonld=False
+        if tag=='main':self.in_main=False
     def handle_data(self,data):
         if self.jsonld:self.graph=json.loads(data)['@graph']
+        if self.in_main:self.copy.append(data)
 def sector_contract(folder,docs):
     """La comparación contempla publicación normal, subdirectorio y copia portátil."""
     from hashlib import sha256
@@ -66,10 +70,47 @@ def sector_contract(folder,docs):
             assert any(target+'/' in ref and parse_qs(urlsplit(ref).query).get('sector')==[slug]
                        and 'modalidad=' in ref for ref in doc.refs), (slug,target)
 
+def public_copy_contract(folder,docs,live):
+    """Detecta retrocesos de contenido y de los recorridos por canal al compilar."""
+    from urllib.parse import unquote
+    blocked=('lorem ipsum','lorep ipsum','pendiente de revisión','insumo interno',
+             'uso interno','texto de prueba','por validar con','pendiente de desarrollo',
+             'ejemplo.com','@example.com','pruebas-pulso.','00000000','@localhost')
+    legal='Comercializadora Industrial Centro S.A.S.'
+    for f,d in docs.items():
+        visible=' '.join(' '.join(d.copy).lower().split())
+        assert visible, f
+        for phrase in blocked:
+            assert phrase not in visible and phrase not in d.meta['description'].lower(),(f,phrase)
+        organization=next(obj for obj in d.graph if obj['@type']=='Organization')
+        assert organization['legalName']==legal and organization['taxID']=='900.253.903-6', f
+        assert all('pruebas-pulso.' not in ref for ref in d.refs),f
+        if f.parent.parent==folder/'experiencia':
+            assert 'imagen ilustrativa' in visible and 'proyecto' in visible, f
+    path=folder/'compras/ficha-de-proveedor/index.html'
+    sheet=docs[path]
+    text=' '.join(sheet.copy)
+    for label in [legal,'900.253.903-6','131667','Matrícula mercantil','Sede operativa','Imprimir o guardar PDF','Copiar enlace']:
+        assert label in text,label
+    for label in ('Por confirmar','Fuentes','Propuesta de valor'):
+        assert label not in text,label
+    assert any(ref.startswith('mailto:comercial@') and 'RUT' in unquote(ref) for ref in sheet.refs)
+    for account in ('comercial','liderlogistica','facturacion'):
+        assert 'mailto:'+account+'@cicentro.com.co' in sheet.refs
+    assert 'ya tienes un radicado' in ' '.join(docs[folder/'atencion/index.html'].copy).lower()
+    if live:
+        pulso=docs[folder/'pulso/index.html']
+        assert 'remisión' in ' '.join(pulso.copy)
+        for action in ('ingresar','activar'):
+            assert any(urlsplit(r).scheme=='https' and urlsplit(r).path=='/'+action for r in pulso.refs)
+        for page in ('cotizar','cobertura'):
+            assert 'máquina y tanque' in ' '.join(docs[folder/page/'index.html'].copy).lower(),page
+
 def check(folder,count,live,case,base_path=''):
     docs={f:Doc(f) for f in folder.rglob('*.html')}
     assert len(docs)==count+1,len(docs)
     sector_contract(folder,docs)
+    public_copy_contract(folder,docs,live)
     assert len({d.meta['description'] for d in docs.values()})==len(docs)
     assert len({d.canonical for d in docs.values()})==len(docs)
     home=(folder/'index.html').read_text()

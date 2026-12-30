@@ -84,7 +84,17 @@ try{
         if($path==='/verificar') verify_code();
         activation($path==='/inicializar');
     }
-    if(!$user) redirect_to('/ingresar');
+    if(!$user){
+        // Un aviso comercial solo puede recordar un identificador, nunca una URL.
+        if(!$pulso && $_SERVER['REQUEST_METHOD']==='GET'){
+            unset($_SESSION['lead_notice']);
+            $ref=$_GET['ref']??null;
+            if($path==='/admin/solicitudes' && is_string($ref) && preg_match('/\ACI-[A-F0-9]{16}\z/',$ref)){
+                $_SESSION['lead_notice']=['ref'=>$ref,'until'=>time()+900];
+            }
+        }
+        redirect_to('/ingresar');
+    }
     $links=routes();
     if($path==='/admin' && $user['role']!=='cliente') redirect_to($pulso?'/admin/datos':array_key_first($links));
     if(!isset($links[$path])) abort_http(403);
@@ -113,5 +123,7 @@ try{
 }catch(DomainException $e){
     if($db->inTransaction()) $db->rollBack();
     ob_clean();http_response_code($e->getCode()===429?429:422);
-    page('Revisa la solicitud','<p><a href="'.h($path).'">Volver e intentarlo de nuevo</a></p>',$e->getMessage());
+    $access=in_array($path,['/ingresar','/activar','/verificar'],true);
+    page($access?'Revisa tus datos de acceso':'Revisa la solicitud',
+        '<p><a href="'.h($path).'">Volver e intentarlo de nuevo</a></p>'.($access?access_help():''),$e->getMessage());
 }

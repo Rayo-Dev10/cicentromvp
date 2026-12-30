@@ -5,11 +5,16 @@
  const quote=root.id==='cp-cotizar', live=document.body.dataset.mode==='live';
  const fields=['municipio','departamento','porConfirmar','modalidad','frecuencia','acceso'];
  const storage='ci.cobertura', params=new URLSearchParams(location.search);
+ // El catálogo de la API recibe las dos modalidades juntas como asesoría con un detalle explícito.
+ const combinedNote='Necesitamos ACPM a boca de máquina y a tanque.';
+ const noteLimit=quote?f.notas.maxLength:0;
+ const expandedServices=['respaldo','ingenieria','ambas'];
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota'}).format(new Date());
  const hints={
    asesoria:'Describe qué equipos o instalaciones necesitas atender.',
    maquina:'Indica el tipo de maquinaria y los turnos del frente de trabajo.',
    tanque:'Indica el tipo de depósito y la ventana de recepción.',
+   ambas:'Si conoces el reparto, indica cuántos galones van a la maquinaria y cuántos al tanque.',
    ingenieria:'Describe la instalación y el trabajo que necesitas. En volumen puedes elegir «No aplica».',
    respaldo:'Indica si tienes planta eléctrica y qué servicio necesitas respaldar.'
  };
@@ -23,14 +28,18 @@
    f.municipio.required=f.departamento.required=!f.porConfirmar.checked;
    for(const e of form.querySelectorAll('input')) e.setCustomValidity(e.required && e.type==='text' && e.value && !e.value.trim()?'Escribe un valor válido.':'');
    if(!quote) return;
-   const hint=hints[read('modalidad')]+' Evita coordenadas, rutas sensibles y datos de terceros.';
+   const service=read('modalidad');
+   const limit=service==='ambas'?noteLimit-combinedNote.length-1:noteLimit;
+   f.notas.setCustomValidity(read('notas').length>limit?'Reduce los detalles a '+limit+' caracteres para incluir las dos modalidades.':'');
+   $('sites').hidden=!read('variasSedes');
+   const hint=hints[service]+' Evita coordenadas, rutas sensibles y datos de terceros. Máximo '+limit+' caracteres.';
    if($('hint').textContent!==hint)$('hint').textContent=hint;
    const tel=read('telefono');
    f.telefono.setCustomValidity(tel && (!/^\+?[\d ()-]+$/.test(tel)||!/^\d{7,15}$/.test(tel.replace(/\D/g,'')))?'Revisa el teléfono. Incluye entre 7 y 15 dígitos.':'');
    f.email.setCustomValidity(!tel&&!read('email')?'Escribe tu correo o tu teléfono.':read('email')&&!/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(read('email'))?'Incluye el dominio completo del correo.':'');
  }
  const sections=[...form.querySelectorAll('section')], steps=[...form.querySelectorAll('li')];
- let step=0,key='',last='',summary='',pending=false;
+ let step=0,key='',last='',summary='',registered='',pending=false;
  let waitUntil=0,timer,controller;
  function clearDateError(){
    $('date-error').hidden=true;
@@ -78,7 +87,7 @@
      const v=params.get(k);
      if(v && ((k==='sector'?["mineria", "infraestructura", "industria", "obra-civil", "agro", "avicola", "transporte", "energia", "telecomunicaciones", "comercio"]:['maquina','tanque','asesoria','ingenieria','respaldo']).includes(v))) context[k]=v;
    }
-   if(params.get('ambas')==='1' && (!context.modalidad||context.modalidad==='asesoria'))context.ambas='1';
+   if(params.get('modalidad')==='ambas'||(params.get('ambas')==='1' && (!context.modalidad||context.modalidad==='asesoria')))context.modalidad='ambas';
    if(quote){
      let transfer=false;
      try{
@@ -91,21 +100,19 @@
        }
      }catch{}
      $('transfer').hidden=!params.has('cobertura');
-     $('transfer').textContent=transfer?'Conservamos los datos de cobertura. Puedes ajustarlos antes de enviar.':'No se pudo recuperar la ubicación de esta pestaña. Indica los datos del proyecto o marca «Ubicación por confirmar».';
+     $('transfer').textContent=transfer?'Revisa los datos que ingresaste en Cobertura. Puedes ajustarlos aquí.':'No pudimos recuperar la ubicación. Escríbela de nuevo o marca «Aún estoy eligiendo la sede».';
      f.autorizacion.hidden=false;
      f.autorizacion.parentElement.hidden=!live;
      f.autorizacion.required=live;
      $('send').hidden=!live;
      set('sector',context.sector);
-     if(context.ambas)set('notas','Necesitamos ACPM a boca de máquina y a tanque.');
      f.fecha.min=today();
      clearDateError();
      show(0,false);
    }
    set('modalidad',context.modalidad);
    if(quote){
-     const technical=['respaldo','ingenieria'].includes(read('modalidad'));
-     $('options').open=Boolean(context.ambas||technical||read('acceso')||read('frecuencia')!=='Por definir');
+     $('options').open=Boolean(expandedServices.includes(read('modalidad'))||read('acceso')||read('frecuencia')!=='Por definir');
    }
    sync();
    $('alternative').hidden=true;
@@ -115,27 +122,44 @@
  const context=init();
  form.addEventListener('input',sync);
  form.addEventListener('change',sync);
- const labels={municipio:'Municipio',departamento:'Departamento',porConfirmar:'Ubicación por confirmar',modalidad:'Servicio',frecuencia:'Frecuencia',acceso:'Acceso',sede:'Sede',sector:'Sector',volumen:'Galones por entrega',fecha:'Fecha deseada',variasSedes:'Varias sedes',notas:'Detalles',empresa:'Empresa',nombre:'Nombre',email:'Correo',telefono:'Teléfono'};
+ const labels={municipio:'Municipio',departamento:'Departamento',porConfirmar:'Ubicación',modalidad:'Servicio',frecuencia:'Frecuencia',acceso:'Acceso',sede:'Sede',sector:'Sector',volumen:'Galones por entrega',fecha:'Fecha deseada',variasSedes:'Varias sedes',notas:'Detalles',empresa:'Empresa',nombre:'Nombre',email:'Correo',telefono:'Teléfono'};
  function payload(){
    const data=Object.fromEntries(Object.keys(labels).map(k=>[k,read(k)]));
+   if(data.modalidad==='ambas'){
+     data.modalidad='asesoria';
+     data.notas=combinedNote+(data.notas?'\n'+data.notas:'');
+   }
    data.interes='';
    data.autorizacion=read('autorizacion');
    return data;
  }
  function review(){
    const list=document.createElement('dl');
-   summary='Solicitud de cotización'+' · C.I. Centro\n';
+   registered='';
+   summary='';
    for(const [k,label] of Object.entries(labels)){
+     const value=read(k);
+     // El servidor conserva sus valores de catálogo. La copia del solicitante
+     // resume únicamente los datos que aportó, sin inventar tareas pendientes.
+     if(!value || (k==='sector'&&value==='otro') ||
+        ((k==='volumen'||k==='frecuencia')&&value==='Por definir'))continue;
      const e=f[k],dt=document.createElement('dt'),dd=document.createElement('dd');
      dt.textContent=label;
-     dd.textContent=e.type==='checkbox'?(e.checked?'Sí':'No'):e.type==='select-one'?e.selectedOptions[0].text:read(k)||'Por confirmar';
-     if(k==='fecha'&&read(k))dd.textContent=read(k).split('-').reverse().join('/');
+     if(k==='porConfirmar')dd.textContent='Aún estoy eligiendo la sede';
+     else if(k==='modalidad'&&value==='ambas')dd.textContent='ACPM a boca de máquina y a tanque';
+     else if(k==='fecha')dd.textContent=value.split('-').reverse().join('/');
+     else dd.textContent=e.type==='checkbox'?'Sí':e.type==='select-one'?e.selectedOptions[0].text:value;
      list.append(dt,dd);
      summary+=label+': '+dd.textContent+'\n';
    }
    $('summary').replaceChildren(list);
    if(!waitUntil)$('status').textContent='';
    $('copy-status').textContent='';
+ }
+ function copyText(){
+   const status=registered?'Referencia de registro: '+registered:'Copia sin referencia de registro';
+   return 'Solicitud de cotización · C.I. Centro\n'+status+'\n\n'+summary+
+          '\nContacto comercial: comercial@cicentro.com.co\n';
  }
  form.addEventListener('submit',async ev=>{
    ev.preventDefault();
@@ -146,9 +170,9 @@
    if(!quote){
      try{sessionStorage.setItem(storage,JSON.stringify({time:Date.now(),...Object.fromEntries(fields.map(k=>[k,read(k)]))}))}catch{}
      const target=new URL($('next').href);
-     context.modalidad=read('modalidad');
-     if(context.modalidad!=='asesoria')delete context.ambas;
-     target.search=new URLSearchParams({...context,cobertura:'1'});
+     const service=read('modalidad');
+     const selection=service==='ambas'?{modalidad:'asesoria',ambas:'1'}:{modalidad:service};
+     target.search=new URLSearchParams({...context,...selection,cobertura:'1'});
      location.assign(target.href);
      return;
    }
@@ -193,7 +217,7 @@
      const reference=data?.reference;
      if(typeof reference!=='string'||!reference.trim())throw Error();
      $('ref').textContent='Referencia de tu solicitud: '+reference;
-     summary=$('ref').textContent+'\n'+summary;
+     registered=reference;
      $('confirmation').append($('summary'));
      $('receipt').append($('tools'));
      $('copy-status').textContent='';
@@ -226,24 +250,25 @@
      $('options').open=true;
      if(f.fecha.validity.rangeUnderflow)dateError();
    });
+   f.notas.addEventListener('invalid',()=>{$('options').open=true;});
    f.modalidad.addEventListener('change',()=>{
-     if(['ingenieria','respaldo'].includes(read('modalidad')))$('options').open=true;
-     if(read('modalidad')!=='asesoria' && read('notas')==='Necesitamos ACPM a boca de máquina y a tanque.')set('notas','');
+     if(expandedServices.includes(read('modalidad')))$('options').open=true;
    });
    form.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>show(Number(b.dataset.step)));
    $('download').onclick=()=>{
      const link=document.createElement('a');
-     link.href=URL.createObjectURL(new Blob(['\ufeff',summary],{type:'text/plain;charset=utf-8'}));
-     link.download='Solicitud-CI-Centro.txt';link.click();
+     link.href=URL.createObjectURL(new Blob(['\ufeff',copyText()],{type:'text/plain;charset=utf-8'}));
+     link.download=/^CI-[0-9A-F]{16}$/.test(registered)?'Solicitud-'+registered+'.txt':'Solicitud-CI-Centro.txt';
+     link.click();
      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
    };
    $('copy').onclick=async()=>{
-     try{await navigator.clipboard.writeText(summary);$('copy-status').textContent='Resumen copiado.'}
+     try{await navigator.clipboard.writeText(copyText());$('copy-status').textContent='Resumen copiado.'}
      catch{$('copy-status').textContent='Tu navegador bloqueó la copia. Puedes descargar la solicitud.'}
    };
  }
  window.addEventListener('pagehide',()=>{
-   form.reset();summary=key=last='';
+   form.reset();registered=summary=key=last='';
    if(quote){
      controller?.abort();controller=null;
      clearTimeout(timer);waitUntil=0;pending=false;

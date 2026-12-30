@@ -30,12 +30,15 @@ function routes(): array {
 function layout_start($title): void {
     global $cfg,$path,$user;
     $pulso=$cfg['app']==='pulso'; $brand=$pulso?'CI Pulso':'C.I. Centro';
+    $training=$pulso && ($cfg['training']??false)===true;
     ?><!doctype html><html lang="es-CO"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-    <meta name="theme-color" content="#231e5c"><title><?=h($title)?> | <?=$brand?></title>
-    <link rel="icon" href="/assets/marca.webp"><link rel="stylesheet" href="/assets/console.css">
-    <?php if($path==='/entregas'): ?><link rel="stylesheet" href="/assets/pulso/dashboard.css"><script src="/assets/pulso/dashboard.js" defer></script><?php endif; ?>
-    </head><body><header class="mast"><div><a href="/" aria-label="Inicio"><img src="/assets/marca.webp" alt="C.I. Centro"></a>
+    <meta name="theme-color" content="#231e5c"><title><?=$training?'Pruebas · ':''?><?=h($title)?> | <?=$brand?></title>
+    <link rel="icon" href="/assets/marca.webp"><link rel="stylesheet" href="/assets/console.css?v=261230d">
+    <?php if($path==='/entregas'): ?><link rel="stylesheet" href="/assets/pulso/dashboard.css?v=261230d"><script src="/assets/pulso/dashboard.js?v=261230d" defer></script><?php endif; ?>
+    </head><body><?php if($training): ?>
+    <aside class="training-banner" aria-label="Entorno de pruebas"><strong>Modo de prueba</strong> <span>Datos ficticios de proyectos y entregas.</span></aside>
+    <?php endif; ?><header class="mast"><div><a href="/" aria-label="Inicio"><img src="/assets/marca.webp" alt="C.I. Centro"></a>
     <strong><?=$pulso?'CI Pulso':'Gestión web'?></strong><nav aria-label="Cuenta">
     <?php foreach(routes() as $url=>$label): ?><a <?=$url===$path?'aria-current="page"':''?> href="<?=$url?>"><?=$label?></a><?php endforeach;?>
     <?php if($user):?><form method="post" action="/salir"><?=csrf()?><button>Salir</button></form><?php endif;?></nav></div></header><?php

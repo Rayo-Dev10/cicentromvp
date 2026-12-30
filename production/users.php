@@ -30,11 +30,16 @@ function ci_users_link(): string {
 /** El secreto pertenece exclusivamente al mensaje de correo. Nunca se guarda en sesión. */
 function ci_user_send(int $id,string $email,string $url,string $code): string {
     global $db,$cfg;
-    $brand=$cfg['app']==='pulso'?'CI Pulso':'C.I. Centro';
-    $body="Recibiste una invitación para acceder a ".$brand.".\n\n"
-        ."Abre ".$url." y pega el siguiente código en el formulario de activación.\n\n"
-        .$code."\n\nEl código vence en 24 horas. Utiliza la clave inicial entregada por separado y elige una contraseña personal. "
-        ."Si no esperabas esta invitación, comunícate con el administrador y no compartas el código.";
+    $pulso=$cfg['app']==='pulso';
+    $brand=$pulso?'CI Pulso':'Panel web de C.I. Centro';
+    $help=$pulso?'Logística en liderlogistica@cicentro.com.co':'Comercial en comercial@cicentro.com.co';
+    $body="Te invitamos a activar tu cuenta en $brand. Tienes 24 horas para usar el código de esta invitación.\n\n"
+        ."1. Abre el formulario de activación en esta dirección.\n$url\n\n"
+        ."2. Escribe el correo donde recibiste esta invitación y pega el código completo.\n\n$code\n\n"
+        ."3. Ingresa la contraseña inicial que te entregaron por separado. Elige una contraseña personal de al menos 15 caracteres y repítela.\n\n"
+        ."4. Una vez activada la cuenta, ingresa con tu correo y tu nueva contraseña.\n\n"
+        ."Si te falta la contraseña inicial, el código venció o no esperabas esta invitación, escribe a $help. "
+        ."No reenvíes este mensaje ni compartas códigos o contraseñas.";
     try {
         $sent=function_exists('mail') && @mail($email,$brand.' | Activar cuenta',$body,
             "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit");
@@ -244,6 +249,48 @@ function users_admin(): void {
     ci_admin_pager($base,['buscar'=>$search],$page,$pages);
 }
 
+// Las etiquetas son solo para consulta. Se conserva la clave original en el historial.
+const CI_ACTIVITY_LABELS = [
+    'acceso.inicio'=>'Inicio de sesión',
+    'acceso.salida'=>'Cierre de sesión',
+    'cuenta.inicial'=>'Creación de la primera cuenta de administración',
+    'cuenta.activar'=>'Activación de cuenta',
+    'cuenta.cambio'=>'Cambio de contraseña',
+    'usuarios.alta'=>'Creación de cuenta',
+    'usuarios.reinicio'=>'Renovación de invitación y reinicio de acceso',
+    'usuarios.cerrar_sesiones'=>'Cierre de todas las sesiones de la cuenta',
+    'usuarios.reactivar'=>'Reactivación de cuenta',
+    'usuarios.inhabilitar'=>'Inhabilitación de cuenta',
+    'usuarios.correo_aceptado'=>'Invitación aceptada por el servidor de correo',
+    'usuarios.correo_fallido'=>'Error al enviar la invitación',
+    'usuarios.accion_rechazada'=>'Acción de administración de usuarios rechazada',
+    'contenido.modules'=>'Cambio de secciones en el borrador',
+    'contenido.page'=>'Edición de página en el borrador',
+    'contenido.publish'=>'Publicación del borrador',
+    'contenido.rollback'=>'Restauración de una versión publicada',
+    'solicitudes.exportar'=>'Solicitud de exportación comercial a CSV',
+    'solicitudes.recibida'=>'Solicitud marcada como recibida',
+    'solicitudes.viabilidad'=>'Solicitud en evaluación',
+    'solicitudes.en_gestion'=>'Solicitud en gestión',
+    'solicitudes.propuesta'=>'Solicitud marcada con propuesta enviada',
+    'solicitudes.ganada'=>'Solicitud marcada como ganada',
+    'solicitudes.descartada'=>'Solicitud descartada',
+    'pulso.client.created'=>'Creación de empresa cliente',
+    'pulso.project.created'=>'Creación de proyecto',
+    'pulso.access.read'=>'Permiso de solo consulta del proyecto',
+    'pulso.access.export'=>'Permiso de consulta y exportación del proyecto',
+    'pulso.access.revoked'=>'Retiro del acceso al proyecto',
+    'pulso.batch.review'=>'Revisión del lote importado',
+    'pulso.batch.publish'=>'Publicación de un lote de entregas',
+    'pulso.batch.withdraw'=>'Retiro del lote publicado',
+    'pulso.batch.restore'=>'Restauración de un lote anterior',
+    'pulso.meter.enable'=>'Lecturas habilitadas para el proyecto',
+    'pulso.meter.disable'=>'Lecturas ocultas para el proyecto',
+    'pulso.meter.reset'=>'Lecturas ocultas por cambio de lote',
+    'entregas.solicitud_csv'=>'Solicitud de exportación de entregas a CSV',
+    'entregas.csv_generado'=>'Archivo CSV de entregas generado'
+];
+
 function activity_admin(): void {
     global $user;
     if (($user['role']??'')!=='admin') abort_http(403);
@@ -252,7 +299,19 @@ function activity_admin(): void {
     $who=ci_admin_filter('persona');
     $where=' FROM audit_events e LEFT JOIN users u ON u.id=e.actor_id WHERE 1=1';
     $args=[];
-    if ($event!=='') {$where.=' AND INSTR(e.action_key,?)>0'; $args[]=$event;}
+    if ($event!=='') {
+        $where.=' AND (INSTR(e.action_key,?)>0';
+        $args[]=$event;
+        $keys=[];
+        foreach (CI_ACTIVITY_LABELS as $key=>$label) {
+            if (mb_stripos($label,$event,0,'UTF-8')!==false) $keys[]=$key;
+        }
+        if ($keys) {
+            $where.=' OR e.action_key IN ('.implode(',',array_fill(0,count($keys),'?')).')';
+            array_push($args,...$keys);
+        }
+        $where.=')';
+    }
     if ($who!=='') {$where.=' AND INSTR(u.name,?)>0'; $args[]=$who;}
     $count=(int)q('SELECT COUNT(*)'.$where,$args)->fetchColumn();
     $pages=max(1,(int)ceil($count/50));
@@ -261,7 +320,7 @@ function activity_admin(): void {
     ?>
     <section class="panel">
       <form method="get" class="row" action="/admin/actividad">
-        <label>Acción <input name="evento" maxlength="120" value="<?=h($event)?>"></label>
+        <label>Acción o código <input name="evento" maxlength="120" value="<?=h($event)?>"></label>
         <label>Nombre de usuario <input name="persona" maxlength="120" value="<?=h($who)?>"></label>
         <button class="button">Filtrar</button><a href="/admin/actividad">Quitar filtros</a>
       </form>
@@ -270,7 +329,9 @@ function activity_admin(): void {
         <table><thead><tr><th>Fecha y hora</th><th>Responsable</th><th>Acción</th><th>Registro afectado</th></tr></thead>
         <tbody><?php foreach($rows as $r):?><tr><td><?=h($r['created_at'])?></td>
           <td><?=h($r['name']??($r['actor_id']?'Cuenta '.$r['actor_id']:'Sistema'))?></td>
-          <td><?=h($r['action_key'])?></td><td><?=h($r['target'])?></td></tr><?php endforeach;?></tbody></table>
+          <td><?php if (isset(CI_ACTIVITY_LABELS[$r['action_key']])):?>
+            <?=h(CI_ACTIVITY_LABELS[$r['action_key']])?><br>
+          <?php endif;?><code><?=h($r['action_key'])?></code></td><td><?=h($r['target'])?></td></tr><?php endforeach;?></tbody></table>
       </div>
       <?php if (!$count):?><p>No se encontraron eventos con estos filtros.</p><?php endif;?>
     </section>

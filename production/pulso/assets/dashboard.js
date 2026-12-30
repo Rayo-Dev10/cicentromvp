@@ -6,12 +6,13 @@
   const fields = filters.elements;
   const validate = () => {
     const reversed = fields.desde.value && fields.hasta.value && fields.desde.value > fields.hasta.value;
-    fields.hasta.setCustomValidity(reversed ? 'Elija una fecha igual o posterior al inicio del periodo.' : '');
+    fields.hasta.setCustomValidity(reversed ? 'Elige una fecha igual o posterior al inicio del periodo.' : '');
   };
   filters.addEventListener('input', validate);
   fields.proyecto.addEventListener('change', () => {
     // El nuevo proyecto puede no contar con los mismos equipos, frentes o remisiones.
-    fields.frente.value = fields.destino.value = '';
+    if (fields.frente) fields.frente.value = '';
+    fields.destino.value = '';
     filters.querySelectorAll('input[type="hidden"], .pu-chip').forEach(node => node.remove());
   });
 

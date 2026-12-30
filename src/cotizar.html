@@ -20,18 +20,19 @@
         <h2 tabindex="-1">Datos de la operación</h2>
         <p id="cp-transfer" role="status" hidden></p>
         <div class="cp-grid">
-          <label>Servicio
+          <label class="cp-wide">Servicio
             <select name="modalidad">
               <option value="asesoria">Necesito asesoría</option>
               <option value="maquina">ACPM a boca de máquina</option>
               <option value="tanque">ACPM a tanque</option>
-              <option value="ingenieria">Ingeniería y mantenimiento</option>
+              <option value="ambas">ACPM a máquina y tanque</option>
+              <option value="ingenieria">Almacenamiento y mantenimiento</option>
               <option value="respaldo">Respaldo energético</option>
             </select>
           </label>
-          <label>Sector
+          <label class="cp-wide">Sector
             <select name="sector">
-              <option value="otro">Otro o por definir</option>
+              <option value="otro">Otro sector o sin especificar</option>
               <option value="mineria">Minería</option>
               <option value="infraestructura">Infraestructura vial</option>
               <option value="industria">Industria</option>
@@ -46,14 +47,14 @@
           </label>
           <label class="cp-location">Municipio<input name="municipio" maxlength="120" required></label>
           <label class="cp-location">Departamento<input name="departamento" maxlength="120" required></label>
-          <label class="cp-check"><input type="checkbox" name="porConfirmar">Ubicación por confirmar</label>
+          <label class="cp-check"><input type="checkbox" name="porConfirmar">Aún estoy eligiendo la sede</label>
         </div>
         <details id="cp-options">
           <summary>Volumen, fechas y otras sedes <span>(opcional)</span></summary>
           <div class="cp-grid">
             <label>Galones por entrega
               <select name="volumen">
-                <option value="Por definir">Por definir</option>
+                <option value="Por definir">Aún no sé la cantidad</option>
                 <option value="Menos de 500">Menos de 500</option>
                 <option value="500 a menos de 1.000">500 a menos de 1.000</option>
                 <option value="1.000 a menos de 5.000">1.000 a menos de 5.000</option>
@@ -63,7 +64,7 @@
             </label>
             <label>Frecuencia
               <select name="frecuencia">
-                <option value="Por definir">Por definir</option><option value="Entrega única">Entrega única</option>
+                <option value="Por definir">Aún no sé con qué frecuencia</option><option value="Entrega única">Entrega única</option>
                 <option value="Diaria">Diaria</option><option value="Semanal">Semanal</option>
                 <option value="Quincenal">Quincenal</option><option value="Mensual">Mensual</option>
                 <option value="Variable">Variable</option>
@@ -72,7 +73,8 @@
             <label>Fecha deseada<input name="fecha" type="date" aria-describedby="cp-date-error"></label>
             <label>Sede o proyecto<input name="sede" maxlength="120"></label>
             <p id="cp-date-error" class="cp-wide cp-error" role="alert" hidden></p>
-            <label class="cp-check"><input type="checkbox" name="variasSedes">Necesito atención en varias sedes</label>
+            <label class="cp-check"><input type="checkbox" name="variasSedes" aria-describedby="cp-sites">Necesito atención en varias sedes</label>
+            <p class="cp-wide" id="cp-sites" hidden>En los detalles, incluye municipio, cantidad y horario por sede. Si son muchas, basta con el número de sedes y las zonas.</p>
             <label class="cp-wide">Condiciones de acceso<input name="acceso" maxlength="120" placeholder="Ej. Vía destapada, ingreso diurno"></label>
             <label class="cp-wide">Detalles y otras sedes<textarea name="notas" maxlength="500" rows="3" aria-describedby="cp-hint"></textarea></label>
             <p id="cp-hint" class="cp-wide"></p>
@@ -82,7 +84,7 @@
       </section>
       <section hidden>
         <h2 tabindex="-1">¿Con quién hablamos?</h2>
-        <p>Indica la empresa, tu nombre y al menos un medio de contacto.</p>
+        <p>Indica tu empresa y tu nombre. Para recibir respuesta basta con el correo o el teléfono.</p>
         <div class="cp-grid">
           <label>Empresa<input autocomplete="organization" name="empresa" maxlength="120" required></label>
           <label>Nombre y apellido<input autocomplete="name" name="nombre" maxlength="120" required></label>
@@ -105,17 +107,17 @@
         </div>
         <details class="cp-help">
           <summary>¿Prefieres escribir a Comercial?</summary>
-          <p>El correo se abre en blanco. Si aún no has registrado la solicitud, puedes adjuntar el archivo descargado o pegar el resumen.</p>
+          <p>Puedes adjuntar el archivo descargado o pegar el resumen en un mensaje nuevo. Si ya tienes una referencia, inclúyela para evitar duplicar la solicitud.</p>
           <a id="cp-mail" href="mailto:comercial@cicentro.com.co">comercial@cicentro.com.co</a>
         </details>
       </section>
       <section hidden>
         <h2 tabindex="-1">Solicitud recibida</h2>
         <p id="cp-ref" class="cp-reference"></p>
-        <p>Conserva la referencia. El equipo revisará la viabilidad y te contactará por el medio indicado.</p>
+        <p>Guarda la referencia para consultar tu solicitud con Comercial. Te contactaremos por el medio que indicaste.</p>
         <details id="cp-confirmation"><summary>Ver datos enviados</summary></details>
         <div id="cp-receipt"></div>
-        <a href="/atencion/">Contactar al equipo</a>
+        <a href="mailto:comercial@cicentro.com.co">Escribir a Comercial</a>
       </section>
     </form>
   </div>

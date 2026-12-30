@@ -80,3 +80,6 @@ body{margin:0}
  .cp form>.cp-grid,.cp section:first-of-type>.cp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cp form>.cp-grid>label:not(.cp-location),.cp section:first-of-type>.cp-grid>label:not(.cp-location){grid-column:1/-1}
 }
+@media(max-width:350px){
+ .cp select[name=modalidad]{letter-spacing:-.035em}
+}

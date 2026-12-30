@@ -5,7 +5,7 @@
     <details class="cp-help">
       <summary>¿Qué revisa Logística?</summary>
       <p>Revisamos el ingreso del vehículo, el espacio de maniobra y el punto de entrega. Contrastamos el volumen y la frecuencia con la capacidad disponible antes de confirmar la cobertura.</p>
-      <p>Si aún estás eligiendo una sede, marca «Ubicación por confirmar». Puedes añadir más sedes en la cotización.</p>
+      <p>Si marcas «Aún estoy eligiendo la sede», puedes continuar sin indicar municipio ni departamento. En la cotización podrás añadir otras sedes.</p>
     </details>
     <div class="cp-related">
       <a href="/soluciones/" target="_blank" rel="noopener">Comparar modalidades</a>
@@ -19,19 +19,20 @@
       <div class="cp-grid">
         <label class="cp-location">Municipio<input name="municipio" maxlength="120" required></label>
         <label class="cp-location">Departamento<input name="departamento" maxlength="120" required></label>
-        <label class="cp-check"><input type="checkbox" name="porConfirmar">Ubicación por confirmar</label>
-        <label>Servicio
+        <label class="cp-check"><input type="checkbox" name="porConfirmar">Aún estoy eligiendo la sede</label>
+        <label class="cp-wide">Servicio
           <select name="modalidad">
             <option value="asesoria">Necesito asesoría</option>
             <option value="maquina">ACPM a boca de máquina</option>
             <option value="tanque">ACPM a tanque</option>
-            <option value="ingenieria">Ingeniería y mantenimiento</option>
+            <option value="ambas">ACPM a máquina y tanque</option>
+            <option value="ingenieria">Almacenamiento y mantenimiento</option>
             <option value="respaldo">Respaldo energético</option>
           </select>
         </label>
-        <label>Frecuencia
+        <label class="cp-wide">Frecuencia
           <select name="frecuencia">
-            <option value="Por definir">Por definir</option><option value="Entrega única">Entrega única</option>
+            <option value="Por definir">Aún no sé con qué frecuencia</option><option value="Entrega única">Entrega única</option>
             <option value="Diaria">Diaria</option><option value="Semanal">Semanal</option>
             <option value="Quincenal">Quincenal</option><option value="Mensual">Mensual</option>
             <option value="Variable">Variable</option>
@@ -39,7 +40,7 @@
         </label>
         <label class="cp-wide">Condiciones de acceso (opcional)<input name="acceso" maxlength="120" placeholder="Ej. Vía destapada, ingreso diurno"></label>
       </div>
-      <p>Omite coordenadas y rutas sensibles. Revisa los datos en el siguiente paso antes de enviarlos.</p>
+      <p>Omite coordenadas y rutas sensibles. Aquí solo preparas los datos. Logística evalúa la cobertura cuando envías la solicitud de cotización.</p>
       <button type="submit">Continuar a cotización</button><a hidden href="/cotizar/" id="cp-next">Cotizar</a>
     </form>
   </div>

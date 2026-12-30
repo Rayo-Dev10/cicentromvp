@@ -45,6 +45,29 @@ body {
   outline: 3px solid #416bdc;
   outline-offset: 3px;
 }
+.training-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 12px;
+  background: var(--ink);
+  color: white;
+  padding: 9px 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.training-banner strong {
+  color: var(--ink);
+  background: var(--gold);
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  border-radius: 6px;
+}
 .mast { background: white; border-bottom: 1px solid var(--line); }
 .mast > div {
   width: var(--shell);
@@ -311,6 +334,8 @@ body {
   .console .row > form:not(.stack,.panel) { width: 100%; }
 }
 @media print {
+  .training-banner,.training-banner strong { color: black; background: white; }
+  .training-banner { border: 1px solid black; }
   .mast,.console button,.console nav { display: none !important; }
   body,.console .panel { color: black; background: white; }
   .console .panel { box-shadow: none; }
