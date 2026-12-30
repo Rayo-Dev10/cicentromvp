@@ -42,7 +42,7 @@ ASSETS=ROOT/'dist/assets'
 if (OUT/'assets').resolve()!=ASSETS.resolve():
  (OUT/'assets').mkdir(exist_ok=True)
  for f in ASSETS.iterdir():
-  if f.is_file() and f.name not in ('pulso.css','pulso.js') and (CASE or not f.name.startswith('caso-')):
+  if f.is_file() and f.name not in ('pulso.css','pulso.js') and (CASE or not f.name.startswith('marca-empresa-')):
    shutil.copy2(f,OUT/'assets'/f.name)
 paths={};titles={};pages={}
 for row in (SRC/'rutas.txt').read_text().splitlines():
@@ -50,7 +50,7 @@ for row in (SRC/'rutas.txt').read_text().splitlines():
  paths[int(i)]=url.rstrip('/')+'/'
  titles[int(i)]=title
 SECTOR_IDS=(5,6,7,17,27,28,29,30,31,32,33)
-CASE_IDS=(9,23,34,35,36,37,38)
+CASE_IDS=(23,)
 modules={**dict.fromkeys(SECTOR_IDS,'sectores'),**dict.fromkeys(CASE_IDS,'casos'),**dict.fromkeys((20,24,25),'guias'),
          10:'pulso',PQR:'pqr',UNIVERSIDAD:'universidad',SUMINISTROS:'suministros'}
 def mod(i):
@@ -59,6 +59,13 @@ def mod(i):
 def enabled(i):
  if i in CASE_IDS:return CASE
  return LIVE or i not in (10,SUMINISTROS)
+# En una compilación incremental también se retiran los índices anteriores del generador.
+for outdated in (OUT/'experiencia').glob('*/index.html'):
+ if 'data-module="casos"' in outdated.read_text():outdated.unlink()
+if (OUT/'assets').resolve()!=ASSETS.resolve():
+ for old in (OUT/'assets').glob('marca-empresa-*.webp'):
+  if not CASE or not (ASSETS/old.name).is_file():old.unlink()
+ for old in (OUT/'assets').glob('caso-*.png'):old.unlink()
 # Al reutilizar el directorio, retirar las antiguas rutas desactivadas.
 (OUT/'pulso/demo/index.html').unlink(missing_ok=True)
 for i,path in paths.items():
@@ -102,12 +109,12 @@ def page(i,desc,body):
  if enabled(i):pages[i]=(desc,body)
 def photo(pic,alt='',cl='',early=False):
  if not alt and not cl:
-  alt={'maquina':'Entrega de combustible a una excavadora','tanque':'Tanques de almacenamiento','operador':'Operario en el equipo de suministro','tirilla':'Comprobante de una entrega de combustible','flota':'Carrotanques en la base de C.I. Centro','equipo':'Equipo de C.I. Centro','ruta':'Carrotanque en una vía de montaña','campo-energia':'Equipo de generación eléctrica'}.get(pic,'')
+  alt={'viaducto':'Viaducto en una zona montañosa de Colombia','maquina':'Entrega de combustible a una excavadora','tanque':'Tanques de almacenamiento','operador':'Operario en el equipo de suministro','tirilla':'Comprobante de una entrega de combustible','flota':'Carrotanques en la base de C.I. Centro','equipo':'Equipo de C.I. Centro','ruta':'Carrotanque en una vía de montaña','campo-energia':'Equipo de generación eléctrica'}.get(pic,'')
  return f'<img class="{cl}" src="/assets/{pic}.webp" alt="{esc(alt)}" '+('fetchpriority="high"' if early else 'loading="lazy"')+' decoding="async">'
 def mast(label,title,desc,actions='',image='',style=''):
  return f'<section class="mast {style} {"withpic" if image else ""}"><div class="wrap"><div>{kicker(label)}<h1>{title}</h1><p>{desc}</p>{actions}</div>{photo(image,early=True) if image else ""}</div></section>'
 def morecases(i):
- return '<section class="wrap band" data-module="casos">'+kicker('Experiencia en campo')+'<h2>Proyectos de suministro</h2>'+case_links(i)+'</section>' if CASE else ''
+ return '<section class="wrap band" data-module="casos">'+kicker('Experiencias')+'<h2>Decisiones de suministro en campo</h2>'+case_links(i)+'</section>' if CASE else ''
 def nextlinks(t,*items):
  items=[i for i in items if enabled(i[0])]
  if not items:return ''
@@ -142,14 +149,15 @@ def footer():
 {col('Canales',[(15,'Atención'),(PQR,'Radicar PQRS'),(10,'CI Pulso'),(SUMINISTROS,'Suministros industriales'),(UNIVERSIDAD,'Universidad para colaboradores'),('https://instagram.com/ci_centro','Instagram')])}</div>
 <div class="footlow"><span>© 2026 {RAZON} · NIT {NIT}</span>{a(18,'Privacidad')}{a(19,'Información legal')}</div></div></footer>'''
 def trail(i):
- parent={3:2,4:2,21:2,22:2,**dict.fromkeys(SECTOR_IDS[1:],5),**dict.fromkeys(CASE_IDS[2:],23),9:23,16:12,26:12,20:24,25:24}
+ parent={3:2,4:2,21:2,22:2,**dict.fromkeys(SECTOR_IDS[1:],5),16:12,26:12,20:24,25:24}
  if i in (1,0):return '',[]
  ls=[1]+([parent[i]] if i in parent else [])+[i]
  k={1:'Inicio',2:'Soluciones',5:'Sectores',12:'Empresa'}
  return '<div class="crumb"><nav aria-label="Ruta de navegación" class="wrap">'+''.join(a(z,k.get(z,titles[z]))+'<span>/</span>' for z in ls[:-1])+f'<b aria-current="page">{titles[i]}</b></nav></div>',ls
 
 from src.industrias import SECTORES
-from src.proyectos import PROYECTOS
+from src.experiencias import EXPERIENCIAS
+from src.referencias import MARCAS
 
 # Orden, contextos de servicio, material visual y subtítulos del catálogo.
 SECTOR_VIEW={
@@ -187,17 +195,70 @@ def directory(homepage=False):
  filters=''.join(f'<button type="button" data-type="{key}" aria-pressed="{str(not key).lower()}">{text}</button>' for key,text in [('','Todos'),('maquina','Maquinaria y flota'),('tanque','Recepción en tanque'),('respaldo','Respaldo eléctrico')])
  return f'<div class="si-filter" hidden><div role="group" aria-label="Filtrar sectores por necesidad">{filters}</div><span role="status"></span></div><div class="si-grid">'+''.join(rows)+'</div>'
 
+BRAND_TITLE='Empresas que han confiado en C.I. Centro'
+SCENES={
+ 'Maquinaria en obra':('excavacion','¿Dónde puede recibir combustible cada máquina?'),
+ 'Flotas y recorridos':('campo-transporte','¿Qué cambia cuando los vehículos salen del patio?'),
+ 'Tanques y reservas':('tanque','¿Cuándo conviene reponer el inventario?'),
+ 'Energía de respaldo':('campo-energia','¿Qué reserva necesita la planta eléctrica?'),
+ 'Instalaciones':('operador','¿Qué revisar antes de intervenir un sistema?'),
+ 'Control de entregas':('tirilla','¿Cómo cruzar cada entrega con su soporte?')
+}
+def brand_file(m):return '/assets/marca-empresa-'+m['slug']+'.webp'
+def brand_graph():
+ items=[]
+ for n,m in enumerate(MARCAS,1):
+  org={'@type':'Organization','name':m['nombre'],'logo':HOST+brand_file(m)}
+  if m['web'].startswith('https://'):org['url']=m['web']
+  if m['legal']:org['legalName']=m['legal']
+  items.append({'@type':'ListItem','position':n,'item':org})
+ return {'@type':'ItemList','@id':HOST+'/#referencias','name':BRAND_TITLE,'numberOfItems':len(items),'itemListElement':items}
 def customer_marks():
  if not CASE:return ''
- logos=[('argos','Argos'),('colpatria','Constructora Colpatria'),('chec','CHEC Grupo EPM'),('alpina','Alpina'),('luker','Casa Luker'),('ingevias','Ingevías')]
- return '<section class="wrap marks" data-module="casos"><h2>Empresas que han confiado en C.I. Centro</h2><div>'+''.join(f'<img src="/assets/caso-{file}.png" alt="{label}" loading="lazy" decoding="async">' for file,label in logos)+'</div></section>'
-cases=[(34,'MINCIVIL','Charalá, Sogamoso, Tesalia y Timaná',7),(35,'KMA','Curumaní y Pailitas',7),
- (36,'ADEX','Quindío',27),(37,'INGEVÍAS','Pueblo Rico',7),(38,'GISAICO','Alvarado y Marmato',27)]
-CASE_PICS={9:('obra','Obra en montaña'),34:('viaducto','Viaducto en zona de montaña'),35:('via','Tramo de carretera'),36:('excavacion','Movimiento de tierras'),37:('sector-infraestructura','Trabajos de pavimentación'),38:('maquina','Suministro a maquinaria en obra')}
-def case_links(sector_id):
- refs=[(i,name,place) for i,name,place,*_,related in cases if sector_id in (None,related)]
- if sector_id in (None,6):refs.insert(0,(9,'Aris Mining','Suministro a contratistas de la expansión'))
- return '<div class="case-index">'+''.join(a(i,photo(*CASE_PICS[i])+f'<strong>{name}</strong><span>{place}</span>' +ic('plus')) for i,name,place in refs)+'</div>'
+ def mark(m):
+  label=esc(m['nombre'])
+  img=f'<img src="{brand_file(m)}" alt="{label}" width="{m["w"]}" height="{m["h"]}" style="transform:translateY({m["dy"]}px)" decoding="async" fetchpriority="low">'
+  if m['slug']=='m3tracom':
+   return f'<li class="brand-symbol">{img}<strong aria-hidden="true">{label}</strong></li>'
+  return '<li>'+img+'</li>'
+ marks=''.join(map(mark,MARCAS))
+ def entry(m):
+  label=f'<strong>{esc(m["nombre"])}</strong>'
+  if m['legal'] and m['legal']!=m['nombre']:label+=f'<span>{esc(m["legal"])}</span>'
+  return f'<li><img src="{brand_file(m)}" width="90" height="48" alt="" loading="lazy" decoding="async"><div>{label}</div></li>'
+ names=''.join(map(entry,sorted(MARCAS,key=lambda m:m['nombre'].casefold())))
+ return f'''<section id="referencias" class="wrap references" data-module="casos" aria-labelledby="brands-label">
+ <h2 id="brands-label">{BRAND_TITLE}</h2>
+ <div class="brand-window" role="group" aria-label="Logos de empresas" tabindex="0"><div class="brand-track"><ul>{marks}</ul></div></div>
+ <div class="brand-tools"><button type="button" aria-label="Pausar el movimiento de los logos" hidden>Pausar</button>
+ <details><summary>Ver las {len(MARCAS)} empresas</summary><ul>{names}</ul></details></div></section>'''
+def case_links(i):
+ rows={6:[0,1,23],7:[3,5,22],27:[2,8,20]}.get(i,[0,8,12,20])
+ def link(row):
+  pic=SCENES[row['familia']][0]
+  return a(23,photo(pic,'','case-view')+'<strong>'+esc(row['titulo'])+'</strong><span>'+row['familia']+'</span>'+ic('plus'),'','#'+row['slug'])
+ return '<div class="case-index">'+''.join(link(EXPERIENCIAS[n]) for n in rows)+'</div>'+links(a(23,'Explorar todas las experiencias','line'))
+def field_experience():
+ body=mast('Experiencias','Así resolvemos el suministro en campo',
+  '¿Necesitas abastecer equipos en movimiento, calcular una reserva o conciliar las entregas de varias obras? Explora cómo organizamos el suministro en cada situación.',image='viaducto')
+ filters='<button type="button" data-scene="0" aria-pressed="true">Todas</button>'
+ groups=''
+ for n,(family,(pic,question)) in enumerate(SCENES.items(),1):
+  filters+=f'<button type="button" data-scene="{n}" aria-pressed="false">{family}</button>'
+  rows=''
+  for item in EXPERIENCIAS:
+   if item['familia']!=family:continue
+   mode,label=MODES[item['solucion']]
+   query='?modalidad='+mode if item['slug']!='suministro-mixto' else '?modalidad=asesoria&ambas=1'
+   actions=links(a(item['solucion'],label,'line'),a(14,'Solicitar cotización','line',query))
+   story_html=('<p class="field-example"><strong>En nuestras entregas</strong>'+esc(item['historia'])+'</p>') if item.get('historia') else ''
+   opened=' open' if not rows and n==1 else ''
+   rows+=f'''<details id="{item['slug']}"{opened}><summary>{esc(item['titulo'])}{ic("plus")}</summary>
+   <div>{story_html}<p>{esc(item['necesidad'])}</p><p>{esc(item['respuesta'])}</p><p class="outcome">{esc(item['valor'])}</p>{actions}</div></details>'''
+  groups+=f'''<section class="field-set" data-group="{n}"><div>{photo(pic,'','field-photo',n==1)}{kicker(family)}
+  <h2>{question}</h2></div><div class="field-rows">{rows}</div></section>'''
+ return body+f'''<div class="wrap experience"><div class="field-tabs" role="group" aria-label="Filtrar por necesidad" hidden>{filters}</div>
+ <div role="status" class="field-count"></div>{groups}</div>'''+quote('¿Cómo es tu operación?')
 
 home=f'''<section class="home">
 {photo("portada","","landscape",True)}
@@ -300,31 +361,8 @@ page(8,'Cómo se registra una entrega de ACPM a maquinaria y cómo revisar el vo
  mast('Cómo entregamos','Del equipo a la remisión','En el suministro a boca de máquina puedes revisar cada entrega por equipo. Conoce los datos de la tirilla y cómo comprobar el total de la remisión.',links(ct(25,'Conciliar una remisión','ink'),a(4,'¿Recibes en tanque?','line')))+journey()+
  nextlinks('Para revisar una entrega',(href(15)+'#logistica','Consultar con Logística'),(PQR,'Radicar una PQRS'),(10,'Consultar acceso a CI Pulso'),(26,'Calidad y seguridad')))
 if CASE:
- page(9,'C.I. Centro suministró combustible a contratistas que trabajaron en la expansión de la infraestructura minera de Aris Mining.',
-      f"""<section class="wrap si-top si-reference"><div>{kicker('Experiencia en minería')}
-      <h1>Aris Mining</h1><p>Suministramos combustible a contratistas que participaron en distintas etapas de la expansión de la infraestructura minera de Aris Mining.</p>
-      {links(a(23,'Ver todas las experiencias','line'))}</div>
-      <figure>{photo('obra','Movimiento de tierras en terreno de montaña',early=True)}<figcaption>Imagen ilustrativa de una obra en montaña.</figcaption></figure></section>"""+
-      notes('Contexto del proyecto','Obras de expansión de la mina',[
-       ('Preparación del terreno','Los trabajos de ampliación incluyeron movimiento de tierras y adecuación de taludes.'),
-       ('Vías y almacenamiento','Los contratistas también trabajaron en la adecuación de vías y en la infraestructura para tanques.')])+
-      quote('¿Trabajan varios contratistas en tu mina?',sector_params(6),'Indica cuántos equipos están a cargo de tu empresa y si necesitas ACPM en el frente o en un tanque. Podemos acordar cómo distinguir tus entregas de las de otras empresas.')+
-      nextlinks('Para tu operación',(6,'Suministro para minería'),(8,'Cómo registramos una entrega'),(16,'Ficha para Compras')))
- page(23,'Suministro de ACPM para maquinaria, tanques y plantas eléctricas en proyectos de minería e infraestructura en Colombia.',
-      mast('Experiencia','Proyectos de suministro','Conoce nuestra experiencia en obras viales, civiles y mineras, desde la entrega directa a la maquinaria hasta el suministro a granel en tanques.')+
-      '<section class="wrap band compact">'+case_links(None)+'</section>'+
-      nextlinks('Planea tu suministro',(2,'Comparar servicios'),(8,'Cómo registramos una entrega'),(14,'Solicitar cotización')))
- for i,name,place,related in cases:
-  detail=PROYECTOS[i]
-  pic,caption=CASE_PICS[i]
-  head=f"""<section class="wrap si-top si-reference"><div>{kicker('Experiencia en campo')}
-  <h1>{esc(detail['titulo'])}</h1><p>{esc(detail['entrada'])}</p>
-  {links(a(23,'Ver todas las experiencias','line'))}</div>
-  <figure>{photo(pic,caption,early=True)}<figcaption>Imagen ilustrativa. {caption}.</figcaption></figure></section>"""
-  query='?sector='+sector_slug(related)+'&modalidad=asesoria&ambas=1' if i==36 else sector_params(related)
-  page(i,detail['entrada'],head+notes('Suministro para '+name,place,detail['parrafos'])+
-       quote('¿Tienes un proyecto similar?',query,detail['accion'])+
-       nextlinks('Para tu operación',(related,'Suministro para '+SECTOR_VIEW[related][0].lower()),(25,'Cómo conciliar entregas'),(href(15)+'#logistica','Pedir un soporte a Logística')))
+ page(23,'Experiencias de suministro de ACPM en Colombia. Abastecimiento de maquinaria, flotas, tanques y plantas eléctricas, mantenimiento y control de entregas.',field_experience())
+
 if LIVE:
  page(10,'Consulta las entregas de ACPM de tu empresa por proyecto, periodo, equipo y número de remisión en CI Pulso.',
   mast('Acceso de clientes','CI Pulso','Busca una remisión, identifica qué equipos o tanques recibieron ACPM y revisa los galones entregados en cada proyecto.',links(ct(PORTAL,'Ingresar a CI Pulso','ink'),a(PORTAL.replace('/ingresar','/activar'),'Activar mi cuenta','line')),'equipo')+
@@ -333,7 +371,7 @@ if LIVE:
 page(12,'Conoce a C.I. Centro Combustibles y su equipo de suministro de ACPM para obras, minas y plantas industriales desde Manizales, Caldas.',
  mast('C.I. Centro Combustibles','De Manizales a tu frente de trabajo','Comercializamos y distribuimos ACPM. Llevamos el combustible a la maquinaria que trabaja en campo o al tanque donde tu operación mantiene sus reservas.',links(ct(16,'Ficha de proveedor','ink'),a(15,'Hablar con el equipo','line')),'equipo','team')+
  story('flota','Nuestra sede','Km 11, vía al Magdalena','En Manizales, Caldas, coordinamos las solicitudes de suministro. Nuestro equipo comercial prepara la oferta con las cantidades y la frecuencia que necesitas. Logística revisa la ruta y acuerda contigo a qué hora y en qué punto se puede recibir el combustible.',links(ct(13,'Consultar cobertura','ink'),a(8,'Cómo entregamos','line')),alt='Vehículos de la flota de C.I. Centro')+
- nextlinks('Conoce nuestro trabajo',(23,'Proyectos de suministro'),(26,'Calidad y seguridad'),(24,'Guías para tu equipo'),(15,'Canales de atención')))
+ nextlinks('Conoce nuestro trabajo',(23,'Decisiones de suministro en campo'),(26,'Calidad y seguridad'),(24,'Guías para tu equipo'),(15,'Canales de atención')))
 for i,file,desc in [(13,'cobertura','Evalúa con Logística la ubicación, el acceso y la frecuencia del suministro de combustible para tu proyecto en Colombia.'),(14,'cotizar','Prepara una solicitud de ACPM por empresa, municipio, modalidad y frecuencia de entrega, incluso si no conoces el volumen.')]:
  if LIVE:
   page(i,desc,(SRC/(file+'.html')).read_text())
@@ -357,22 +395,49 @@ def printbar():
 from urllib.parse import quote as urlquote
 request_docs='mailto:comercial@cicentro.com.co?subject='+urlquote('Documentos de C.I. Centro para registro de proveedor')+'&body='+urlquote('Buenos días. Para registrar a '+RAZON+' como proveedor, solicitamos el RUT y el certificado de existencia y representación legal actualizados. Por favor, indíquennos el canal de entrega de estos documentos. Gracias.')
 def supplier():
+ directory={email:(team,phone) for team,_,email,phone,_ in areas}
  contacts=[]
- for team,task,email,phone in [('Comercial','Cotizaciones y registro de proveedor','comercial','312 871 1065'),('Logística','Programación y novedades de entrega','liderlogistica','311 867 2447'),('Facturación','Facturas y remisiones','facturacion','300 391 3858')]:
+ for email,task in [('comercial','Registro de proveedor y cotizaciones'),('liderlogistica','Programación y novedades de entrega'),('facturacion','Facturas y remisiones')]:
+  team,phone=directory[email]
   address=email+'@cicentro.com.co'
-  contacts.append(f'''<div><dt>{team}</dt><dd>{task}</dd><dd>{a('tel:+57'+phone.replace(' ',''),ic('phone')+' +57 '+phone)} {a('mailto:'+address,ic('mail')+' '+address)}</dd></div>''')
+  contacts.append(f'''<div><dt>{esc(team)}</dt><dd>{task}</dd><dd>{a('tel:+57'+phone.replace(' ',''),ic('phone')+'+57 '+phone)}{a('mailto:'+address,ic('mail')+address)}</dd></div>''')
+ more=''.join(a(i,label+ic('arr')) for i,label in [(26,'Calidad y seguridad'),(23,'Experiencia en suministro'),(12,'Nuestra empresa'),(15,'Directorio completo')])
  return f'''<article class="wrap supplier">
- <div class="sup-tools"><div>{photo('marca','C.I. Centro Combustibles','printmark',True)}{kicker('C.I. Centro Combustibles')}<h1>Ficha de proveedor</h1></div>{printbar()}</div>
- <div class="sup-id"><dl><div><dt>Razón social</dt><dd>{RAZON}</dd></div><div><dt>NIT</dt><dd>{NIT}</dd></div></dl>{photo('flota','Carrotanques de C.I. Centro en Manizales','sup-photo',True)}</div>
- <dl class="sup-keys"><div><dt>Matrícula mercantil</dt><dd>131667 · Cámara de Comercio de Manizales por Caldas</dd></div><div><dt>Sede operativa</dt><dd>{SEDE}</dd></div></dl>
- <section class="sup-business"><h2>Suministro de ACPM</h2><p>Comercializamos y distribuimos combustible para obras, minas, plantas industriales y otras operaciones en Colombia. Entregamos directamente a cada equipo o a granel en el tanque de la sede. Una remisión puede agrupar varios despachos del mismo proyecto.</p></section>
+ <header class="sup-tools"><div>{photo('marca','','printmark',True)}{kicker('C.I. Centro Combustibles')}<h1>Ficha de proveedor</h1></div>{printbar()}</header>
+ <div class="sup-id">
+  <dl><div><dt>Razón social</dt><dd>{esc(RAZON)}</dd></div><div><dt>NIT</dt><dd>{esc(NIT)}</dd></div></dl>
+  {photo('flota','Carrotanques de C.I. Centro en Manizales','sup-photo',True)}
+ </div>
+ <dl class="sup-keys">
+  <div><dt>Matrícula mercantil</dt><dd>131667 · Cámara de Comercio de Manizales por Caldas</dd></div>
+  <div><dt>Sede operativa</dt><dd>{esc(SEDE)}</dd></div>
+ </dl>
+ <section class="sup-doc">
+  <div><h2>Registro en tu empresa</h2><p>Solicita a Comercial el RUT y el certificado de existencia y representación legal. Si tu empresa exige un formato de vinculación, indica cómo podemos diligenciarlo.</p></div>
+  {links(ct(request_docs,ic('mail')+'Solicitar documentos','ink'))}
+ </section>
+ <section class="sup-business">
+  <h2>Suministro de ACPM</h2>
+  <div><p>Comercializamos y distribuimos combustible para obras, minas y plantas industriales. Acordamos con cada sede dónde recibir el producto y cómo documentar la entrega.</p>
+  <dl>
+   <div><dt>{a(3,'A boca de máquina')}</dt><dd>Abastecemos cada equipo en el frente de trabajo. La tirilla permite revisar la fecha, la hora y los galones entregados.</dd></div>
+   <div><dt>{a(4,'A tanque')}</dt><dd>Entregamos a granel en el tanque de la sede. Para programar la descarga verificamos el acceso del vehículo y la capacidad disponible.</dd></div>
+   <div><dt>{a(8,'Soportes de entrega')}</dt><dd>Una remisión puede reunir varias tirillas. El informe de entregas, cuando se acuerda, permite consultar los galones por destino y periodo.</dd></div>
+  </dl></div>
+ </section>
+ <section class="sup-offer">
+  <h2>Cotización y cobertura</h2>
+  <div><p>Indica el municipio, el equipo o tanque que recibirá el ACPM, los galones estimados y la frecuencia. Si necesitas un soporte de calidad específico, solicítalo con la cotización.</p>
+  <p>Logística revisa la ruta, el acceso y el horario de recepción. Comercial te informa la disponibilidad y las condiciones de suministro para cada sede.</p>
+  {links(ct(14,'Cotizar ACPM','ink'),a(13,'Consultar cobertura','line'))}</div>
+ </section>
  <section class="sup-people"><h2>Contactos por servicio</h2><dl>{''.join(contacts)}</dl></section>
- <section class="sup-doc"><div><h2>Registro de proveedor</h2><p>Solicita a Comercial el RUT y el certificado de existencia y representación legal para el registro de C.I. Centro en tu empresa.</p></div>
- {links(ct(request_docs,ic('mail')+'Solicitar documentos','ink'),a(14,'Cotizar ACPM','line'))}</section>
+ <nav class="sup-more" aria-label="Más información para Compras">{more}</nav>
  </article>'''
-page(16,f'Ficha de proveedor de {RAZON}, NIT {NIT}. Sede, matrícula mercantil y contactos para registro, suministro de ACPM y facturación.',supplier())
+page(16,f'Ficha de proveedor de {RAZON}, NIT {NIT}. Matrícula mercantil, sede, suministro de ACPM, documentos de registro y contactos.',supplier())
 
 page(24,'Guías para pedir una oferta de ACPM y cotejar tirillas y remisiones de suministro de combustible en obra.',mast('Guías técnicas','Guías para Compras y Operaciones','Calcula cuánto pedir por visita y comprueba los galones de una remisión cuando recibas el informe.')+'<section class="wrap band compact">'+cards([(20,'operador','Preparar una cotización','Cómo especificar el destino, los galones y la frecuencia de suministro.'),(25,'tirilla','Conciliar una remisión','Cómo comparar tirillas sin duplicar el volumen.')])+'</section>'+nextlinks('Para evaluar proveedores',(16,'Ficha de C.I. Centro'),(26,'Calidad y seguridad')))
+
 def article(i,tag,title,desc,pic,rows,cta):
  page(i,desc,'<article class="wrap guide">'+kicker(tag)+'<h1>'+title+'</h1><p class="big">'+desc+'</p>'+printbar()+photo(pic,early=True)+''.join(f'<section><h2>{h}</h2><p>{p}</p></section>' for h,p in rows)+links(*cta)+'</article>')
 article(20,'Guía de Compras','Cómo solicitar ACPM para una obra','Una solicitud útil distingue el volumen mensual del volumen por entrega y deja claro quién recibirá el producto.','ruta',[('Define el destino','Indica municipio, departamento y sede. Elige si el producto se entrega a la maquinaria, a un tanque o a ambos. Si todavía estás evaluando ubicaciones, dilo en la solicitud.'),('Aclara la unidad y la frecuencia','Si planeas cuatro entregas de 500 galones, pide una oferta para 500 galones por entrega y 2.000 galones en total. Un promedio mensual por sí solo no describe la operación.'),('Describe el acceso','Resume restricciones de ingreso y horarios. Comparte los detalles sensibles únicamente por el canal acordado con Logística.'),('Pide ofertas comparables','Incluye el mismo punto de entrega, fechas, frecuencia, unidad y alcance de transporte en cada consulta. Solicita el detalle de los soportes disponibles antes de decidir.')],[ct(14,'Preparar solicitud','ink'),a(13,'Cobertura','line'),a(2,'Modalidades','line'),a(16,'Ficha para Compras','line')])
@@ -392,21 +457,23 @@ def html(i,desc,body):
  url=HOST+routes
  idx=LIVE and i not in [0,10,11]
  og={i:'sector-'+sector_slug(i) for i in SECTOR_VIEW}
- og.update({j:pic[0] for j,pic in CASE_PICS.items()})
  og.update({5:'sector-infraestructura',2:'maquina',13:'ruta',14:'portada',15:'equipo',16:'flota',20:'obra',21:'tanque',22:'sector-energia',23:'viaducto',24:'operador',25:'tirilla',26:'operador',1:'portada',3:'maquina',4:'tanque',8:'tirilla',12:'equipo'})
  og=og.get(i,'flota')
  ld=[{'@type':'Organization','@id':HOST+'/#empresa','name':RAZON,'legalName':RAZON,'taxID':NIT,'alternateName':'C.I. Centro Combustibles','url':HOST+'/','logo':HOST+'/assets/ranita.webp','telephone':'+573128711065','email':'comercial@cicentro.com.co','address':{'@type':'PostalAddress','addressLocality':'Manizales','addressRegion':'Caldas','addressCountry':'CO','streetAddress':'Km 11, vía al Magdalena'}}]
+ if i==1 and CASE:ld.append(brand_graph())
  if trailids:ld.append({'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':k+1,'name':titles[j] if j!=1 else 'Inicio','item':HOST+paths[j]} for k,j in enumerate(trailids)]})
  if i in (3,4,21,22) or i in SECTOR_VIEW:ld.append({'@type':'Service','name':titles[i],'provider':{'@id':HOST+'/#empresa'},'url':url,'description':desc})
  data=json.dumps({'@context':'https://schema.org','@graph':ld},ensure_ascii=False)
  extra='compra' if LIVE and i in (13,14) else ''
  head=f'<link rel="stylesheet" href="/assets/{extra}.css"><script defer src="/assets/{extra}.js"></script>' if extra else ''
+ if i in (1,23) and CASE:head+='<link rel="stylesheet" href="/assets/trayectoria.css"><script defer src="/assets/trayectoria.js"></script>'
  if i==16:head+='<link rel="stylesheet" href="/assets/proveedor.css">'
  if i in SECTOR_VIEW or i in (1,2,5) or i in CASE_IDS:head+='<link rel="stylesheet" href="/assets/sectores.css">'
  if i in SECTOR_VIEW:
   ld.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':h,'acceptedAnswer':{'@type':'Answer','text':txt}} for h,txt in SECTORES[sector_slug(i)]['faq']]})
   data=json.dumps({'@context':'https://schema.org','@graph':ld},ensure_ascii=False)
  metatitle=esc(titles[i]+' | C.I. Centro Combustibles')
+ if i==23:metatitle='Experiencias de suministro de ACPM en Colombia | C.I. Centro'
  if i==10:metatitle='CI Pulso | Control de entregas de combustible'
  # Solo se editan títulos y entradas sin etiquetas, el resto requiere revisión de código.
  if i and i!=1:
@@ -430,7 +497,7 @@ def html(i,desc,body):
 </head><body data-mode="{'live' if LIVE else 'contact'}" data-page="{i}"{mod(i)}>{nav(i)}<main id="main">{crumbs}
 {body}</main>{footer()}</body></html>'''
  if not opt.offline:
-  markup=re.sub(r'(/assets/(?:site|sectores|compra|proveedor)\.(?:js|css))"',r'\1?v=261230d"',markup)
+  markup=re.sub(r'(/assets/(?:site|sectores|compra|proveedor|trayectoria)\.(?:js|css))"',r'\1?v=261230f"',markup)
  if opt.offline:
   depth=len([t for t in routes.strip('/').split('/') if t]) if i else 0
   def transform(m):
@@ -455,7 +522,7 @@ for i,p in pages.items():
   catalog[paths[i]]={'id':i,'name':titles[i],'module':modules.get(i,''),'fields':fields}
 manifest=OUT/'catalog.json'
 if LIVE:
- manifest.write_text(json.dumps({'origin':HOST,'modules':{'pqr':'Radicación de PQRS','sectores':'Sectores','casos':'Experiencias y marcas','guias':'Guías técnicas','universidad':'Universidad','pulso':'CI Pulso','suministros':'Suministros industriales'},'pages':catalog},ensure_ascii=False,indent=2))
+ manifest.write_text(json.dumps({'origin':HOST,'modules':{'pqr':'Radicación de PQRS','sectores':'Sectores','casos':'Experiencias y marcas','guias':'Guías técnicas','universidad':'Universidad','pulso':'CI Pulso','suministros':'Suministros industriales'},'pages':catalog,'marcas':[m['nombre'] for m in MARCAS] if CASE else []},ensure_ascii=False,indent=2))
 else:manifest.unlink(missing_ok=True)
 (OUT/'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: '+HOST+'/sitemap.xml\n' if LIVE else 'User-agent: *\nDisallow: /\n')
 sitemap=OUT/'sitemap.xml'

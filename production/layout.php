@@ -34,7 +34,7 @@ function layout_start($title): void {
     ?><!doctype html><html lang="es-CO"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#231e5c"><title><?=$training?'Pruebas · ':''?><?=h($title)?> | <?=$brand?></title>
-    <link rel="icon" href="/assets/marca.webp"><link rel="stylesheet" href="/assets/console.css?v=261230d">
+    <link rel="icon" href="/assets/marca.webp"><link rel="stylesheet" href="/assets/console.css?v=261230f">
     <?php if($path==='/entregas'): ?><link rel="stylesheet" href="/assets/pulso/dashboard.css?v=261230d"><script src="/assets/pulso/dashboard.js?v=261230d" defer></script><?php endif; ?>
     </head><body><?php if($training): ?>
     <aside class="training-banner" aria-label="Entorno de pruebas"><strong>Modo de prueba</strong> <span>Datos ficticios de proyectos y entregas.</span></aside>
@@ -45,10 +45,14 @@ function layout_start($title): void {
 }
 function layout_end(): void {echo '</body></html>';}
 function page($title,$body,$error=''): void {
-    global $user;
+    global $user,$cfg;
     layout_start($title);
     echo '<main class="console'.($user?'':' entry').'">';
     if(!$user) echo '<div class="entry-photo" aria-hidden="true"></div><div class="entry-form">';
+    if(!$user && $cfg['app']==='pulso') {
+        $label=($cfg['training']??false)===true?'Demostración · Datos ficticios':'Acceso exclusivo para clientes';
+        echo '<p class="access-context">'.h($label).'</p>';
+    }
     echo '<h1>'.h($title).'</h1>';
     if($error!=='') echo '<p role="alert" class="notice">'.h($error).'</p>';
     if(isset($_SESSION['flash'])) {echo '<p role="status" class="notice">'.h($_SESSION['flash']).'</p>';unset($_SESSION['flash']);}

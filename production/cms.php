@@ -5,6 +5,8 @@ declare(strict_types=1);
 // solo interruptores y texto plano, nunca HTML arbitrario ni archivos PHP.
 const CMS_BASE='/admin/contenido';
 const CMS_FIXED=['/','/atencion/','/privacidad/','/legal/'];
+const CMS_EXPERIENCE='/experiencia/';
+const CMS_LEGACY_EXPERIENCE='~^/experiencia/([a-z0-9]+(?:-[a-z0-9]+)*)/?$~D';
 function cms_catalog(): array {
     return json_decode(file_get_contents(__DIR__.'/pages/catalog.json'),true,32,JSON_THROW_ON_ERROR);
 }
@@ -21,10 +23,31 @@ function cms_head(bool $lock=false): array {
     if (!$head) throw new RuntimeException('Falta la configuración editorial.');
     return $head;
 }
-function cms_snapshot(int $id, bool $publishedOnly=false): array {
+function cms_snapshot(int $id, array $catalog, bool $publishedOnly=false): array {
     $s=q("SELECT snapshot FROM cms_versions WHERE id=?".($publishedOnly?" AND kind='publicada'":''),[$id])->fetchColumn();
     if (!$s) throw new DomainException('Versión no disponible.');
-    return json_decode($s,true,32,JSON_THROW_ON_ERROR);
+    $state=json_decode($s,true,32,JSON_THROW_ON_ERROR);
+    // Las versiones anteriores persisten en la BD. Restaurarlas nunca debe volver
+    // a publicar identificadores de las fichas antiguas, ni alterar los permisos.
+    $retired=[];
+    foreach ($state['pages'] as $route=>$page) {
+        if (isset($catalog['pages'][$route]) || !preg_match(CMS_LEGACY_EXPERIENCE,$route,$match)) continue;
+        unset($state['pages'][$route]);
+        $retired[]=str_replace('-', '[^a-z0-9]*', $match[1]);
+    }
+    if ($retired) {
+        // El índice cambió de formato. Conserva su interruptor, no su texto antiguo.
+        unset($state['pages'][CMS_EXPERIENCE]['fields']);
+        $pattern='~(?<![a-z0-9])(?:'.implode('|',$retired).')(?![a-z0-9])~';
+        foreach ($state['pages'] as $route=>$page) {
+            foreach ($page['fields']??[] as $key=>$text) {
+                $plain=strtr(mb_strtolower($text,'UTF-8'),
+                    ['á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ü'=>'u','ñ'=>'n']);
+                if (preg_match($pattern,$plain)) unset($state['pages'][$route]['fields'][$key]);
+            }
+        }
+    }
+    return $state;
 }
 function cms_active(string $route,array $catalog,array $state): bool {
     if (!isset($catalog['pages'][$route])) return false;
@@ -34,7 +57,7 @@ function cms_active(string $route,array $catalog,array $state): bool {
     if ($module!=='' && empty($state['modules'][$module])) return false;
     if ($route==='/cobertura/' && empty($state['pages']['/cotizar/']['on'])) return false;
     // Un directorio vacío se retira también de la navegación y del mapa del sitio.
-    if (in_array($route,['/sectores/','/experiencia/','/guias/'],true)) {
+    if (in_array($route,['/sectores/','/guias/'],true)) {
         foreach ($catalog['pages'] as $child=>$entry) {
             if ($child!==$route && strpos($child,$route)===0 && cms_active($child,$catalog,$state)) return true;
         }
@@ -46,7 +69,7 @@ function cms_get_public_state(array $catalog,string $mode): array {
     global $db;
     if ($db) {
         $head=cms_head();
-        $state=cms_snapshot((int)$head[$mode!==''?'draft':'published']);
+        $state=cms_snapshot((int)$head[$mode!==''?'draft':'published'],$catalog);
         if ($mode==='all') {
             foreach ($catalog['modules'] as $key=>$label) $state['modules'][$key]=true;
             foreach ($catalog['pages'] as $route=>$entry) $state['pages'][$route]['on']=true;
@@ -62,8 +85,10 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
     $dom->loadHTML($source,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);
     $xp=new DOMXPath($dom);
     $remove=static function($node) { if ($node->parentNode) $node->parentNode->removeChild($node); };
+    $experience=cms_active(CMS_EXPERIENCE,$catalog,$state);
     foreach ($xp->query('//*[@data-module]') as $node) {
-        if (empty($state['modules'][$node->getAttribute('data-module')])) $remove($node);
+        $module=$node->getAttribute('data-module');
+        if (empty($state['modules'][$module]) || ($module==='casos' && !$experience)) $remove($node);
     }
     foreach ($xp->query('//a[@href]') as $link) {
         if ($link->getAttribute('data-module')==='pqr') {
@@ -78,6 +103,10 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
         $parent=$link->parentNode;
         if ($parent && strpos(' '.$parent->getAttribute('class').' ',' navgroup ')!==false) $remove($parent);
         elseif ($parent && $parent->nodeName==='li') $remove($parent);
+        elseif ($parent && $parent->nodeName==='dt') {
+            // Un término de la ficha sigue siendo válido sin enlace a su modalidad.
+            $parent->replaceChild($dom->createTextNode($link->textContent),$link);
+        }
         else {
             // La barra de una ruta intermedia pertenece al enlace que se oculta.
             $separator=$link->nextSibling;
@@ -124,12 +153,10 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
     foreach ($xp->query('//main//section[contains(concat(" ",normalize-space(@class)," ")," next ")
         or contains(concat(" ",normalize-space(@class)," ")," pitch ")
         or (contains(concat(" ",normalize-space(@class)," ")," pale ") and not(.//p))
-        or .//*[contains(concat(" ",normalize-space(@class)," ")," case-index ")]
         or .//*[contains(concat(" ",normalize-space(@class)," ")," scenes ")]]') as $section) {
         if (!$xp->query('.//a[@href]|.//button|.//h1',$section)->length) $remove($section);
     }
     foreach ($xp->query('//main//div[contains(concat(" ",normalize-space(@class)," ")," actions ")
-        or contains(concat(" ",normalize-space(@class)," ")," case-index ")
         or contains(concat(" ",normalize-space(@class)," ")," scenes ")
         or contains(concat(" ",normalize-space(@class)," ")," si-options ")
         or contains(concat(" ",normalize-space(@class)," ")," sector-links ")]') as $box) {
@@ -143,6 +170,10 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
     foreach ($xp->query('//script[@type="application/ld+json"]') as $script) {
         $ld=json_decode($script->textContent,true,32,JSON_THROW_ON_ERROR);
         foreach ($ld['@graph'] as $key=>$entry) {
+            if (!$experience && ($entry['@type']??'')==='ItemList') {
+                unset($ld['@graph'][$key]);
+                continue;
+            }
             if (($entry['@type']??'')==='Service') {
                 $fields=$state['pages'][$route]['fields']??[];
                 if (isset($fields['title'])) $ld['@graph'][$key]['name']=$fields['title'];
@@ -158,6 +189,7 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
             }
             $ld['@graph'][$key]['itemListElement']=$items;
         }
+        $ld['@graph']=array_values($ld['@graph']);
         $script->textContent=json_encode($ld,JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
     }
     if ($mode!==''||empty($cfg['indexed'])) {
@@ -193,6 +225,22 @@ function cms_public(string $path): void {
         if (empty($state['modules']['pqr'])) abort_http(404);
         header('Location: '.$cfg['pqr'],true,302);exit;
     }
+    if ($path==='/llms.txt') {
+        if (empty($cfg['indexed']) || !$db || $mode!=='') abort_http(404);
+        header('Content-Type: text/plain; charset=utf-8');
+        $origin=$catalog['origin'];
+        echo "# C.I. Centro Combustibles\n\n> Comercializadora Industrial Centro S.A.S. Suministro de ACPM en Colombia.\n\n## Información pública\n\n";
+        foreach ($catalog['pages'] as $route=>$meta) {
+            if ($route==='/pulso/' || !cms_active($route,$catalog,$state)) continue;
+            echo '- ['.$meta['name'].']('.$origin.$route.")\n";
+        }
+        if (!empty($catalog['marcas']) && cms_active(CMS_EXPERIENCE,$catalog,$state)) {
+            echo "\n## Referencias comerciales\n\n[Empresas y marcas](".$origin."/#referencias)\n\n";
+            echo "Las experiencias describen situaciones de suministro sin atribuirlas a empresas específicas.\n\n";
+            foreach ($catalog['marcas'] as $brand) echo '- '.$brand."\n";
+        }
+        exit;
+    }
     if ($path==='/robots.txt'||$path==='/sitemap.xml') {
         $index=!empty($cfg['indexed']) && $db && $mode==='';
         if ($path==='/robots.txt') {
@@ -208,11 +256,13 @@ function cms_public(string $path): void {
         }
         exit;
     }
-    if (preg_match('~^/assets/caso-[a-z0-9-]+\.png$~D',$path)) {
-        $image=__DIR__.'/pages'.$path;
-        if (empty($state['modules']['casos']) || !is_file($image)) abort_http(404);
-        header('Content-Type: image/png');
-        readfile($image);exit;
+    // Los enlaces históricos desembocan en la colección general sin reenviar
+    // la consulta ni enlazar con un escenario individual.
+    if (preg_match(CMS_LEGACY_EXPERIENCE,$path)
+        && !isset($catalog['pages'][rtrim($path,'/').'/'])
+        && cms_active(CMS_EXPERIENCE,$catalog,$state)) {
+        header('Referrer-Policy: no-referrer');
+        header('Location: '.CMS_EXPERIENCE,true,308);exit;
     }
     if ($path!=='/' && isset($catalog['pages'][$path.'/']) && cms_active($path.'/',$catalog,$state)) {
         $query=$_SERVER['QUERY_STRING']??'';
@@ -244,7 +294,7 @@ function cms_mutate(array $catalog,string $action): void {
     try {
         $head=cms_head(true);
         if (($_POST['stamp']??'')!==cms_stamp($head)) throw new DomainException('El contenido cambió en otra sesión. Revisa la versión actual antes de guardar.');
-        $state=cms_snapshot((int)$head['draft']);
+        $state=cms_snapshot((int)$head['draft'],$catalog);
         $kind='borrador';
         if ($action==='modules') {
             $selected=$_POST['modules']??[];
@@ -276,7 +326,7 @@ function cms_mutate(array $catalog,string $action): void {
             $kind='publicada';$summary='Publicación del borrador '.$head['draft'];
         } else {
             $id=(int)($_POST['version']??0);
-            $state=cms_snapshot($id,true);
+            $state=cms_snapshot($id,$catalog,true);
             $kind='publicada';$summary='Restauración de la versión '.$id;
         }
         q('INSERT INTO cms_versions(kind,author_id,created_at,summary,snapshot) VALUES(?,?,UTC_TIMESTAMP(),?,?)',
@@ -316,7 +366,7 @@ function cms_admin(): void {
         redirect_to(CMS_BASE);
     }
     $head=cms_head();$stamp=cms_stamp($head);
-    $draft=cms_snapshot((int)$head['draft']);$live=cms_snapshot((int)$head['published']);
+    $draft=cms_snapshot((int)$head['draft'],$catalog);$live=cms_snapshot((int)$head['published'],$catalog);
     $pending=$head['draft']!==$head['published'];
     $selected=$_GET['editar']??'';
     if (!is_string($selected) || ($selected!==''&&!isset($catalog['pages'][$selected]))) abort_http(404);

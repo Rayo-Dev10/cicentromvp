@@ -189,7 +189,7 @@ class Site(unittest.TestCase):
         self.assertEqual(self.req('/pulso/')[0],404)
         self.assertEqual(self.req('/catalog.json')[0],404)
         self.assertEqual(self.req('/cotizar/?offline')[0],503)
-        self.assertNotIn('MINCIVIL',self.req('/?offline')[1])
+        self.assertNotIn('/experiencia/',self.req('/?offline')[1])
         self.assertIn('CI Pulso',self.change('preview',mode='all'))
         self.assertEqual(self.req('/pulso/')[0],200)
         self.change('preview',mode='off')
@@ -200,12 +200,13 @@ class Site(unittest.TestCase):
         self.change('page',path='/',title='Nuevo <b>texto</b>',lead='C.I. Centro & Asociados')
         preview=self.change('preview',mode='draft')
         self.assertIn('CI Pulso',preview)
-        self.assertNotIn('MINCIVIL',preview)
+        self.assertNotIn('/experiencia/',preview)
+        self.assertNotIn('/assets/marca-empresa-',preview)
         self.assertIn('Nuevo',preview)
         self.assertNotIn('<b>texto</b>',preview)
         self.assertEqual(self.req('/api/solicitudes',FORM)[0],403)
-        self.assertEqual(self.req('/assets/caso-argos.png')[0],404)
-        self.assertEqual(self.req('/experiencia/mincivil/')[0],404)
+        self.assertEqual(self.req('/assets/caso-anterior.png')[0],404)
+        self.assertEqual(self.req('/experiencia/empresa-anterior/')[0],404)
         self.role='editor'
         self.assertEqual(self.req('/admin/contenido',dict(action='publish',stamp=self.stamp()))[0],403)
         self.role='publicador'
@@ -219,6 +220,7 @@ class Site(unittest.TestCase):
         self.assertEqual(self.req('/cotizar/')[0],404)
         self.assertEqual(self.req('/cobertura/')[0],404)
         self.assertEqual(self.req('/api/solicitudes',FORM)[0],403)
+        self.assertNotIn('href="/cotizar/',self.req('/experiencia/')[1])
         self.change('rollback',version=1)
         catalog=json.loads((Path(self.work.name)/'pages/catalog.json').read_text())
         for path in catalog['pages']:
@@ -227,6 +229,82 @@ class Site(unittest.TestCase):
                 self.assertEqual(status,200,path)
                 self.assertIn('<h1>',html)
                 self.assertNotIn('<b>Warning',html)
+
+    def test_3_experiencias(self):
+        route='/experiencia/'
+        old=route+'empresa-anterior'
+        brand='/assets/marca-empresa-'
+        folder=Path(self.work.name)/'pages'
+        catalog=json.loads((folder/'catalog.json').read_text())
+        self.assertEqual([k for k in catalog['pages'] if k.startswith(route)],[route])
+        self.assertEqual(catalog['pages'][route]['module'],'casos')
+        self.assertEqual(catalog['modules']['casos'],'Experiencias y marcas')
+        self.assertIn(brand,self.req('/')[1])
+        code,index=self.req('/llms.txt')
+        self.assertEqual(code,200)
+        self.assertIn('/#referencias',index)
+        self.assertIn(catalog['marcas'][0],index)
+        self.assertNotIn('/pulso/',index)
+        self.assertNotIn('/admin/',index)
+        self.assertNotIn(brand,self.req(route)[1])
+        self.assertEqual(self.req(route+'inexistente/detalle/')[0],404)
+        self.assertEqual(self.req(old+'?offline')[0],404)
+        # Una copia antigua puede seguir en el árbol privado de un despliegue incremental.
+        retired=folder/'assets/caso-anterior.png'
+        retired.write_bytes(b'private')
+        self.assertEqual(self.req('/assets/caso-anterior.png')[0],404)
+        class StopRedirect(request.HTTPRedirectHandler):
+            def redirect_request(self,*args):
+                return None
+        direct=request.build_opener(request.ProxyHandler({}),StopRedirect())
+        for suffix in ('','/','/?sede=privada'):
+            with self.assertRaises(error.HTTPError) as result:
+                direct.open(request.Request(self.origin+old+suffix,headers={'X-QA':self.token}),timeout=10)
+            with result.exception as response:
+                self.assertEqual(response.code,308)
+                self.assertEqual(response.headers['Location'],route)
+                self.assertEqual(response.headers['Referrer-Policy'],'no-referrer')
+
+        # Restauración de una versión antigua con nombres sintéticos, incluso en SEO.
+        legacy=r"""
+        $v=json_decode(q('SELECT snapshot FROM cms_versions WHERE id=1')->fetchColumn(),true);
+        $v['pages']['/experiencia/empresa-anterior/']=['on'=>true];
+        $v['pages']['/experiencia/']['fields']=['title'=>'Sede reconocible','lead'=>'Proyecto anterior'];
+        $v['pages']['/']['fields']=['title'=>'Operación de EMPRESA ANTERIÓR','lead'=>'Texto editorial sin referencias'];
+        q("INSERT INTO cms_versions(kind,created_at,summary,snapshot) VALUES('publicada',UTC_TIMESTAMP(),'Anterior',?)",[json_encode($v)]);
+        echo $db->lastInsertId();
+        """
+        version=subprocess.run(['php','-r',DB+HELPERS+legacy],cwd=self.work.name,check=True,
+                               env=self.env,capture_output=True,text=True).stdout.strip()
+        self.addCleanup(self.change,'rollback',version=1)
+        self.change('rollback',version=version)
+        self.assertNotIn('Sede reconocible',self.req(route)[1])
+        self.assertNotIn('Proyecto anterior',self.req('/admin/contenido?editar='+route)[1])
+        self.assertNotIn(old,self.req('/sitemap.xml')[1])
+        self.assertIn(route,self.req('/sitemap.xml')[1])
+        home=self.req('/')[1]
+        self.assertIn('Texto editorial sin referencias',home)
+        self.assertNotIn('ANTERIÓR',home)
+        self.assertIn(brand,home)
+        fields=catalog['pages'][route]['fields']
+        self.change('page',path=route,**fields)
+        self.change('publish')
+        self.assertNotIn(route,self.req('/')[1])
+        self.assertNotIn(brand,self.req('/')[1])
+        self.assertNotIn('ItemList',self.req('/')[1])
+        self.assertNotIn('/#referencias',self.req('/llms.txt')[1])
+        self.assertNotIn(route,self.req('/llms.txt')[1])
+        self.assertNotIn(route,self.req('/sitemap.xml')[1])
+        self.assertEqual(self.req(route)[0],404)
+        self.assertEqual(self.req(old)[0],404)
+        self.assertIn(brand,self.change('preview',mode='all'))
+        self.assertEqual(self.req(route)[0],200)
+        self.change('preview',mode='off')
+        self.change('page',path=route,on='1',**dict(fields,title='Experiencias por necesidad'))
+        self.change('publish')
+        self.assertIn(brand,self.req('/')[1])
+        if 'title' in fields:
+            self.assertIn('Experiencias por necesidad',self.req(route)[1])
 
 
 if __name__=='__main__':

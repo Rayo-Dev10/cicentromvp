@@ -124,6 +124,7 @@ try{
     if($db->inTransaction()) $db->rollBack();
     ob_clean();http_response_code($e->getCode()===429?429:422);
     $access=in_array($path,['/ingresar','/activar','/verificar'],true);
+    $other=$access && training_portal() ? ($path==='/ingresar'?'<p><a href="/activar">Activar cuenta de prueba</a></p>':'<p><a href="/ingresar">Ingresar con mi contraseña personal</a></p>') : '';
     page($access?'Revisa tus datos de acceso':'Revisa la solicitud',
-        '<p><a href="'.h($path).'">Volver e intentarlo de nuevo</a></p>'.($access?access_help():''),$e->getMessage());
+        '<p><a href="'.h($path).'">Volver e intentarlo de nuevo</a></p>'.$other.($access?access_help():''),$e->getMessage());
 }

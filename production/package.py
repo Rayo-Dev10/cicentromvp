@@ -32,8 +32,13 @@ def package(out,site,portal,pqr,settings=False,index=False):
             assets=app/'pages/assets'
             (web/'assets').mkdir()
             for f in list(assets.iterdir()):
-                if not f.name.startswith('caso-'):
+                # Solo las marcas de la portada forman parte de los recursos
+                # públicos. Descartar las imágenes heredadas de fichas retiradas.
+                if f.name.lower().startswith('caso-'):
+                    f.unlink()
+                else:
                     shutil.move(f,web/'assets'/f.name)
+            assets.rmdir()
         else:
             files+=['management','import']
             (app/'pulso').mkdir()

@@ -85,12 +85,18 @@ def public_copy_contract(folder,docs,live):
         organization=next(obj for obj in d.graph if obj['@type']=='Organization')
         assert organization['legalName']==legal and organization['taxID']=='900.253.903-6', f
         assert all('pruebas-pulso.' not in ref for ref in d.refs),f
-        if f.parent.parent==folder/'experiencia':
-            assert 'imagen ilustrativa' in visible and 'proyecto' in visible, f
+        assert f.parent.parent!=folder/'experiencia',f
+        if f==folder/'experiencia/index.html':
+            assert 'marca-empresa-' not in f.read_text()
+            assert f.read_text().count('<details id="')>=24
+            assert f.read_text().count('class="field-set"')==6
+            assert f.read_text().count('class="field-example"')>=10
     path=folder/'compras/ficha-de-proveedor/index.html'
     sheet=docs[path]
     text=' '.join(sheet.copy)
     for label in [legal,'900.253.903-6','131667','Matrícula mercantil','Sede operativa','Imprimir o guardar PDF','Copiar enlace']:
+        assert label in text,label
+    for label in ('A boca de máquina','A tanque','Soportes de entrega','Cotización y cobertura','Registro en tu empresa','Contactos por servicio'):
         assert label in text,label
     for label in ('Por confirmar','Fuentes','Propuesta de valor'):
         assert label not in text,label
@@ -121,6 +127,16 @@ def check(folder,count,live,case,base_path=''):
         assert '/api/solicitudes' in (folder/'assets/compra.js').read_text()
     else:
         assert 'mailto:comercial@cicentro.com.co' in (folder/'cotizar/index.html').read_text()
+    lists=[x for x in docs[folder/'index.html'].graph if x['@type']=='ItemList']
+    assert len(lists)==int(case)
+    if case:
+        brands=lists[0]['itemListElement']
+        assert len(brands)==lists[0]['numberOfItems']>=40
+        assert len(set(m['item']['logo'] for m in brands))==len(brands)
+        for n,m in enumerate(brands,1):
+            assert m['position']==n and m['item']['name'] in docs[folder/'index.html'].copy
+            if 'url' in m['item']:assert m['item']['url'].startswith('https://')
+            assert m['item']['logo'].split('/')[-1] in home
     graph={}
     for f,d in docs.items():
         graph[f]=set()
@@ -131,7 +147,7 @@ def check(folder,count,live,case,base_path=''):
         if not live:
             assert 'ci pulso' not in html and 'suministros.cicentro.co' not in html
             assert '<form' not in html
-        if not case:assert 'aris mining' not in html and '/experiencia/' not in html
+        if not case:assert 'marca-empresa-' not in html and '/experiencia/' not in html
         if f.name!='404.html':assert any(key.endswith('.title') for key in d.keys),f
         if f.relative_to(folder).parts[0]=='pulso':assert d.module=='pulso'
         for prefix,module in [('sectores','sectores'),('experiencia','casos'),('guias','guias')]:
@@ -169,5 +185,5 @@ if __name__=='__main__':
         for flags,base_path in [([],''),(['--base-path','/cicentromvp'],'/cicentromvp'),(['--offline'],''),(['--live'],''),(['--live','--without-case'],'')]:
             subprocess.run([sys.executable,'-B','build.py',*flags],cwd=root,check=True)
             case='--without-case' not in flags
-            check(root/('portable' if '--offline' in flags else 'dist'),36+int('--live' in flags)-7*int(not case),'--live' in flags,case,base_path)
+            check(root/('portable' if '--offline' in flags else 'dist'),30+int('--live' in flags)-int(not case),'--live' in flags,case,base_path)
 

@@ -6,20 +6,39 @@ function identity_email():string {
     if(strlen($email)>190 || !filter_var($email,FILTER_VALIDATE_EMAIL)) throw new DomainException('Revisa el correo electrónico.');
     return $email;
 }
+function training_portal():bool {
+    global $cfg;
+    return $cfg['app']==='pulso' && ($cfg['training']??false)===true;
+}
+/** El destino es fijo. Ningún correo, código, credencial o parámetro pasa de un host a otro. */
+function check_portal(string $email):void {
+    global $cfg;
+    if($cfg['app']!=='pulso' || training_portal() || !str_ends_with($email,'@example.com')) return;
+    if($cfg['origin']!=='https://pulso.rayogestion.com') {
+        throw new DomainException('Este es el portal de clientes. Para una prueba, usa el enlace de tu invitación.');
+    }
+    http_response_code(422);
+    $sandbox='https://pruebas-pulso.rayogestion.com';
+    page('Estás en el portal de clientes',
+        '<p>Para usar un perfil de prueba, abre el sitio que tiene la franja «Modo de prueba». Si es tu primera vez, activa allí la cuenta con el código de tu invitación.</p>'.
+        '<div class="stack portal-options"><a class="button" rel="noreferrer" href="'.$sandbox.'/activar">Activar cuenta de prueba</a>'.
+        '<a class="button secondary" rel="noreferrer" href="'.$sandbox.'/ingresar">Ya la activé. Ingresar a pruebas</a>'.
+        '<a href="/ingresar">Volver al ingreso de clientes</a></div>');
+}
 function user_fields():string {
     return '<label>Correo electrónico<input required type="email" name="email" autocomplete="username" maxlength="190"></label>';
 }
 function access_help():string {
     global $cfg;
     if($cfg['app']==='pulso' && ($cfg['training']??false)===true)
-        return '<p class="muted">Usa los datos de tu invitación de prueba. Elige una contraseña diferente de la que usas en el trabajo.</p>';
+        return '<p class="muted">Elige una contraseña exclusiva para esta demostración. Las cuentas de prueba no reciben correos.</p>';
     $team=$cfg['app']==='pulso'?'Logística':'Comercial';
     $email=$cfg['app']==='pulso'?'liderlogistica@cicentro.com.co':'comercial@cicentro.com.co';
     return '<p class="muted">¿Necesitas recuperar tu acceso o pedir otra invitación? Escribe a '.$team.' en '.
         '<a href="mailto:'.$email.'">'.$email.'</a>. No envíes contraseñas ni códigos.</p>';
 }
 function password_fields():string {
-    return '<label>Contraseña nueva<input required type="password" name="newpassword" autocomplete="new-password" minlength="15" maxlength="72"></label><small>Usa una frase personal de al menos 15 caracteres.</small><label>Repite la contraseña<input required type="password" name="repeat" autocomplete="new-password" minlength="15" maxlength="72"></label>';
+    return '<label>Contraseña nueva<input required type="password" name="newpassword" autocomplete="new-password" minlength="15" maxlength="72"></label><small>Usa una frase de 15 caracteres o más, con al menos cinco caracteres distintos.</small><label>Repite la contraseña<input required type="password" name="repeat" autocomplete="new-password" minlength="15" maxlength="72"></label>';
 }
 function new_hash():string {
     $p=field('newpassword');
@@ -66,8 +85,13 @@ function login():void {
     if($_SERVER['REQUEST_METHOD']==='POST'){
         throttle('login',25);
         $email=identity_email();
+        check_portal($email);
         throttle('account:'.$email,10);
         $row=q('SELECT id,role,email,epoch,password_hash FROM users WHERE email=? AND enabled=1',[$email])->fetch();
+        if(training_portal() && hash_equals('00000000',field('password'))){
+            http_response_code(422);
+            page('Primero activa tu cuenta','<p>La contraseña inicial solo sirve para la activación. Si ya completaste ese paso, ingresa con la contraseña que creaste.</p><div class="stack portal-options"><a href="/activar" class="button">Activar cuenta de prueba</a><a href="/ingresar">Volver al ingreso</a></div>');
+        }
         $valid=password_verify(field('password'),$row['password_hash']??'$2y$12$XzDFpWZRMuUGV9pyvLk7mubwlm3TRSLyHMaWF6Ou7x2nwxFwXwGZG');
         if(!$valid||empty($row['password_hash'])) throw new DomainException('No pudimos validar el acceso. Revisa los datos o activa tu cuenta si es tu primera visita.');
         if($row['role']==='cliente') sign_in($row);
@@ -83,6 +107,12 @@ function login():void {
         $_SESSION['challenge']=['id'=>$row['id'],'epoch'=>$row['epoch'],'end'=>time()+300,'tries'=>0,'hash'=>hash_hmac('sha256',$code,$cfg['key'])];
         if($cfg['app']==='site' && ($notice['until']??0)>time()) $_SESSION['challenge']['lead_ref']=$notice['ref'];
         redirect_to('/verificar');
+    }
+    if(training_portal()){
+        page('Ingresa a la demostración',
+            '<p class="access-first">¿Primera vez? <a href="/activar">Activa tu cuenta de prueba</a></p>'.
+            '<p>Si ya la activaste, usa el correo del perfil y la contraseña que creaste.</p><form method="post" class="stack">'.csrf().user_fields().
+            '<label>Contraseña personal<input type="password" required name="password" autocomplete="current-password"></label><button>Ingresar a pruebas</button></form>'.access_help());
     }
     page($cfg['app']==='pulso'?'Ingresa a CI Pulso':'Acceso al panel',
     '<p>'.($cfg['app']==='pulso'?'Consulta las entregas de combustible de tus proyectos.':'Ingresa con tu cuenta de C.I. Centro.').'</p><form method="post" class="stack">'.csrf().user_fields().'<label>Contraseña<input type="password" required name="password" autocomplete="current-password"></label><button>Ingresar</button></form><p>¿Recibiste una invitación? <a href="/activar">Activa tu cuenta</a>.</p>'.access_help());
@@ -111,8 +141,10 @@ function activation(bool $first):void {
     if($_SERVER['REQUEST_METHOD']==='POST'){
         throttle('activate',12);
         $email=identity_email();
+        if(!$first) check_portal($email);
         $code=trim(field('code'));
-        $invalid=new DomainException('La invitación no es válida o ya venció. Solicita una nueva al administrador.');
+        if(!$first) $code=strtolower(preg_replace('/[\s\x{200B}\x{FEFF}]+/u','',$code)??'');
+        $invalid=new DomainException(training_portal()?'Verifica que el código de 48 caracteres corresponda al correo elegido y que estés usando la contraseña inicial. Si ya activaste la cuenta, ingresa con tu contraseña personal.':'La invitación no es válida o ya venció. Solicita una nueva al administrador.');
         if($first){
             $key=trim(file_get_contents($file));
             if(strlen($key)<48 || !hash_equals($key,$code)) throw $invalid;
@@ -136,6 +168,16 @@ function activation(bool $first):void {
         renew_session();
         $_SESSION['flash']='Cuenta activada. Ingresa con tu contraseña personal.';
         redirect_to('/ingresar');
+    }
+    if(!$first && training_portal()){
+        page('Activa tu cuenta de prueba',
+            '<p>Elige un perfil en el archivo de activaciones. Copia su correo y el código que aparece justo debajo.</p>'.
+            '<form method="post" class="stack">'.csrf().user_fields().
+            '<label>Código de invitación<input name="code" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="code-help"></label>'.
+            '<small id="code-help">Son 48 caracteres. Cada perfil tiene su propio código de un solo uso.</small>'.
+            '<label>Contraseña inicial<input name="password" required type="password" autocomplete="off"></label>'.
+            '<small>Escribe la clave inicial indicada junto con la invitación.</small>'.password_fields().
+            '<button>Crear mi contraseña</button></form><a href="/ingresar">Ya la activé. Ingresar a pruebas</a>'.access_help());
     }
     page($first?'Crear administrador':'Activa tu cuenta',
         ($first?'':'<p>Escribe el correo y el código de tu invitación. Ingresa la contraseña inicial y crea la que usarás en adelante.</p>').

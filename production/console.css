@@ -342,3 +342,14 @@ body {
   .console .table-scroll { overflow: visible; }
   .console .table-scroll :is(th,td) { white-space: normal; padding: 6px 4px; }
 }
+
+.entry-form .access-context{font-size:13px;line-height:1.45;font-weight:700;letter-spacing:.055em;color:#403577;margin:0 0 12px}
+.training-banner~main .entry-form .access-context{border-inline-start:4px solid var(--gold);padding-inline-start:10px}
+.entry-form .access-first{border-radius:10px;background:#f3f2ff;padding:14px;margin:0 0 16px}
+.entry-form .access-first a{font-weight:700}
+.entry-form .portal-options{margin-top:22px}
+.entry-form .portal-options a.button{height:auto;text-align:center;white-space:normal;min-height:48px}
+.entry-form .stack small{margin-top:-10px}
+.training-banner~main .entry-form{padding-block:clamp(26px,3vw,44px)}
+.training-banner~main .entry-form form{gap:15px}
+.training-banner~main .entry-form h1{font-size:clamp(28px,2.7vw,38px)}

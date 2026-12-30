@@ -6,6 +6,7 @@ ensayo local con privilegios para crear y eliminar una base efímera. Opcionales
 CI_QA_MYSQL_USER, CI_QA_MYSQL_PASS. Solo usa datos sintéticos y bucle local.
 """
 import http.cookiejar
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
@@ -35,6 +36,23 @@ return ['dsn'=>'mysql:host=127.0.0.1;port='.(int)getenv('CI_QA_MYSQL_PORT').';db
 """
 ADMIN='admin@example.invalid'
 CLIENT='cliente@example.invalid'
+PROFILE='perfil.qa@example.com'
+SANDBOX='https://pruebas-pulso.rayogestion.com'
+CUSTOMERS='https://pulso.rayogestion.com'
+
+
+class AccessForm(HTMLParser):
+    def __init__(self,html):
+        super().__init__()
+        self.links={}
+        self.fields={}
+        self.feed(html)
+        self.close()
+
+    def handle_starttag(self,tag,attrs):
+        attrs=dict(attrs)
+        if tag=='a' and 'href' in attrs:self.links[attrs['href']]=attrs
+        if tag=='input' and 'name' in attrs:self.fields[attrs['name']]=attrs
 
 
 class NoRedirect(request.HTTPRedirectHandler):
@@ -115,6 +133,113 @@ class Access(unittest.TestCase):
         match=re.search(pattern,msg)
         self.assertIsNotNone(match)
         return match[1]
+
+    def profile(self,origin,training=False):
+        """La identidad del portal es simulada. Todas las peticiones van a self.origin en 127.0.0.1."""
+        config=CONFIG.replace('https://ejemplo.invalid',origin)
+        if training:config=config.replace("'app'=>'pulso'","'app'=>'pulso','training'=>true")
+        (self.dir/'config.php').write_text(config)
+        code='ab'+secrets.token_hex(23)
+        pw='Perfil de ensayo '+secrets.token_hex(12)
+        self.sql(f"""
+            $db->prepare("INSERT INTO users (name,email,role,invite_hash,invite_until)
+                 VALUES ('Prueba local',?,'cliente',?,DATE_ADD(NOW(),INTERVAL 1 DAY))")
+               ->execute(['{PROFILE}',hash('sha256','{code}')]);
+        """)
+        return dict(email=PROFILE,code=code,password='00000000',newpassword=pw,repeat=pw)
+
+    def assert_private(self,html,form):
+        for value in form.values():
+            self.assertFalse(value.lower() in html.lower(),'La respuesta reprodujo un dato del formulario.')
+
+    def test_wrong_portal_never_forwards_credentials(self):
+        person=client()
+        form=self.profile(CUSTOMERS)
+        expected={SANDBOX+'/activar',SANDBOX+'/ingresar'}
+        for path in ['/activar','/ingresar']:
+            with self.subTest(path=path):
+                page=self.req(person,path)
+                self.assertNotIn(SANDBOX,page)
+                self.assertNotIn('training-banner',page)
+                fields=dict(form) if path=='/activar' else dict(password=form['newpassword'])
+                fields['email']='  '+PROFILE.upper()+'  '
+                error_page=self.post(person,path,fields,422)
+                self.assert_private(error_page,form)
+                self.assertIn('Estás en el portal de clientes',error_page)
+                links=AccessForm(error_page).links
+                self.assertEqual({url for url in links if parse.urlsplit(url).netloc},expected)
+                for target in expected:
+                    self.assertIn('noreferrer',links[target].get('rel','').split())
+                self.assertIn('/ingresar',links)
+                self.assertIn('name="password"',self.req(person,'/ingresar'))
+        self.assertEqual(self.sql('echo $db->query("SELECT COUNT(*) FROM users WHERE invite_hash IS NOT NULL AND password_hash IS NULL")->fetchColumn();'),'1')
+        self.req(person,'/entregas',status=303,dest='/ingresar')
+        self.assertFalse(self.mail.exists())
+
+    def test_other_origin_keeps_demo_links_private(self):
+        person=client()
+        form=self.profile('https://ejemplo.invalid')
+        for path in ['/activar','/ingresar']:
+            page=self.post(person,path,form,422)
+            self.assertIn('usa el enlace de tu invitación',page)
+            self.assertNotIn(SANDBOX,page)
+            self.assertIn(path,AccessForm(page).links)
+            self.assert_private(page,form)
+        self.assertFalse(self.mail.exists())
+
+    def test_training_activation_validation_retry_and_login(self):
+        person=client()
+        form=self.profile(SANDBOX,training=True)
+        welcome=self.req(person,'/ingresar')
+        self.assertIn('Modo de prueba',welcome)
+        self.assertIn('/activar',AccessForm(welcome).links)
+        initial=dict(email=PROFILE,password=form['password'])
+        wrong=self.post(person,'/ingresar',initial,422)
+        self.assertIn('Primero activa tu cuenta',wrong)
+        self.assert_private(wrong,form)
+        self.assertTrue({'/activar','/ingresar'}<=AccessForm(wrong).links.keys())
+        page=self.req(person,'/activar')
+        self.assertIn('48 caracteres',page)
+        fields=AccessForm(page).fields
+        self.assertNotIn('maxlength',fields['code'],'El navegador cortaría un código pegado con espacios.')
+        for key in ['newpassword','repeat']:
+            self.assertEqual(fields[key].get('minlength'),'15')
+            self.assertEqual(fields[key].get('maxlength'),'72')
+            self.assertEqual(fields[key].get('type'),'password')
+        code=form['code']
+        tests=[
+            ('perfil',dict(email='otro.qa@example.com'),'48 caracteres'),
+            ('incompleto',dict(code=code[:-1]),'48 caracteres'),
+            ('inicial',dict(password='incorrecta'),'48 caracteres'),
+            ('repetición',dict(repeat='No coincide con la nueva'),'deben coincidir'),
+            ('longitud',dict(newpassword='Muy corta',repeat='Muy corta'),'15 caracteres'),
+            ('variedad',dict(newpassword='a'*20,repeat='a'*20),'cinco o más'),
+            ('bytes',dict(newpassword='áéíóú'*8,repeat='áéíóú'*8),'72 bytes'),
+        ]
+        for case,changes,message in tests:
+            with self.subTest(case=case):
+                error_page=self.post(person,'/activar',dict(form,**changes),422)
+                self.assertIn(message,error_page)
+                self.assertIn('role="alert"',error_page)
+                self.assert_private(error_page,form)
+                self.assertTrue({'/activar','/ingresar'}<=AccessForm(error_page).links.keys())
+        self.assertFalse(self.mail.exists())
+        self.req(person,'/entregas',status=303,dest='/ingresar')
+        pasted=' \ufeff'+code[:12]+' \n'+code[12:24]+'\u200b'+code[24:36]+'\u00a0'+code[36:]+'\t '
+        self.post(person,'/activar',dict(form,code=pasted.upper(),email=' '+PROFILE.upper()+' '),dest='/ingresar')
+        receipt=self.req(person,'/ingresar')
+        self.assertIn('Cuenta activada',receipt)
+        self.assert_private(receipt,form)
+        self.assertNotIn('Cuenta activada',self.req(person,'/ingresar'))
+        self.assertIn('48 caracteres',self.post(person,'/activar',form,422))
+        bad_login=self.post(person,'/ingresar',dict(email=PROFILE,password='otra clave de prueba'),422)
+        self.assertTrue({'/ingresar','/activar'}<=AccessForm(bad_login).links.keys())
+        self.post(person,'/ingresar',dict(email=PROFILE,password=form['newpassword']),dest='/entregas')
+        deliveries=self.req(person,'/entregas')
+        self.assertIn('Modo de prueba',deliveries)
+        self.assertIn('no tiene proyectos',deliveries)
+        self.assertEqual(self.sql('echo $db->query("SELECT COUNT(*) FROM users WHERE invite_hash IS NULL AND invite_until IS NULL AND password_hash IS NOT NULL AND last_login IS NOT NULL")->fetchColumn();'),'1')
+        self.assertFalse(self.mail.exists())
 
     def test_access(self):
         staff,person=client(),client()

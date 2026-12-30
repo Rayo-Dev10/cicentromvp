@@ -6,7 +6,6 @@
 06|/sectores/mineria|Minería
 07|/sectores/infraestructura|Infraestructura vial
 08|/como-entregamos|Cómo entregamos
-09|/experiencia/aris-mining|Aris Mining
 10|/pulso|CI Pulso
 12|/empresa|Empresa
 13|/cobertura|Cobertura
@@ -30,8 +29,3 @@
 31|/sectores/energia|ACPM para energía
 32|/sectores/telecomunicaciones|ACPM para telecomunicaciones
 33|/sectores/comercio|ACPM para comercio
-34|/experiencia/mincivil|MINCIVIL
-35|/experiencia/kma|KMA
-36|/experiencia/adex|ADEX
-37|/experiencia/ingevias|INGEVÍAS
-38|/experiencia/gisaico|GISAICO
