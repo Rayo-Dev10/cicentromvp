@@ -1,0 +1,204 @@
+"""Pruebas locales con PHP, MySQL/MariaDB de ensayo y datos sintéticos.
+
+CI_QA_MYSQL_PORT=3307 python -B tests/test_cms_leads.py
+Opcionales CI_QA_MYSQL_USER y CI_QA_MYSQL_PASS. Requiere permisos para
+crear y retirar una base efímera aleatoria en 127.0.0.1. Sin correo saliente.
+"""
+import contextlib
+import http.cookiejar
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from urllib import error, parse, request
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+PORT = os.environ.get('CI_QA_MYSQL_PORT')
+
+DB = r"""
+if (PHP_SAPI!=='cli' && PHP_SAPI!=='cli-server') exit;
+$name=getenv('TEST_DB');
+if (!preg_match('/^ci_test_[a-f0-9]{16}$/D',$name)) exit(1);
+$pdo=new PDO('mysql:host=127.0.0.1;port='.(int)getenv('CI_QA_MYSQL_PORT').';charset=utf8mb4',
+    getenv('CI_QA_MYSQL_USER')?:'root',getenv('CI_QA_MYSQL_PASS')?:'',
+    [PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false,
+     PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+"""
+APP = r"""<?php
+require 'db.php';
+if (PHP_SAPI!=='cli-server'||!hash_equals(getenv('QA_TOKEN'),$_SERVER['HTTP_X_QA']??'')) exit;
+function h($s){return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}
+function audit($a,$b){}
+function csrf(){return '<input type="hidden" name="_csrf" value="test">';}
+function throttle($a,$b){}
+function abort_http($a){http_response_code($a);exit;}
+function redirect_to($a){header('Location: '.$a,true,303);exit;}
+$user=['id'=>1,'role'=>$_SERVER['HTTP_X_ROLE']??'admin'];
+session_start();
+$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+require_once 'cms.php';
+require_once 'leads.php';
+try {
+    if ($path==='/api/solicitudes') leads_api();
+    if ($path==='/admin/solicitudes') {leads_admin();exit;}
+    if ($path==='/admin/contenido') {cms_admin();exit;}
+    if (isset($_GET['offline'])) $db=null;
+    cms_public($path);
+} catch (DomainException $e) {http_response_code(409);}
+"""
+HELPERS = r"""
+$pdo->exec("USE `$name`");
+$db=$pdo;
+$cfg=['origin'=>getenv('TEST_ORIGIN'),'notify'=>['test@example.invalid'],
+      'pqr'=>'https://pqr.example.invalid/','indexed'=>true];
+function q($s,$v=[]){global $db;$a=$db->prepare($s);$a->execute($v);return $a;}
+"""
+FORM = {'municipio':'Municipio','departamento':'Departamento','modalidad':'maquina',
+        'sector':'avicola','notas':'=1+1','empresa':'Empresa de prueba','nombre':'Prueba',
+        'email':'prueba@example.invalid','autorizacion':True}
+
+
+@unittest.skipUnless(PORT, 'Configure CI_QA_MYSQL_PORT para habilitar la prueba aislada.')
+class Site(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.work = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.work.cleanup)
+        folder = Path(cls.work.name)
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            host = '127.0.0.1:' + str(sock.getsockname()[1])
+        cls.origin = 'http://' + host
+        cls.token = secrets.token_hex(16)
+        cls.env = dict(os.environ, TEST_DB='ci_test_' + secrets.token_hex(8),
+                       TEST_ORIGIN=cls.origin, QA_TOKEN=cls.token)
+        def run(code):
+            return subprocess.run(['php', '-r', DB + code], cwd=folder, check=True, env=cls.env)
+        run('$pdo->exec("CREATE DATABASE `$name` CHARACTER SET utf8mb4");')
+        cls.addClassCleanup(run, '$pdo->exec("DROP DATABASE `$name`");')
+        for name in ('cms','leads'):
+            shutil.copy(ROOT/'production'/(name+'.php'),folder)
+            shutil.copy(ROOT/'production'/(name+'.sql'),folder)
+            run(HELPERS + f'$pdo->exec(file_get_contents("{name}.sql"));')
+        shutil.copy(ROOT/'production/aviso.php',folder)
+        subprocess.run([sys.executable,'-B',str(ROOT/'build.py'),'--live','--out',str(folder/'pages')],check=True)
+        (folder/'router.php').write_text(APP)
+        (folder/'db.php').write_text('<?php\n'+DB+HELPERS)
+        cls.srv = subprocess.Popen(['php','-d','session.save_path='+str(folder),'-d','sendmail_path=/bin/false',
+                                    '-S',host,'router.php'],env=cls.env,cwd=folder,
+                                   stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        cls.addClassCleanup(cls.srv.wait,5)
+        cls.addClassCleanup(cls.srv.terminate)
+        for _ in range(30):
+            try:
+                with contextlib.closing(socket.create_connection(('127.0.0.1',int(host.split(':')[1])),.3)):
+                    break
+            except OSError:
+                time.sleep(.1)
+
+    def setUp(self):
+        self.client=request.build_opener(request.ProxyHandler({}),request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        self.key=str(uuid.uuid4())
+        self.role='admin'
+
+    def req(self,path,body=None):
+        raw=None
+        is_api=path.startswith('/api/')
+        if body is not None:
+            raw=(json.dumps(body) if is_api else parse.urlencode(body,doseq=True)).encode()
+        headers={'Origin':self.origin,'Content-Type':'application/json' if is_api else 'application/x-www-form-urlencoded',
+                 'Idempotency-Key':self.key,'X-QA':self.token,'X-Role':self.role}
+        try:
+            response=self.client.open(request.Request(self.origin+path,data=raw,headers=headers),timeout=10)
+        except error.HTTPError as e:
+            response=e
+        with response:
+            return response.status,response.read().decode(errors='replace')
+
+    def stamp(self):
+        status,html=self.req('/admin/contenido')
+        self.assertEqual(status,200)
+        return re.search('name="stamp" value="([0-9-]+)"',html)[1]
+
+    def change(self,action,**values):
+        status,page=self.req('/admin/contenido',dict(stamp=self.stamp(),action=action,**values))
+        self.assertEqual(status,200)
+        return page
+
+    def test_1_leads(self):
+        api='/api/solicitudes'
+        status,obj=self.req(api,FORM)
+        self.assertEqual(status,201,obj[:200])
+        self.assertEqual(self.req(api,FORM),(200,obj))
+        self.assertEqual(self.req(api,dict(FORM,nombre='Otro'))[0],409)
+        self.assertEqual(self.req(api,dict(FORM,autorizacion=False))[0],400)
+        detail='/admin/solicitudes?ref='+json.loads(obj)['reference']
+        self.assertIn('Empresa de prueba', self.req(detail)[1])
+        self.assertIn('Estado guardado', self.req(detail,dict(action='stage',stage='ganada',revision=1))[1])
+        self.assertIn('Otro usuario', self.req(detail,dict(action='stage',stage='recibida',revision=1))[1])
+        self.assertIn("'=1+1",self.req('/admin/solicitudes?estado=ganada',dict(action='export'))[1])
+        self.role='editor'
+        self.assertEqual(self.req(detail)[0],403)
+        if Path('/bin/false').exists():
+            process=subprocess.run(['php','-d','sendmail_path=/bin/false','aviso.php'],cwd=self.work.name,
+                                   env=self.env,capture_output=True,text=True)
+            self.assertEqual(process.returncode,1)
+            self.assertIn('reintento: 1',process.stdout)
+
+    def test_2_cms(self):
+        self.assertIn('pqr.example.invalid',self.req('/')[1])
+        self.assertNotIn('CI Pulso',self.req('/')[1])
+        self.assertEqual(self.req('/pulso/')[0],404)
+        self.assertEqual(self.req('/catalog.json')[0],404)
+        self.assertEqual(self.req('/cotizar/?offline')[0],503)
+        self.assertNotIn('MINCIVIL',self.req('/?offline')[1])
+        self.assertIn('CI Pulso',self.change('preview',mode='all'))
+        self.assertEqual(self.req('/pulso/')[0],200)
+        self.change('preview',mode='off')
+        before=self.stamp()
+        self.change('modules',**{'modules[]':['pulso','pqr']})
+        self.assertEqual(self.req('/admin/contenido',dict(stamp=before,action='publish'))[0],409)
+        self.assertNotIn('CI Pulso',self.req('/')[1])
+        self.change('page',path='/',title='Nuevo <b>texto</b>',lead='C.I. Centro & Asociados')
+        preview=self.change('preview',mode='draft')
+        self.assertIn('CI Pulso',preview)
+        self.assertNotIn('MINCIVIL',preview)
+        self.assertIn('Nuevo',preview)
+        self.assertNotIn('<b>texto</b>',preview)
+        self.assertEqual(self.req('/api/solicitudes',FORM)[0],403)
+        self.assertEqual(self.req('/assets/caso-argos.png')[0],404)
+        self.assertEqual(self.req('/experiencia/mincivil/')[0],404)
+        self.role='editor'
+        self.assertEqual(self.req('/admin/contenido',dict(action='publish',stamp=self.stamp()))[0],403)
+        self.role='publicador'
+        self.change('publish')
+        self.assertIn('CI Pulso',self.req('/')[1])
+        self.change('rollback',version=1)
+        self.assertNotIn('CI Pulso',self.req('/')[1])
+        self.role='admin'
+        self.change('page',path='/cotizar/',title='Cotizar',lead='Indica el municipio.')
+        self.change('publish')
+        self.assertEqual(self.req('/cotizar/')[0],404)
+        self.assertEqual(self.req('/cobertura/')[0],404)
+        self.assertEqual(self.req('/api/solicitudes',FORM)[0],403)
+        self.change('rollback',version=1)
+        catalog=json.loads((Path(self.work.name)/'pages/catalog.json').read_text())
+        for path in catalog['pages']:
+            if path!='/pulso/':
+                status,html=self.req(path)
+                self.assertEqual(status,200,path)
+                self.assertIn('<h1>',html)
+                self.assertNotIn('<b>Warning',html)
+
+
+if __name__=='__main__':
+    unittest.main()

@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS leads (
+    reference CHAR(19) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    token CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+    payload TEXT NOT NULL,
+    stage VARCHAR(24) NOT NULL DEFAULT 'recibida',
+    revision INT UNSIGNED NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    next_notice DATETIME NULL,
+    attempts INT UNSIGNED NOT NULL DEFAULT 0,
+    notified_at DATETIME NULL,
+    INDEX leads_queue (next_notice),
+    INDEX leads_newest (created_at, reference),
+    INDEX leads_by_stage (stage, created_at, reference)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

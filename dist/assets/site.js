@@ -40,7 +40,7 @@
  const page=+document.body.dataset.page;
  if([3,4].includes(page)){
    const sector=new URLSearchParams(location.search).get('sector');
-   if(['mineria','infraestructura','industria'].includes(sector)){
+   if(["mineria", "infraestructura", "industria", "obra-civil", "agro", "avicola", "transporte", "energia", "telecomunicaciones", "comercio"].includes(sector)){
      all('main a[href*="modalidad="]').forEach(a=>{let url=new URL(a.href);url.searchParams.set('sector',sector);a.href=url.href})
    }
  }
@@ -75,7 +75,7 @@
  document.querySelector('#cp-ref')?.addEventListener('ci:registro',()=>signal('solicitud_recibida'));
  document.addEventListener('click',e=>{
   if(e.target.closest('.directory a'))signal('abrir_canal_atencion');
-  if(e.target.closest('[data-open]'))signal('consultar_tirilla_demo');
+  if(e.target.closest('a[data-pqr],a[data-module="pqr"]'))signal('abrir_pqrs');
   if(page===16&&e.target.closest('[data-print]'))signal('imprimir_ficha')
  })
 })();

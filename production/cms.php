@@ -1,0 +1,342 @@
+<?php
+declare(strict_types=1);
+
+// El catálogo y los HTML viven fuera de la raíz web. La base de datos guarda
+// solo interruptores y texto plano, nunca HTML arbitrario ni archivos PHP.
+const CMS_BASE='/admin/contenido';
+const CMS_FIXED=['/','/atencion/','/privacidad/','/legal/'];
+function cms_catalog(): array {
+    return json_decode(file_get_contents(__DIR__.'/pages/catalog.json'),true,32,JSON_THROW_ON_ERROR);
+}
+function cms_staff(): bool {
+    global $user;
+    return in_array($user['role']??'',['admin','editor','publicador'],true);
+}
+function cms_preview(): string {
+    $mode=$_SESSION['cms_preview']??'';
+    return cms_staff() && in_array($mode,['all','draft'],true)?$mode:'';
+}
+function cms_head(bool $lock=false): array {
+    $head=q('SELECT draft,published FROM cms_head WHERE id=1'.($lock?' FOR UPDATE':''))->fetch();
+    if (!$head) throw new RuntimeException('Falta la configuración editorial.');
+    return $head;
+}
+function cms_snapshot(int $id, bool $publishedOnly=false): array {
+    $s=q("SELECT snapshot FROM cms_versions WHERE id=?".($publishedOnly?" AND kind='publicada'":''),[$id])->fetchColumn();
+    if (!$s) throw new DomainException('Versión no disponible.');
+    return json_decode($s,true,32,JSON_THROW_ON_ERROR);
+}
+function cms_active(string $route,array $catalog,array $state): bool {
+    if (!isset($catalog['pages'][$route])) return false;
+    if (in_array($route,CMS_FIXED,true)) return true;
+    if (empty($state['pages'][$route]['on'])) return false;
+    $module=$catalog['pages'][$route]['module'];
+    if ($module!=='' && empty($state['modules'][$module])) return false;
+    if ($route==='/cobertura/' && empty($state['pages']['/cotizar/']['on'])) return false;
+    return true;
+}
+function cms_get_public_state(array $catalog,string $mode): array {
+    global $db;
+    if ($db) {
+        $head=cms_head();
+        $state=cms_snapshot((int)$head[$mode!==''?'draft':'published']);
+        if ($mode==='all') {
+            foreach ($catalog['modules'] as $key=>$label) $state['modules'][$key]=true;
+            foreach ($catalog['pages'] as $route=>$entry) $state['pages'][$route]['on']=true;
+        }
+        return $state;
+    }
+    // Sin base de datos, solo se abren las rutas que no pueden retirarse.
+    return ['pages'=>[],'modules'=>[]];
+}
+function cms_html(string $route,string $source,array $catalog,array $state,string $mode): string {
+    global $cfg;
+    $dom=new DOMDocument('1.0','UTF-8');
+    $dom->loadHTML($source,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);
+    $xp=new DOMXPath($dom);
+    $remove=static function($node) { if ($node->parentNode) $node->parentNode->removeChild($node); };
+    foreach ($xp->query('//*[@data-module]') as $node) {
+        if (empty($state['modules'][$node->getAttribute('data-module')])) $remove($node);
+    }
+    foreach ($xp->query('//a[@href]') as $link) {
+        if ($link->getAttribute('data-module')==='pqr') {
+            $link->setAttribute('href',$cfg['pqr']);
+            $link->setAttribute('data-pqr','1');
+            continue;
+        }
+        $href=$link->getAttribute('href');
+        if (substr($href,0,1)!=='/') continue;
+        $target=parse_url($href,PHP_URL_PATH);
+        if (cms_active($target,$catalog,$state)) continue;
+        $parent=$link->parentNode;
+        if ($parent && strpos(' '.$parent->getAttribute('class').' ',' navgroup ')!==false) $remove($parent);
+        elseif ($parent && $parent->nodeName==='li') $remove($parent);
+        else $remove($link);
+    }
+    foreach ($xp->query('//*[@data-edit]') as $node) {
+        $key=explode('.',$node->getAttribute('data-edit'),2)[1]??'';
+        $value=$state['pages'][$route]['fields'][$key]??null;
+        if ($value!==null) {
+            $node->textContent=$value;
+            if ($key==='lead') {
+                foreach ($xp->query('//meta[@name="description" or @property="og:description"]') as $meta) $meta->setAttribute('content',$value);
+            } elseif ($key==='title') {
+                $title=$value.' | C.I. Centro Combustibles';
+                $dom->getElementsByTagName('title')->item(0)->textContent=$title;
+                foreach ($xp->query('//meta[@property="og:title"]') as $meta) $meta->setAttribute('content',$title);
+            }
+        }
+        $node->removeAttribute('data-edit');
+    }
+    foreach ($xp->query('//*[@data-module]') as $node) $node->removeAttribute('data-module');
+    foreach ($xp->query('//div[contains(concat(" ",normalize-space(@class)," ")," drop ")]') as $box) {
+        if (!$box->getElementsByTagName('a')->length) {
+            $button=$box->previousSibling;
+            if ($button && $button->nodeName==='button') $remove($button);
+            $remove($box);
+        }
+    }
+    foreach ($xp->query('//section[contains(concat(" ",normalize-space(@class)," ")," next ")]') as $section) {
+        if (!$section->getElementsByTagName('a')->length) $remove($section);
+    }
+    foreach ($xp->query('//script[@type="application/ld+json"]') as $script) {
+        $ld=json_decode($script->textContent,true,32,JSON_THROW_ON_ERROR);
+        foreach ($ld['@graph'] as $key=>$entry) {
+            if (($entry['@type']??'')==='Service' && isset($state['pages'][$route]['fields']['lead'])) {
+                $ld['@graph'][$key]['description']=$state['pages'][$route]['fields']['lead'];
+            }
+            if (($entry['@type']??'')!=='BreadcrumbList') continue;
+            $items=[];
+            foreach ($entry['itemListElement'] as $item) {
+                $target=parse_url($item['item'],PHP_URL_PATH);
+                if (!cms_active($target,$catalog,$state)) continue;
+                $item['position']=count($items)+1;
+                $items[]=$item;
+            }
+            $ld['@graph'][$key]['itemListElement']=$items;
+        }
+        $script->textContent=json_encode($ld,JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+    }
+    if ($mode!==''||empty($cfg['indexed'])) {
+        foreach ($xp->query('//meta[@name="robots"]') as $meta) $meta->setAttribute('content','noindex,nofollow');
+    }
+    if (cms_staff() && $mode==='') {
+        $staffLink=$dom->createElement('a','Administrar sitio');
+        $staffLink->setAttribute('href',CMS_BASE);
+        $foot=$xp->query('//div[@class="footlow"]')->item(0);
+        if ($foot) $foot->appendChild($staffLink);
+    }
+    if ($mode!=='') {
+        $body=$dom->getElementsByTagName('body')->item(0);
+        $body->setAttribute('data-preview','true');
+        $banner=$dom->createElement('a');
+        $banner->setAttribute('href',CMS_BASE);
+        $banner->setAttribute('class','editor-preview');
+        $banner->textContent=($mode==='all'?'Vista privada de todas las secciones':'Vista privada del borrador').' · Volver al panel';
+        $body->insertBefore($banner,$body->firstChild);
+    }
+    return $dom->saveHTML();
+}
+function cms_public(string $path): void {
+    global $cfg,$db;
+    if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) abort_http(405);
+    $catalog=cms_catalog();
+    $mode=$db?cms_preview():'';
+    header('Cache-Control: private, no-store');
+    header('Vary: Cookie');
+    if ($mode!=='' || !$db || empty($cfg['indexed'])) header('X-Robots-Tag: noindex, nofollow');
+    $state=cms_get_public_state($catalog,$mode);
+    if ($path==='/pqr'||$path==='/pqr/') {
+        if (empty($state['modules']['pqr'])) abort_http(404);
+        header('Location: '.$cfg['pqr'],true,302);exit;
+    }
+    if ($path==='/robots.txt'||$path==='/sitemap.xml') {
+        $index=!empty($cfg['indexed']) && $db && $mode==='';
+        if ($path==='/robots.txt') {
+            header('Content-Type: text/plain; charset=utf-8');
+            echo $index?"User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: ".$catalog['origin']."/sitemap.xml\n":"User-agent: *\nDisallow: /\n";
+        } else {
+            header('Content-Type: application/xml; charset=utf-8');
+            echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+            if ($index) foreach ($catalog['pages'] as $route=>$meta) {
+                if ($route!=='/pulso/' && cms_active($route,$catalog,$state)) echo '<url><loc>'.h($catalog['origin'].$route).'</loc></url>';
+            }
+            echo '</urlset>';
+        }
+        exit;
+    }
+    if (preg_match('~^/assets/caso-[a-z0-9-]+\.png$~D',$path)) {
+        $image=__DIR__.'/pages'.$path;
+        if (empty($state['modules']['casos']) || !is_file($image)) abort_http(404);
+        header('Content-Type: image/png');
+        readfile($image);exit;
+    }
+    if ($path!=='/' && isset($catalog['pages'][$path.'/']) && cms_active($path.'/',$catalog,$state)) {
+        $query=$_SERVER['QUERY_STRING']??'';
+        header('Location: '.$path.'/'.($query===''?'':'?'.$query),true,308);exit;
+    }
+    if (!$db && in_array($path,['/cotizar/','/cobertura/','/cotizar','/cobertura'],true)) {
+        http_response_code(503);header('Retry-After: 300');
+        echo '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cotizaciones</title><h1>Estamos restableciendo el formulario</h1><p><a href="/atencion/">Contacta a Comercial por teléfono o correo.</a></p></html>';exit;
+    }
+    if (!cms_active($path,$catalog,$state)) {
+        http_response_code(404);$path='/404.html';
+    }
+    $source=__DIR__.'/pages'.($path==='/404.html'?$path:$path.'index.html');
+    if (!is_file($source)) abort_http(404);
+    header('Content-Type: text/html; charset=utf-8');
+    echo cms_html($path,file_get_contents($source),$catalog,$state,$mode);
+    exit;
+}
+function cms_stamp(array $head): string {
+    return $head['draft'].'-'.$head['published'];
+}
+function cms_mutate(array $catalog,string $action): void {
+    global $user,$db;
+    $publish=in_array($user['role'],['admin','publicador'],true);
+    if (!in_array($action,['modules','page','publish','rollback'],true)) abort_http(400);
+    if (in_array($action,['publish','rollback'],true) && !$publish) abort_http(403);
+    if (in_array($action,['modules','page'],true) && !in_array($user['role'],['admin','editor'],true)) abort_http(403);
+    $db->beginTransaction();
+    try {
+        $head=cms_head(true);
+        if (($_POST['stamp']??'')!==cms_stamp($head)) throw new DomainException('El contenido cambió en otra sesión. Revisa la versión actual antes de guardar.');
+        $state=cms_snapshot((int)$head['draft']);
+        $kind='borrador';
+        if ($action==='modules') {
+            $selected=$_POST['modules']??[];
+            if (!is_array($selected)) throw new DomainException('Revisa los módulos.');
+            $changes=[];
+            foreach ($catalog['modules'] as $key=>$label) {
+                $on=in_array($key,$selected,true);
+                if ($on!==!empty($state['modules'][$key])) $changes[]=$label.($on?' activo':' apagado');
+                $state['modules'][$key]=$on;
+            }
+            if (!$changes) throw new DomainException('No hay cambios en las secciones.');
+            $summary=implode(' · ',$changes);
+        } elseif ($action==='page') {
+            $path=$_POST['path']??'';
+            if (!is_string($path) || !isset($catalog['pages'][$path])) throw new DomainException('Selecciona una página válida.');
+            $entry=$catalog['pages'][$path];
+            $page=['on'=>in_array($path,CMS_FIXED,true)||isset($_POST['on'])];
+            foreach ($entry['fields'] as $k=>$default) {
+                $text=$_POST[$k]??null;
+                if (!is_string($text)||trim($text)===''||mb_strlen($text,'UTF-8')>($k==='title'?125:480)) throw new DomainException('Completa el título y la introducción dentro de los límites.');
+                $text=preg_replace('/\s+/u',' ',trim($text));
+                if (!is_string($text)||$text===''||preg_match('/[\p{Cc}\p{Cf}]/u',$text)) throw new DomainException('Revisa los caracteres del texto.');
+                if ($text!==$default) $page['fields'][$k]=$text;
+            }
+            $state['pages'][$path]=$page;
+            $summary='Edición de '.$entry['name'].($page['on']?'':' · página apagada');
+        } elseif ($action==='publish') {
+            if ($head['draft']===$head['published']) throw new DomainException('No hay un borrador pendiente.');
+            $kind='publicada';$summary='Publicación del borrador '.$head['draft'];
+        } else {
+            $id=(int)($_POST['version']??0);
+            $state=cms_snapshot($id,true);
+            $kind='publicada';$summary='Restauración de la versión '.$id;
+        }
+        q('INSERT INTO cms_versions(kind,author_id,created_at,summary,snapshot) VALUES(?,?,UTC_TIMESTAMP(),?,?)',
+          [$kind,(int)$user['id'],mb_substr($summary,0,255,'UTF-8'),json_encode($state,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
+        $id=(int)$db->lastInsertId();
+        q('UPDATE cms_head SET draft=?,published=? WHERE id=1',[$id,$kind==='publicada'?$id:$head['published']]);
+        audit('contenido.'.$action,$id.' · '.$summary);
+        $db->commit();
+        $_SESSION['flash']=$kind==='publicada'?'Versión '.$id.' publicada.':'Borrador '.$id.' guardado. Aún no cambia el sitio público.';
+        if ($kind==='publicada') unset($_SESSION['cms_preview']);
+    } catch(Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        throw $e;
+    }
+}
+function cms_begin(string $action,string $stamp): string {
+    return '<form method="post" action="'.CMS_BASE.'">'.csrf().'<input type="hidden" name="stamp" value="'.$stamp.'"><input type="hidden" name="action" value="'.$action.'">';
+}
+function cms_admin(): void {
+    global $user;
+    if (!cms_staff()) abort_http(403);
+    $catalog=cms_catalog();
+    $edit=in_array($user['role'],['admin','editor'],true);
+    $publish=in_array($user['role'],['admin','publicador'],true);
+    if ($_SERVER['REQUEST_METHOD']==='POST') {
+        $action=$_POST['action']??'';
+        if (!is_string($action)) abort_http(400);
+        if ($action==='preview') {
+            $mode=$_POST['mode']??'';
+            if (!in_array($mode,['draft','all','off'],true)) abort_http(400);
+            if ($mode==='off') { unset($_SESSION['cms_preview']);redirect_to(CMS_BASE); }
+            $_SESSION['cms_preview']=$mode;
+            $path=$_POST['path']??'/';
+            redirect_to(is_string($path) && isset($catalog['pages'][$path])?$path:'/');
+        }
+        cms_mutate($catalog,$action);
+        redirect_to(CMS_BASE);
+    }
+    $head=cms_head();$stamp=cms_stamp($head);
+    $draft=cms_snapshot((int)$head['draft']);$live=cms_snapshot((int)$head['published']);
+    $pending=$head['draft']!==$head['published'];
+    $selected=$_GET['editar']??'';
+    if (!is_string($selected) || ($selected!==''&&!isset($catalog['pages'][$selected]))) abort_http(404);
+    ?>
+    <section class="panel">
+      <h2>Versión pública <?= (int)$head['published'] ?></h2>
+      <p><?= $pending?'Borrador '.(int)$head['draft'].' pendiente de publicación.':'Sin cambios pendientes.' ?> Los borradores son compartidos por el equipo editorial.</p>
+      <?php if(cms_preview()!==''): ?><p class="notice">Tu sesión está en vista privada. Usa una ventana de incógnito para comparar con el sitio público.</p><?php endif; ?>
+      <?=cms_begin('preview',$stamp)?>
+      <input type="hidden" name="path" value="<?=h($selected?:'/')?>">
+      <div class="row">
+        <button name="mode" value="draft">Ver borrador</button>
+        <button name="mode" value="all" class="secondary">Explorar también las secciones apagadas</button>
+        <?php if(cms_preview()!==''):?><button name="mode" value="off" class="secondary">Salir de vista privada</button><?php endif; ?>
+      </div></form>
+    </section>
+    <?php if ($selected!==''):
+        $entry=$catalog['pages'][$selected];$page=$draft['pages'][$selected]??[];
+        $module=$entry['module']; ?>
+      <p><a href="<?=CMS_BASE?>">← Volver al catálogo</a></p>
+      <section class="panel"><h2><?=h($entry['name'])?></h2><p class="muted"><?=h($selected)?></p>
+      <?php if ($module!==''&&empty($draft['modules'][$module])): ?><p>La sección está apagada. Actívala desde el catálogo para mostrar esta página.</p><?php endif;?>
+      <?=cms_begin('page',$stamp)?>
+      <input type="hidden" name="path" value="<?=h($selected)?>">
+      <?php if (!in_array($selected,CMS_FIXED,true)): ?>
+      <label><input type="checkbox" name="on" <?=!empty($page['on'])?'checked':''?> <?=$edit?'':'disabled'?>> Página activa</label>
+      <?php endif;foreach ($entry['fields'] as $key=>$default): ?>
+      <label><?=$key==='title'?'Título':'Introducción'?>
+      <textarea rows="<?=$key==='title'?2:5?>" name="<?=h($key)?>" maxlength="<?=$key==='title'?125:480?>" required <?=$edit?'':'readonly'?>><?=h($page['fields'][$key]??$default)?></textarea>
+      </label><p class="muted">Texto público actual · <?=h($live['pages'][$selected]['fields'][$key]??$default)?></p>
+      <?php endforeach;if ($edit):?><button>Guardar en borrador</button><?php endif;?>
+      </form></section>
+    <?php return;endif; ?>
+    <section class="panel"><h2>Secciones</h2>
+    <p>Las secciones y páginas nuevas empiezan apagadas. Comprueba la disponibilidad de cada servicio externo antes de activarlo.</p>
+    <?=cms_begin('modules',$stamp)?><div class="grid">
+    <?php foreach ($catalog['modules'] as $id=>$label): ?>
+        <label><input type="checkbox" name="modules[]" value="<?=h($id)?>" <?=!empty($draft['modules'][$id])?'checked':''?> <?=$edit?'':'disabled'?>> <?=h($label)?> <span class="muted">· <?=!empty($live['modules'][$id])?'visible':'apagada'?> en producción</span></label>
+    <?php endforeach;?></div>
+    <?php if ($edit):?><button>Guardar secciones en borrador</button><?php endif;?></form></section>
+    <section class="panel"><h2>Páginas</h2>
+    <p>Inicio, atención, privacidad y condiciones siguen disponibles. Al apagar la cotización se retira también el formulario de cobertura.</p>
+    <div class="grid">
+    <?php foreach ($catalog['pages'] as $path=>$entry):
+        $changed=($draft['pages'][$path]??null)!==($live['pages'][$path]??null); ?>
+      <div><a href="<?=CMS_BASE?>?editar=<?=rawurlencode($path)?>"><?=h($entry['name'])?></a>
+      <p class="muted">Pública · <?=cms_active($path,$catalog,$live)?'sí':'no'?> · Borrador · <?=cms_active($path,$catalog,$draft)?'sí':'no'?><?=$changed?' · Editada':''?></p></div>
+    <?php endforeach;?></div></section>
+    <?php if($pending&&$publish): ?>
+      <section class="panel"><h2>Publicar el borrador <?= (int)$head['draft'] ?></h2>
+      <?=cms_begin('publish',$stamp)?><p>Se aplicarán todas las ediciones pendientes, incluidas las de otros editores.</p>
+      <button>Publicar versión <?= (int)$head['draft'] ?></button></form></section>
+    <?php endif;?>
+    <section class="panel"><h2>Historial de publicación</h2>
+      <p>Restaurar publica otra vez los textos y estados de una versión. Los archivos y el diseño se administran desde el repositorio.</p>
+      <?php foreach (q("SELECT id,created_at,summary FROM cms_versions WHERE kind='publicada' ORDER BY id DESC LIMIT 20")->fetchAll() as $row): ?>
+      <div class="row"><p><strong>Versión <?= (int)$row['id']?></strong> · <?=h($row['summary'])?> · <?=h($row['created_at'])?> UTC</p>
+      <?php if($publish&&(int)$row['id']!==(int)$head['published']): ?>
+      <?=cms_begin('rollback',$stamp)?><input type="hidden" name="version" value="<?=(int)$row['id']?>">
+      <label><input type="checkbox" required> Reemplazar el sitio y el borrador</label>
+      <button class="secondary">Restaurar versión <?=(int)$row['id']?></button></form>
+      <?php endif;?></div>
+      <?php endforeach; ?>
+    </section>
+    <?php
+}

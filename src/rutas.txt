@@ -8,7 +8,6 @@
 08|/como-entregamos|Cómo entregamos
 09|/experiencia/aris-mining|Aris Mining
 10|/pulso|CI Pulso
-11|/pulso/demo|Demostración de CI Pulso
 12|/empresa|Empresa
 13|/cobertura|Cobertura
 14|/cotizar|Cotizar
@@ -24,3 +23,15 @@
 24|/guias|Guías técnicas
 25|/guias/conciliar-entregas|Conciliar entregas
 26|/empresa/calidad-y-seguridad|Calidad y seguridad
+27|/sectores/obra-civil|ACPM para obra civil
+28|/sectores/agro|ACPM para el agro
+29|/sectores/avicola|ACPM para avicultura
+30|/sectores/transporte|ACPM para transporte
+31|/sectores/energia|ACPM para energía
+32|/sectores/telecomunicaciones|ACPM para telecomunicaciones
+33|/sectores/comercio|ACPM para comercio
+34|/experiencia/mincivil|MINCIVIL
+35|/experiencia/kma|KMA
+36|/experiencia/adex|ADEX
+37|/experiencia/ingevias|INGEVÍAS
+38|/experiencia/gisaico|GISAICO

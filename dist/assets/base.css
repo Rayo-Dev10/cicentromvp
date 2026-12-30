@@ -339,3 +339,29 @@ footer a,footer p{display:block;color:#d3d5e9;margin:10px 0;font-size:.94rem;ove
 .stage{scroll-margin-top:42px}
 @media(max-width:430px){.steps{justify-content:space-between;gap:5px}.steps a{font-size:.78rem}}
 @media print{.steps,.portal{display:none}}
+
+/* Sitio corporativo: áreas de atención, sectores y referencias. */
+.home h1{max-width:14.35ch}
+.home h1 span:first-child{color:inherit}
+h1, .line,.stage h2,.case-index strong{overflow-wrap:anywhere}
+.drop{max-height:calc(100dvh - var(--bar) - 44px);overflow:auto}
+.quick .wrap{grid-template-columns:repeat(auto-fit,minmax(min(32%,200px),1fr))}
+.marks{padding-block:clamp(40px,4vw,72px);border-bottom:1px solid var(--line)}
+.marks h2{font-size:clamp(1.15rem,1.6vw,1.55rem);letter-spacing:-.025em;text-align:center}
+.marks>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;margin-top:30px;gap:clamp(18px,3vw,50px)}
+.marks img{width:100%;height:clamp(72px,6.1vw,100px);object-fit:contain}
+.sector-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(16px,2vw,34px);margin-top:34px}
+.sector-links a,.case-index a{display:flex;justify-content:space-between;align-items:center;font-weight:700;border-bottom:1px solid var(--line);padding:21px 0;gap:12px;font-size:clamp(.95rem,1.2vw,1.25rem)}
+.sector-links a:hover,.case-index a:hover{color:var(--cherry)}
+.sector-links .ic,.case-index .ic{width:20px;color:var(--cherry)}
+.case-index{margin-top:30px}
+.case-index a{display:grid;grid-template-columns:minmax(0,1fr) 2fr auto}
+.case-index strong{font-size:clamp(1.1rem,2.3vw,2.2rem);letter-spacing:-.035em}
+.case-index span{font-weight:400;color:var(--text)}
+.pqr-band{display:flex;align-items:center;justify-content:space-between;gap:32px;background:var(--indigo);color:white;padding:clamp(25px,4vw,60px);margin-top:48px;border-radius:20px}
+.pqr-band p{margin-top:14px;color:white;max-width:66ch}
+.pqr-band h2{font-size:clamp(1.65rem,2.6vw,2.75rem)}
+.pqr-band .btn{flex:none}
+@media(max-width:995px){.marks>div{grid-template-columns:repeat(3,minmax(0,1fr))}.sector-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.sector-links{grid-template-columns:1fr}.sector-links a{padding:15px 0}.pqr-band{flex-direction:column;align-items:start;gap:20px}.marks img{height:57px}.case-index a{grid-template-columns:1fr auto;gap:6px}.case-index .ic{grid-area:1/2/3/3}.case-index span{grid-column:1}.marks h2{line-height:1.35}.panorama h1{overflow-wrap:anywhere}.drop{max-height:none}}
+.editor-preview{display:block;padding:12px 16px;text-align:center;background:var(--lemon);color:var(--ink);font-weight:700}

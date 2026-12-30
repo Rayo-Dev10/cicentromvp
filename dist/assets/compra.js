@@ -7,7 +7,7 @@
  const storage='ci.cobertura', params=new URLSearchParams(location.search);
  const read=k=>f[k].type==='checkbox'?f[k].checked:f[k].value.trim();
  function set(k,v){
-   const el=f[k];
+   const el=f[k];if(!el)return;
    if(el.type==='checkbox') el.checked=v===true;
    else if(typeof v==='string' && (el.type!=='select-one'||Array.from(el.options).some(o=>o.value===v))) el.value=v.slice(0,120);
  }
@@ -28,13 +28,13 @@
      s.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=i!==n);
    });
    steps.forEach((li,i)=>li.setAttribute('aria-current',i===n?'step':'false'));
-   if(focus) sections[n].querySelector('h2').focus();
+   if(focus){const title=sections[n].querySelector('h2');title.focus({preventScroll:true});title.scrollIntoView({block:'start',behavior:'instant'})}
  }
  function init(){
    const context={};
-   for(const k of ['modalidad','sector','interes']){
+   for(const k of ['modalidad','sector']){
      const v=params.get(k);
-     if(v && (k==='interes'?v==='pulso':(k==='sector'?['mineria','infraestructura','industria']:['maquina','tanque','asesoria','ingenieria','respaldo']).includes(v))) context[k]=v;
+     if(v && ((k==='sector'?["mineria", "infraestructura", "industria", "obra-civil", "agro", "avicola", "transporte", "energia", "telecomunicaciones", "comercio"]:['maquina','tanque','asesoria','ingenieria','respaldo']).includes(v))) context[k]=v;
    }
    if(quote){
      try{
@@ -49,10 +49,10 @@
      $('send').hidden=!live;
      if(live){
        $('mode').textContent='Solicitud comercial';
-       $('note').textContent='Al enviar, recibirás una referencia si el registro se completa.';
+       $('note').textContent='Al finalizar guarda la referencia de tu solicitud.';
      }
      set('sector',context.sector);
-     set('interes',context.interes==='pulso');
+
      f.fecha.min=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota'}).format(new Date());
      show(0,false);
    }
@@ -64,16 +64,16 @@
  const context=init();
  form.addEventListener('input',sync);
  form.addEventListener('change',sync);
- const labels={municipio:'Municipio',departamento:'Departamento',porConfirmar:'Ubicación por confirmar',modalidad:'Servicio',frecuencia:'Frecuencia',acceso:'Acceso',sede:'Sede',sector:'Sector',volumen:'Galones por entrega',fecha:'Fecha deseada',variasSedes:'Varias sedes',interes:'Interés en CI Pulso',notas:'Detalles',empresa:'Empresa',nombre:'Nombre',email:'Correo',telefono:'Teléfono'};
+ const labels={municipio:'Municipio',departamento:'Departamento',porConfirmar:'Ubicación por confirmar',modalidad:'Servicio',frecuencia:'Frecuencia',acceso:'Acceso',sede:'Sede',sector:'Sector',volumen:'Galones por entrega',fecha:'Fecha deseada',variasSedes:'Varias sedes',notas:'Detalles',empresa:'Empresa',nombre:'Nombre',email:'Correo',telefono:'Teléfono'};
  function payload(){
    const data=Object.fromEntries(Object.keys(labels).map(k=>[k,read(k)]));
-   data.interes=data.interes?'pulso':'';
+   data.interes='';
    data.autorizacion=read('autorizacion');
    return data;
  }
  function review(){
    const list=document.createElement('dl');
-   summary=(live?'Solicitud de cotización':'Simulación, sin envío')+' · C.I. Centro\n';
+   summary='Solicitud de cotización'+' · C.I. Centro\n';
    for(const [k,label] of Object.entries(labels)){
      const e=f[k],dt=document.createElement('dt'),dd=document.createElement('dd');
      dt.textContent=label;
@@ -103,6 +103,7 @@
      return;
    }
    if(!live||step!==2)return;
+   if(document.body.dataset.preview){$("status").textContent="Vista privada. Las solicitudes no se envían desde la vista previa.";return;}
    pending=true;
    const buttons=sections[2].querySelectorAll('button');
    buttons.forEach(b=>b.disabled=true);
@@ -112,14 +113,14 @@
      const body=JSON.stringify(payload());
      if(last!==body){key=crypto.randomUUID();last=body}
      const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body,signal:controller.signal});
-     if(!response.ok)throw Error();
+     if(!response.ok){if(response.status===422||response.status===400)throw Error('invalid');throw Error();}
      const {reference}=await response.json();
      if(typeof reference!=='string'||!reference.trim())throw Error();
      $('ref').textContent='Referencia de tu solicitud: '+reference;
      $('ref').dispatchEvent(new Event('ci:registro'));
      show(3);
-   }catch{
-     $('status').textContent='No pudimos confirmar el registro. Reintenta sin cambiar los datos o consulta a Comercial antes de enviar otra solicitud.';
+   }catch(err){
+     $('status').textContent=err.message==='invalid'?'Revisa los datos de la operación y del contacto. Si el problema continúa, escribe a Comercial.':'No pudimos confirmar el registro. Reintenta sin cambiar los datos o consulta a Comercial antes de enviar otra solicitud.';
      $('send').textContent='Reintentar envío';
    }finally{
      clearTimeout(timeout);pending=false;

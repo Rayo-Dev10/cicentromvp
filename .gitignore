@@ -6,3 +6,13 @@ venv/
 .env*
 portable/
 .DS_Store
+dist/*
+!dist/assets/
+**/activation.txt
+**/config.php
+**/connection.txt
+*.xlsx
+*.csv
+*.docx
+*.zip
+release/

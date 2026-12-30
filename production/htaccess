@@ -1,0 +1,9 @@
+AddHandler x-httpd-php85 .php
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+RewriteEngine On
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^index\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^assets/ - [L]
+RewriteRule ^ index.php [L]
