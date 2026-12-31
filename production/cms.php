@@ -156,7 +156,11 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
         }
     }
     foreach (array_reverse(iterator_to_array($xp->query('//*[@data-has-services]'))) as $node) {
-        if (!$xp->query('.//a[@href]|.//article|.//details',$node)->length) $remove($node);
+        // El enlace general a Soluciones no mantiene visible un directorio vacío.
+        $content=$node->getAttribute('data-has-services')==='directory'
+            ? './/div[@class="pf-columns"]//a[@href]'
+            : './/a[@href]|.//article|.//details';
+        if (!$xp->query($content,$node)->length) $remove($node);
         else $node->removeAttribute('data-has-services');
     }
     if (!$xp->query('//*[@id="compras-sector"]')->length)
@@ -248,7 +252,8 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
         $banner->textContent=($mode==='all'?'Vista privada de todas las secciones':'Vista privada del borrador').' · Volver al panel';
         $body->insertBefore($banner,$body->firstChild);
     }
-    return $dom->saveHTML();
+    // El serializador HTML 4 de libxml añade un cierre a source, un elemento vacío en HTML 5.
+    return str_replace('</source>', '', $dom->saveHTML());
 }
 function cms_public(string $path): void {
     global $cfg,$db;

@@ -99,6 +99,35 @@ class Portfolio(unittest.TestCase):
         self.assertEqual(len(matches), 1, identifier)
         return matches[0]
 
+    def test_home_family_covers(self):
+        columns = self.page('/').main.find('.//div[@class="pf-columns"]')
+        families = {
+            'energia': ('acpm', 'solar', 'respaldo'),
+            'instalaciones': ('almacenamiento', 'mantenimiento', 'microfiltracion'),
+            'productos': ('lubricantes', 'urea', 'suministros'),
+            'equipo': ('calidad', 'formacion'),
+        }
+        self.assertEqual(len(columns), len(families))
+        photos = set()
+        for group, (key, slugs) in zip(columns, families.items()):
+            self.assertEqual([a.get('href') for a in group.iter('a')], [self.routes[s] for s in slugs])
+            self.assertEqual(len(group.findall('.//img')), 1)
+            image = group.find('./h3/picture/img')
+            source = group.find('./h3/picture/source')
+            self.assertEqual(image.get('alt'), '')
+            self.assertEqual(image.get('loading'), 'lazy')
+            self.assertEqual((image.get('width'), image.get('height')), ('800', '400'))
+            self.assertEqual(image.get('src'), f'/assets/familia-{key}.webp')
+            self.assertEqual(source.get('srcset'), f'/assets/familia-{key}-movil.webp')
+            large, small = [(self.folder/path.lstrip('/')).read_bytes()
+                            for path in (image.get('src'), source.get('srcset'))]
+            self.assertLess(len(small), len(large))
+            for blob in (large, small):
+                self.assertEqual(blob[8:12], b'WEBP')
+                photos.add(sha256(blob).digest())
+        self.assertEqual(len(photos), 2*len(families))
+        self.assertFalse(self.page('/empresa/').main.findall('.//div[@class="pf-columns"]//img'))
+
     def test_public_catalog_and_cms(self):
         for source in (PORTAFOLIO, GUIAS, LINEAS, self.routes):
             self.assertEqual(set(source), EXPECTED)
@@ -234,6 +263,12 @@ class Portfolio(unittest.TestCase):
             with self.subTest(flags=flags), tempfile.TemporaryDirectory() as tmp:
                 folder = Path(tmp)
                 build(folder, *flags)
+                directory = Document(folder/'index.html').main.find('.//div[@class="pf-columns"]')
+                for picture in directory.iter('picture'):
+                    for url in (picture.find('source').get('srcset'), picture.find('img').get('src')):
+                        prefix = '' if '--offline' in flags else '/demostracion/'
+                        self.assertEqual(url.startswith('/'), bool(prefix), url)
+                        self.assertTrue((folder/url.removeprefix(prefix)).is_file(), url)
                 sheet = Document(folder/SHEET.strip('/')/'index.html').main
                 guides = Document(folder/'guias/index.html').main
                 for key, path in self.routes.items():

@@ -299,12 +299,16 @@ def request_line(slug,label='Solicitar cotización',style='ink'):
  text=LINEAS[slug]
  return ct('mailto:lidercomercial@cicentro.com.co?subject='+encode('Consulta de '+text.etiqueta)+'&body='+encode(text.solicitud),'Escribir a Comercial',style)
 
-def intro_links():
+def intro_links(*,illustrated=False):
  groups=''
- for _,family,slugs in FAMILIES:
+ prefix='.' if opt.offline else BASE_PATH
+ for key,family,slugs in FAMILIES:
+  cover=(f'<picture><source media="(max-width:570px)" srcset="{prefix}/assets/familia-{key}-movil.webp">'
+         f'<img src="/assets/familia-{key}.webp" width="800" height="400" alt="" loading="lazy" decoding="async"></picture>'
+         if illustrated else '')
   items=''.join(a(LINE_IDS[slug],esc(PORTAFOLIO[slug]['nombre'])+ic('arr')) for slug in slugs)
-  groups+=f'<div data-has-services><h3>{family}</h3>{items}</div>'
- return f'''<section class="wrap pf-directory" data-has-services>
+  groups+=f'<div data-has-services><h3>{cover}{family}</h3>{items}</div>'
+ return f'''<section class="wrap pf-directory" data-has-services="directory">
  <div class="spread"><h2>Servicios y productos</h2>{a(2,'Explorar soluciones','line')}</div>
  <div class="pf-columns">{groups}</div></section>'''
 
@@ -376,7 +380,7 @@ home=f'''<section class="home">
 <p>Llevamos ACPM a boca de máquina y a tanque. También atendemos proyectos de energía solar, respaldo eléctrico, instalaciones y mantenimiento.</p>
 {links(ct(14,"Solicitar cotización"),ct(2,"Ver soluciones","glass"))}</div>
 <div class="quick"><div class="wrap">{a(13,ic('pin')+'Consultar cobertura')}{a(16,ic('doc')+'Ficha para Compras')}{a(PQR,ic('headset')+'Radicar PQRS')}</div></div></section>
-{customer_marks()}{intro_links()}<section class="wrap band" data-module="sectores">{kicker('Sectores')}<div class="spread"><h2>¿En qué sector trabajas?</h2>{a(5,'Explorar sectores','line')}</div>
+{customer_marks()}{intro_links(illustrated=True)}<section class="wrap band" data-module="sectores">{kicker('Sectores')}<div class="spread"><h2>¿En qué sector trabajas?</h2>{a(5,'Explorar sectores','line')}</div>
 {directory(True)}</section>'''
 page(1,'ACPM a boca de máquina y a tanque, energía y servicios industriales para empresas en Colombia. Consulta la cobertura o prepara una ficha para Compras.',
  home+f'<div data-service="{paths[37]}">'+story('linea-solar','Energía solar','¿Qué parte del consumo ocurre durante el día?',
@@ -663,6 +667,7 @@ def html(i,desc,body):
 </head><body data-mode="{'live' if LIVE else 'contact'}" data-page="{i}"{mod(i)}>{nav(i)}<main id="main">{crumbs}
 {body}</main>{footer()}</body></html>'''
  if not opt.offline:
+  markup=markup.replace('/assets/portafolio.css"', '/assets/portafolio.css?v=261231f1"')
   markup=re.sub(r'(/assets/proveedor\.(?:js|css))"',r'\1?v=261230v4"',markup)
   markup=re.sub(r'(/assets/(?:site|sectores|compra|portafolio|trayectoria)\.(?:js|css))"',r'\1?v=261230v4"',markup)
  if opt.offline:

@@ -24,9 +24,15 @@
 :is(.pf-ctitle,.pf-use h3,.pf-sector h3,.pf-columns) .ic{color:var(--cherry);width:1.18em;height:1.18em;transition:transform .2s}
 .pf-products a:hover h2,.pf-use a:hover h3,.pf-sector h3 a:hover,.pf-columns a:hover,.pf-guides summary:hover{color:var(--cherry)}
 :is(.pf-products,.pf-use,.pf-sector,.pf-columns) a:hover .ic{transform:translateX(3px)}
-.pf-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:30px 3%;margin-top:35px}
+.pf-columns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:2.4%;margin-top:35px}
+.pf-columns>div{min-width:0}
+@supports(grid-template-rows:subgrid){
+ .pf-columns>div{display:grid;grid-template-rows:subgrid;grid-row:span 4}
+}
 .pf-columns h3{font-size:1.24rem;color:var(--cherry);margin-bottom:14px}
-.pf-columns a{padding-block:13px;border-top:1px solid var(--line);font-weight:700;font-size:1rem}
+.pf-columns picture{display:block;margin-bottom:18px}
+.pf-columns h3 img{width:100%;height:auto;aspect-ratio:2;border-radius:14px}
+.pf-columns a{padding-block:13px;border-top:1px solid var(--line);font-weight:700;font-size:1rem;min-height:48px}
 .pf-parts h3{margin:0 0 10px}
 .pf-parts>div:before{content:"";display:block;background:var(--lemon);height:4px;width:43px;margin-bottom:17px}
 .pf-request{align-items:start}
@@ -55,6 +61,10 @@
 .pf-reader aside h3:not(:first-child),.pf-reader li{margin-top:24px}
 .pf-reader ol{padding-left:1.45em}
 .pf-reader li::marker{color:var(--cherry);font-weight:700}
+@media(max-width:1069px){
+ .pf-columns{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4%}
+ .pf-columns>div:nth-child(n+3){margin-top:32px}
+}
 @media(max-width:960px){
  .pf-products{grid-template-columns:1fr 1fr}
  .pf-sector>div{grid-template-columns:1fr}
@@ -64,7 +74,6 @@
 }
 @media(max-width:720px){
  .pf-head,.pf-hero,.pf-request,.pf-reader,.pf-use>div{grid-template-columns:1fr;gap:22px}
- .pf-columns{gap:26px;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr))}
  .pf-head h1,.pf-hero h1{font-size:clamp(1.84rem,7.65vw,2.65rem)}
  .pf-hero img{height:auto;aspect-ratio:1.68}
  .pf-hero .actions{margin-top:20px}
@@ -80,6 +89,12 @@
  .pf-products{grid-template-columns:1fr;gap:32px}
  .pf-directory .spread{display:block}
  .pf-directory .spread>a{display:inline-block;margin-top:16px}
+ .pf-columns{grid-template-columns:minmax(0,1fr);margin-top:28px}
+ .pf-columns>div{display:block;grid-row:auto}
+ .pf-columns>div:nth-child(n+2){margin-top:24px}
+ .pf-columns h3{display:flex;align-items:center;gap:14px}
+ .pf-columns picture{flex:none;width:clamp(80px,24vw,108px);margin:0}
+ .pf-columns h3 img{border-radius:9px}
  .pf-sector article{display:block}
  .pf-sector img{width:86px;aspect-ratio:1.5;margin-bottom:14px}
 }
