@@ -49,7 +49,7 @@ const context={
  LockService:{getScriptLock:()=>({tryLock:()=>true,waitLock(){},releaseLock(){}})},
  MailApp:{getRemainingDailyQuota:()=>1000,sendEmail(m){if(errorMail)throw Error('simulado');mails.push(m)}}
 };
-vm.runInNewContext(gs+'\n;globalThis.m={radicar,INSTALAR_SISTEMA,PROBAR_CORREOS,PROBAR_RUTA_COMERCIAL,VERIFICAR_SISTEMA,ACTIVAR_AREAS,SOLO_PRUEBAS,reintentar_,seguimiento_,COLUMNAS,PROCESOS,destinos_,ruta_};',context);
+vm.runInNewContext(gs+'\n;globalThis.m={radicar,INSTALAR_SISTEMA,PROBAR_CORREOS,PROBAR_RUTA_COMERCIAL,VERIFICAR_SISTEMA,ACTIVAR_AREAS,SOLO_PRUEBAS,reintentar_,seguimiento_,COLUMNAS,PROCESOS,destinos_,ruta_,avisar_};',context);
 const m=context.m;
 assert.throws(m.ACTIVAR_AREAS);assert.throws(m.PROBAR_CORREOS);assert.throws(m.PROBAR_RUTA_COMERCIAL);
 admin=true;
@@ -65,6 +65,10 @@ const rutas={'Comercial':[correo],'Operaciones':[operaciones],'Logística y tran
 for(let mask=0;mask<128;mask++){
  const a=m.PROCESOS.filter((_,i)=>mask&(1<<i)),resultado=Array.from(m.destinos_(m.ruta_(a.join(', ')+' — otro, Comercial')));
  assert.deepEqual(resultado,[iso,...a.flatMap(x=>rutas[x])]);
+ const leaders=a.flatMap(x=>rutas[x]);
+ rows.push(Array(21).fill(''));rows[rows.length-1][8]=a.join(', ');
+ m.avisar_(sheet,rows.length,'CIC-DEMO','Petición');
+ const msg=mails.pop();assert.equal(msg.to,leaders.length?leaders.join(','):iso);assert.equal(msg.cc,leaders.length?iso:undefined);assert(!msg.bcc);rows.pop();
 }
 props['ruta.Comercial']='antiguo@example.invalid';
 props['ruta.Operaciones']='operaciones@example.invalid';
@@ -77,7 +81,7 @@ const alta=(overrides={})=>m.radicar({...input,clave:crypto.randomUUID(),...over
 const consultar=clave=>m.radicar({accion:'consultar',clave});
 assert.equal(consultar(input.clave).estado,'ausente');
 const saved=m.radicar(input);assert.match(saved.id,/^CIC-/);assert.equal(saved.fecha,'2026-12-30 08:14:00');
-assert.equal(mails.length,1);assert.equal(mails[0].to,iso);assert(!mails[0].cc&&!mails[0].bcc);assert(!mails[0].body.includes(input.descripcion));
+assert.equal(mails.length,1);assert.equal(mails[0].to,correo+','+operaciones);assert.equal(mails[0].cc,iso);assert(!mails[0].bcc);assert(!mails[0].body.includes(input.descripcion));
 clock='20:15:00';
 assert.deepEqual(consultar(input.clave),saved);
 assert.deepEqual(m.radicar(input),saved);
@@ -94,7 +98,7 @@ const phone=alta({medio:'Llamada telefónica',correo:'',telefono:'5551234567',pr
 assert(phone.id);assert.equal(rows[2][16],'Pendiente');
 const other=alta({medio:'Otro',otroMedio:'Canal solicitado',correo:'',representa:'si',razon:'Ejemplo'});
 assert(other.id);rows[3][15]=' Resuelto ';
-errorMail=false;m.reintentar_();assert.equal(mails.length,2);assert.equal(mails[1].to,iso);assert(!mails[1].cc&&!mails[1].bcc);assert.equal(rows[3][16],'Cerrada');
+errorMail=false;m.reintentar_();assert.equal(mails.length,2);assert.equal(mails[1].to,operaciones);assert.equal(mails[1].cc,iso);assert(!mails[1].bcc);assert.equal(rows[3][16],'Cerrada');
 today='2027-01-10';m.seguimiento_();assert.equal(mails.length,2);
 today='2027-01-11';m.seguimiento_();m.seguimiento_();assert.equal(mails.length,4);
 assert.equal(mails[2].to,correo+','+operaciones);assert.equal(mails[3].to,operaciones);assert(mails.slice(2).every(x=>x.cc===iso&&!x.bcc));
