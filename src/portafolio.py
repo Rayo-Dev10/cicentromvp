@@ -5,11 +5,11 @@ PORTAFOLIO = {
         'nombre': 'Suministro de ACPM',
         'titulo': 'ACPM para la maquinaria o el tanque de tu sede',
         'resumen': 'Elige entre abastecer cada equipo donde trabaja y recibir a granel en un depósito. Puedes combinar ambas entregas.',
-        'intro': 'Una excavadora que permanece en obra y una flota que regresa al patio al final del turno reciben combustible de formas distintas. Revisamos contigo el punto de entrega, las cantidades y el registro que necesita cada frente.',
+        'intro': 'Coordinamos entregas de ACPM a boca de máquina, a tanque o en ambas modalidades. Si un frente necesita abastecer equipos y reponer la reserva del patio, podemos revisar los dos destinos en una misma solicitud.',
         'alcance': [
             ('Directo al equipo', 'Coordinamos el encuentro con las máquinas para reducir desplazamientos dentro de la obra. La placa o el código de cada equipo permiten atribuir los galones entregados al destino correcto.'),
             ('Entrega al depósito', 'Cuando varios turnos se abastecen de una misma reserva, llevamos el producto hasta el tanque de la sede. Tu equipo puede cotejar la entrada con la remisión y llevar por separado los retiros del depósito.'),
-            ('Conciliación de la compra', 'Una remisión puede agrupar varias entregas. Si Compras requiere distribuir el valor entre proyectos, acordemos desde el inicio los nombres de los frentes y el detalle del informe.'),
+            ('Entrega combinada y conciliación', 'Para cada visita acordamos cómo distinguir la maquinaria del tanque. La remisión puede agrupar varios destinos. Al conciliar, compara el total de la remisión con la suma de los galones recibidos en cada punto.'),
         ],
         'datos': [
             ('Proyecto y municipio', 'Distingue cada sede y señala si el frente se desplaza a medida que avanza la obra.'),
@@ -32,10 +32,10 @@ PORTAFOLIO = {
         'nombre': 'Almacenamiento de combustible',
         'titulo': 'Tanques y estaciones de suministro industrial',
         'resumen': 'Evalúa una instalación nueva o la adecuación del almacenamiento que ya abastece a tus equipos.',
-        'intro': 'La capacidad del tanque es una parte de la decisión. También importan las horas en que coinciden los equipos, el espacio de maniobra del vehículo que repone la reserva y el control de las salidas de producto.',
+        'intro': 'Revisamos proyectos de instalación y adecuación de tanques y estaciones industriales. Si solo necesitas recibir y conservar producto, el alcance cambia frente a una estación que además debe despachar y medir las salidas por equipo.',
         'alcance': [
             ('Ingeniería de la instalación', 'Para una sede nueva, revisamos qué equipos atenderá el punto de suministro y con qué frecuencia se podrá reponer el inventario. Esos datos orientan la evaluación de capacidad y ubicación.'),
-            ('Montaje de tanques y estaciones', 'Separa en la propuesta el tanque, los equipos de entrega y medición, el montaje y las obras que debe asumir la sede. Así puedes comparar ofertas con el mismo alcance.'),
+            ('Partidas del montaje', 'En la propuesta, identifica por separado tanque, medición, conexiones, obra de la sede y pruebas de recibo. La primera carga de combustible se cotiza aparte, incluso cuando se coordina para la puesta en servicio.'),
             ('Adecuación de un punto existente', 'Si tu operación creció, conviene identificar dónde se forman las esperas. Un cambio en los horarios de recibo, en el almacenamiento o en el despacho a los equipos puede requerir intervenciones diferentes.'),
         ],
         'datos': [
@@ -59,10 +59,10 @@ PORTAFOLIO = {
         'nombre': 'Mantenimiento industrial',
         'titulo': 'Mantenimiento preventivo y correctivo en tu operación',
         'resumen': 'Programa una revisión o describe una falla para definir la visita, los repuestos y las condiciones de entrega del equipo.',
-        'intro': 'Cuando el equipo todavía funciona, la prioridad suele ser aprovechar una parada prevista. Ante una falla, ayuda identificar qué cambió y qué parte de la operación está afectada. Con esa información delimitamos la atención que necesitas.',
+        'intro': 'Puedes programar una intervención preventiva o consultar una falla que afecta la operación. En ambos casos conviene acordar qué se revisará durante la visita, qué repuestos se contemplan y cómo comprobarás el funcionamiento al recibir el equipo.',
         'alcance': [
             ('Mantenimiento programado', 'Revisamos la familia de equipos, el historial de intervenciones y el tiempo disponible para trabajar. Si varios activos comparten una parada, identifica cuáles deben volver a operar primero.'),
-            ('Revisión de una falla', 'El síntoma que observa tu equipo orienta la consulta inicial. Pide que se distinga el costo de revisar la falla del costo de corregirla y que cualquier trabajo adicional quede sujeto a tu aprobación.'),
+            ('Del diagnóstico a la reparación', 'Si todavía se desconoce la causa, solicita primero el valor de la visita y el alcance del diagnóstico. Antes de autorizar una reparación, revisa los repuestos, la mano de obra y la fecha prevista de retorno del equipo.'),
             ('Recibo del equipo', 'Antes de iniciar, acuerda con el responsable de la sede cómo se comprobará el funcionamiento. Define también qué registro debe acompañar los repuestos y las actividades realizadas.'),
         ],
         'datos': [
@@ -86,9 +86,9 @@ PORTAFOLIO = {
         'nombre': 'Respaldo energético',
         'titulo': 'Respaldo eléctrico para los procesos que deben seguir activos',
         'resumen': 'Revisa las necesidades de una planta eléctrica o coordina el suministro para una prueba, una parada o un corte.',
-        'intro': 'Puede bastar con mantener encendida una cámara de frío o puede ser necesario sostener todo un proceso. Partimos de los equipos que deben funcionar juntos y del tiempo que la sede espera operar durante una interrupción.',
+        'intro': 'Para una planta eléctrica instalada, coordinamos el suministro de combustible según la reserva disponible y la duración prevista del corte. Si la sede aún necesita un equipo, puedes consultar qué evaluación de las cargas se puede realizar.',
         'alcance': [
-            ('Evaluación de la necesidad', 'Si estás definiendo el respaldo, prepara con tu responsable eléctrico una lista de los procesos prioritarios. Distingue los que deben continuar durante todo el corte de los que pueden esperar.'),
+            ('Necesidad de un generador', 'Si buscas dimensionamiento, compra o alquiler, identifica cuál de los tres necesitas. Comercial confirma la disponibilidad para esa sede y las condiciones de cada opción por separado. Una oferta de abastecimiento cubre únicamente el combustible y la entrega acordada.'),
             ('Reserva para la planta instalada', 'El consumo registrado en pruebas anteriores y el inventario disponible ayudan a estimar la reposición. Si hay varias unidades, identifica cuáles comparten un depósito y cuáles tienen reserva propia.'),
             ('Pruebas y paradas', 'Una prueba breve y una jornada de mantenimiento de la red requieren preparaciones distintas. Acordamos contigo la fecha de recibo y revisamos si harían falta entregas adicionales durante la operación.'),
         ],
@@ -113,11 +113,11 @@ PORTAFOLIO = {
         'nombre': 'Energía solar',
         'titulo': 'Paneles solares para el consumo de tu empresa',
         'resumen': 'Relaciona tus horarios de consumo con el espacio disponible para evaluar una propuesta fotovoltaica por sede.',
-        'intro': 'Dos sedes que pagan una factura similar pueden aprovechar la energía solar de forma muy distinta. Para una granja con ventilación continua o una fábrica que opera de día, la primera pregunta es cuánta electricidad se usa mientras hay sol.',
+        'intro': 'Puedes consultar una referencia de panel o evaluar un proyecto fotovoltaico por sede. Para la compra de equipos importa la especificación. Para un proyecto, comparamos las horas de consumo de la empresa con la generación que se estima para ese lugar.',
         'alcance': [
             ('Consumo de la sede', 'Reúne los consumos en kilovatios hora de varios meses. Señala qué parte de la actividad ocurre en horario diurno, si hay turnos nocturnos y qué cambia por temporada.'),
             ('Cubierta o terreno', 'Describe las superficies que podría utilizar el proyecto y si las comparte más de una empresa. En un inmueble arrendado conviene aclarar quién puede autorizar una evaluación del sitio.'),
-            ('Compra de paneles o proyecto', 'Puedes consultar por equipos concretos o pedir que se evalúe una solución para la sede. Confirma por escrito qué incluye la oferta en diseño, componentes, montaje, conexión y seguimiento.'),
+            ('Alcance de la propuesta solar', 'Al cotizar equipos, pide referencia, cantidad, ficha y garantía de cada componente. En un proyecto por sede, revisa además quién asume el diseño, el montaje y la conexión. Cada etapa debe figurar en la propuesta antes de contratarla.'),
         ],
         'datos': [
             ('Ubicación y medidor', 'Indica el municipio y qué áreas de la sede cubre cada medidor. Para el primer contacto basta con los consumos, sin enviar facturas con datos personales.'),
@@ -138,13 +138,13 @@ PORTAFOLIO = {
     },
     'urea': {
         'nombre': 'Urea',
-        'titulo': 'Urea según la especificación de tu equipo',
-        'resumen': 'Indica la aplicación, la presentación y el volumen de reposición para consultar disponibilidad por sede.',
-        'intro': 'Una solicitud que dice solo «urea» deja sin definir el tipo de producto y la presentación que necesita tu operación. La referencia que usa tu taller o la especificación del equipo es el mejor punto de partida.',
+        'titulo': 'Urea para flotas y maquinaria',
+        'resumen': 'Consulta urea para flotas y maquinaria según la referencia del fabricante, el envase y el pedido de cada taller.',
+        'intro': 'Esta consulta se dirige a flotas y maquinaria que requieren urea según la especificación del fabricante. Identifica la referencia de uso automotor y el envase de cada taller para distinguir el pedido de una compra de fertilizante agrícola.',
         'alcance': [
             ('Identificación del producto', 'Si compras para una flota, agrupa los vehículos que tienen el mismo requerimiento. Señala los modelos que necesitan una referencia diferente para revisarlos por separado.'),
             ('Presentaciones y entregas', 'El taller central y un frente de trabajo pueden manejar formatos distintos. Consulta qué presentaciones se ofrecen y confirma si el precio corresponde al envase, a su contenido o al pedido completo.'),
-            ('Documentación para recibo', 'Pide al proveedor la identificación exacta de la referencia propuesta. El área que recibe podrá contrastar el producto ofrecido con la orden, el lote y la documentación solicitada.'),
+            ('Recibo en el taller', 'Al recibir el pedido, contrasta la referencia de la orden con la del envase y revisa la cantidad por presentación. Si tu almacén exige registro de lote, ficha técnica u hoja de seguridad, incluye esos soportes en la solicitud.'),
         ],
         'datos': [
             ('Aplicación', 'Indica para qué se utiliza el producto y la especificación que exige el fabricante. Si falta ese dato, identifica el modelo para orientar la consulta.'),
@@ -161,17 +161,17 @@ PORTAFOLIO = {
         'sectores': ['transporte', 'infraestructura', 'obra-civil', 'mineria'],
         'imagen': 'linea-urea',
         'alt': 'Envases de producto listos para su distribución en un patio de carga',
-        'meta': 'Solicita una cotización de urea a C.I. Centro. Identifica la aplicación, el volumen, los envases por taller y los soportes que necesitas para recibirla.',
+        'meta': 'Consulta urea de uso automotor para vehículos y maquinaria con C.I. Centro. Compara especificación, cantidad por envase y entrega por taller.',
     },
     'lubricantes': {
         'nombre': 'Lubricantes',
         'titulo': 'Lubricantes por equipo y aplicación',
         'resumen': 'Organiza los productos del taller por componente y especificación para cotizar cada referencia en la presentación adecuada.',
-        'intro': 'Un mismo equipo puede requerir productos distintos para el motor, la transmisión y el sistema hidráulico. Identificar el componente junto con la referencia evita que dos necesidades diferentes queden agrupadas en una sola línea de compra.',
+        'intro': 'Cotiza lubricantes para motor, transmisión y sistemas hidráulicos por componente. Un mismo vehículo puede necesitar tres referencias, cada una con su especificación, tamaño de envase y frecuencia de reposición.',
         'alcance': [
             ('Relación de equipos', 'Prepara una lista por modelo y componente. Si el taller ya lleva una tabla de lubricación, usa las referencias y especificaciones aprobadas por tu responsable de mantenimiento.'),
             ('Compra para una parada', 'Distingue las cantidades previstas para los cambios programados de las reposiciones habituales. Así puedes identificar los productos que deben estar disponibles antes de detener los equipos.'),
-            ('Evaluación de referencias', 'Cuando aceptes estudiar una alternativa, pide que la propuesta muestre la referencia solicitada junto a la ofrecida y adjunte la documentación que necesita tu equipo para tomar la decisión.'),
+            ('Referencias alternativas', 'Si una referencia cambia, pide la ficha de la alternativa y la correspondencia con el producto solicitado. El responsable de mantenimiento de tu empresa puede revisar los requisitos del equipo antes de autorizar una sustitución.'),
         ],
         'datos': [
             ('Componente', 'Relaciona el producto con el equipo y el punto donde se usa. Si hay varias versiones de un modelo, identifícalas.'),
@@ -194,11 +194,11 @@ PORTAFOLIO = {
         'nombre': 'Microfiltración',
         'titulo': 'Microfiltración para combustible almacenado',
         'resumen': 'Consulta si la microfiltración se ajusta a la condición del producto y define cómo evaluar el resultado de la intervención.',
-        'intro': 'Una reserva puede permanecer largo tiempo en el tanque de una planta de respaldo. Cuando surge una novedad, conviene precisar si el problema se ha observado en el producto, en el depósito o en el equipo que lo utiliza.',
+        'intro': 'Evaluamos si conviene tratar el combustible almacenado en tu sede. Para decidir el alcance, distinguimos la condición del producto de una posible necesidad de limpieza del tanque o de revisión del equipo que abastece.',
         'alcance': [
             ('Motivo de la revisión', 'Describe la observación que dio origen a la consulta. Si tienes resultados de un control previo, registra el tanque al que corresponden, la fecha y el punto donde se tomó la muestra.'),
             ('Producto que se va a tratar', 'La capacidad nominal del tanque puede ser muy distinta del volumen que contiene. Al consultar el servicio, identifica por separado los depósitos, sus conexiones y la cantidad de producto almacenado.'),
-            ('Resultado esperado', 'Define con el equipo técnico qué condición se busca mejorar y cómo se verificará. Pide que se distingan el tratamiento del producto, la intervención del tanque y los análisis que se cotizan aparte.'),
+            ('Cómo comprobar el resultado', 'Acuerda para cada depósito la condición que se va a comparar, el punto de control y el soporte de la revisión inicial y final. Identifica por separado cualquier limpieza, análisis adicional o segunda intervención que deba cotizarse.'),
         ],
         'datos': [
             ('Producto y depósito', 'Señala el tipo de combustible y el identificador de cada tanque. Añade el volumen aproximado y la fecha de la última reposición si la conoces.'),
@@ -221,10 +221,10 @@ PORTAFOLIO = {
         'nombre': 'Suministros industriales',
         'titulo': 'Suministros industriales y consumibles para estaciones de servicio',
         'resumen': 'Prepara una lista de materiales por referencia y punto de entrega para atender un proyecto o reponer inventario.',
-        'intro': 'El almacén central puede comprar por cajas mientras cada estación pide por unidades. Organizar las referencias, los empaques y las cantidades por destino permite revisar el pedido completo antes de emitir la orden.',
+        'intro': 'Puedes reunir en un pedido referencias para mantenimiento industrial y consumibles de estaciones de servicio. Para un filtro o un acople, por ejemplo, identifica el equipo de destino. Comercial revisa la disponibilidad y presentación por referencia y sede.',
         'alcance': [
             ('Reposición de consumibles', 'Separa los artículos que tu estación utiliza a diario de los que se piden por una necesidad puntual. Para los de mayor rotación, indica cuánto tiempo suele durar cada pedido.'),
-            ('Materiales para una intervención', 'Cuando una pieza o un material debe ajustarse a un equipo, relaciona ambos códigos en la consulta. Identifica los artículos que deben llegar juntos para poder comenzar el trabajo.'),
+            ('Materiales para una intervención', 'Si la instalación requiere un juego completo de piezas, indica qué referencias se necesitan juntas. Confirma las fechas de los artículos disponibles y los que deben pedirse por separado antes de programar al personal.'),
             ('Distribución por sedes', 'Si la compra corresponde a varios puntos, solicita un desglose por destino. Aclara si habrá una única entrega al almacén o si necesitas evaluar la distribución directa a las sedes.'),
         ],
         'datos': [
@@ -234,7 +234,7 @@ PORTAFOLIO = {
             ('Criterios de aceptación', 'Dinos si tu empresa admite alternativas y qué ficha, garantía o muestra necesita para estudiarlas.'),
         ],
         'faq': [
-            ('¿Cómo envío un listado largo de materiales?', 'Inicia la solicitud con el tipo de artículos, el número de referencias y los municipios. Comercial te indicará el canal para compartir el listado completo.'),
+            ('¿Cómo envío un listado largo de materiales?', 'Puedes pegar hasta 2.500 caracteres en los detalles de Suministros. Utiliza un renglón por referencia, con unidad, cantidad y sede. Si la lista es más extensa, indica el número de artículos y solicita un canal para compartirla completa.'),
             ('¿Qué pasa si una referencia se ofrece en otra presentación?', 'Pide la equivalencia en unidades y el total de empaques que tendrías que comprar. Comprueba si la cantidad resultante se ajusta al espacio y al presupuesto de la sede.'),
             ('¿Puedo separar el pedido por centro de costo?', 'Incluye en tu listado el centro de costo de cada renglón. Confirma con Comercial cómo puede reflejarse esa distribución en la propuesta y en los documentos de compra.'),
         ],
@@ -248,10 +248,10 @@ PORTAFOLIO = {
         'nombre': 'Control de calidad',
         'titulo': 'Verificaciones de calidad al recibir combustible',
         'resumen': 'Define qué controles requiere tu proyecto, quién revisará el producto y qué soporte debe acompañar cada entrega.',
-        'intro': 'Al recibir combustible, el encargado de la sede revisa el suministro y Compras conserva los soportes. Para que ambos puedan identificar la misma entrega, acuerda de antemano cómo se relacionarán el registro de calidad, el destino y la remisión.',
+        'intro': 'Al programar una entrega puedes acordar qué verificaciones se harán en el punto de recibo. Para que Compras pueda relacionar el resultado con el suministro, define el tipo de soporte y los datos de identificación de la remisión.',
         'alcance': [
             ('Condiciones de recibo', 'Antes del despacho, cuéntanos si el proyecto exige una revisión en presencia del receptor, un formato propio o un documento de calidad con datos determinados.'),
-            ('Transparencia y trazas de agua', 'Consulta qué verificaciones se pueden realizar para el producto y el punto de entrega. Pide que se precise el método aplicable y qué aspectos cubre cada resultado.'),
+            ('Revisión en campo o ensayo especializado', 'Consulta qué revisión de transparencia o presencia de agua se puede realizar al recibir el producto. Si necesitas un ensayo de laboratorio, especifica el método y el documento requerido. Su disponibilidad y costo se revisan por separado.'),
             ('Seguimiento de una novedad', 'Si observas una diferencia, conserva los soportes de la entrega e identifica el momento en que se detectó. Logística podrá ubicar la operación con el proyecto, el destino y la referencia de la remisión.'),
         ],
         'datos': [
@@ -261,7 +261,7 @@ PORTAFOLIO = {
         ],
         'faq': [
             ('¿Cómo relaciono una verificación con la factura?', 'Consulta cuál será la referencia común entre el soporte de calidad y la remisión. Si la factura reúne varias remisiones, conserva el detalle que permita identificar la correspondiente.'),
-            ('¿Las revisiones de campo cubren un análisis de laboratorio?', 'Cada verificación responde a una pregunta concreta. Si tu contrato exige un ensayo de laboratorio, identifica el método y el documento requerido para consultar disponibilidad y alcance antes de contratar.'),
+            ('¿Las revisiones de campo cubren un análisis de laboratorio?', 'Una revisión en campo documenta lo observado al recibir el producto. Si tu contrato exige un resultado de laboratorio, solicita el informe específico y confirma el alcance antes de contratar.'),
             ('¿A quién aviso si falta un soporte de una entrega anterior?', 'Escribe a Logística con la sede, la fecha y el número de recibo. Identifica el documento que necesitas y el periodo en que lo debes presentar.'),
         ],
         'relacionadas': ['acpm', 'microfiltracion', 'almacenamiento'],
@@ -274,11 +274,11 @@ PORTAFOLIO = {
         'nombre': 'Formación y capacitación',
         'titulo': 'Capacitación para los equipos de tu empresa',
         'resumen': 'Describe la tarea que necesita practicar tu personal y consulta la disponibilidad de formación para cada grupo.',
-        'intro': 'Recibir una entrega, revisar los soportes o coordinar una novedad exige decisiones distintas según el cargo. Para orientar una consulta de capacitación, empieza por una situación concreta que tu equipo necesita resolver.',
+        'intro': 'Las empresas pueden consultar actividades de capacitación sobre recibo de entregas, revisión de soportes y comunicación de novedades. Define con Comercial el grupo, la tarea y el formato de la actividad antes de reservar los turnos.',
         'alcance': [
             ('Objetivo de aprendizaje', 'Describe qué debería poder hacer una persona al terminar la actividad. Por ejemplo, identificar una diferencia entre el registro de recibo y la orden de compra.'),
             ('Grupos y turnos', 'Operaciones, almacén y administración pueden intervenir en distintos momentos de un mismo proceso. Señala qué parte le corresponde a cada grupo y en qué horarios puede participar.'),
-            ('Condiciones del programa', 'Consulta si hay una opción disponible para tu empresa. Antes de convocar al personal, confirma los contenidos, el formato, la duración y los requisitos de participación.'),
+            ('Propuesta para tu empresa', 'Para organizar una sesión, confirma el temario, la duración, el lugar o medio de acceso y la capacidad por grupo. Si necesitas una evaluación o constancia, identifica qué documento se podría expedir y bajo qué condiciones.'),
         ],
         'datos': [
             ('Tarea y dificultad', 'Cuéntanos qué sucede en la práctica y qué resultado esperas mejorar. Puedes usar una situación representativa sin compartir registros de clientes.'),
@@ -288,7 +288,7 @@ PORTAFOLIO = {
         ],
         'faq': [
             ('¿Puedo consultar por un grupo de personas recién vinculadas?', 'Sí. Describe las funciones del grupo y las tareas que debe conocer antes de incorporarse al proceso. Comercial revisará la disponibilidad para tu empresa.'),
-            ('¿Debo crear una cuenta para consultar las opciones?', 'Puedes enviar la consulta desde esta página. La modalidad de acceso y los requisitos de participación se acuerdan según la actividad disponible.'),
+            ('¿Debo crear una cuenta para consultar las opciones?', 'Puedes hacer esta consulta sin cuenta. La solicitud se atiende con Comercial y es independiente de la plataforma de formación de nuestros colaboradores.'),
             ('¿Todas las actividades entregan certificado?', 'Los soportes dependen del programa. Si necesitas acreditar una competencia determinada, comunica el requisito exacto y confirma qué documento se ofrece antes de inscribir al grupo.'),
         ],
         'relacionadas': ['calidad', 'mantenimiento'],

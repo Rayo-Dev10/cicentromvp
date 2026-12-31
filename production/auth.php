@@ -33,7 +33,7 @@ function access_help():string {
     if($cfg['app']==='pulso' && ($cfg['training']??false)===true)
         return '<p class="muted">Elige una contraseña exclusiva para esta demostración. Las cuentas de prueba no reciben correos.</p>';
     $team=$cfg['app']==='pulso'?'Logística':'Comercial';
-    $email=$cfg['app']==='pulso'?'liderlogistica@cicentro.com.co':'comercial@cicentro.com.co';
+    $email=$cfg['app']==='pulso'?'liderlogistica@cicentro.com.co':'lidercomercial@cicentro.com.co';
     return '<p class="muted">¿Necesitas recuperar tu acceso o pedir otra invitación? Escribe a '.$team.' en '.
         '<a href="mailto:'.$email.'">'.$email.'</a>. No envíes contraseñas ni códigos.</p>';
 }
@@ -100,7 +100,7 @@ function login():void {
         renew_session();
         $code=(string)random_int(10000000,99999999);
         $appName=$cfg['app']==='pulso'?'CI Pulso':'Panel web de C.I. Centro';
-        $help=$cfg['app']==='pulso'?'liderlogistica@cicentro.com.co':'comercial@cicentro.com.co';
+        $help=$cfg['app']==='pulso'?'liderlogistica@cicentro.com.co':'lidercomercial@cicentro.com.co';
         if(!function_exists('mail') || !mail($row['email'],$appName.' | Verifica tu ingreso',
             "Tu código de ingreso a $appName es $code. Vence en cinco minutos. No lo compartas.\n\nSi no solicitaste este acceso, avisa a $help sin reenviar el código.","Content-Type: text/plain; charset=UTF-8"))
             throw new DomainException('No se pudo entregar el código de verificación. Vuelve a intentarlo más tarde.');

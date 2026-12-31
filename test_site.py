@@ -89,7 +89,7 @@ def public_copy_contract(folder,docs,live):
         if f==folder/'experiencia/index.html':
             assert 'marca-empresa-' not in f.read_text()
             assert f.read_text().count('<details id="')>=24
-            assert f.read_text().count('class="field-set"')==6
+            assert f.read_text().count('class="field-set"')==7
             assert f.read_text().count('class="field-example"')>=10
     path=folder/'compras/ficha-de-proveedor/index.html'
     sheet=docs[path]
@@ -100,8 +100,8 @@ def public_copy_contract(folder,docs,live):
         assert label in text,label
     for label in ('Por confirmar','Fuentes','Propuesta de valor'):
         assert label not in text,label
-    assert any(ref.startswith('mailto:comercial@') and 'RUT' in unquote(ref) for ref in sheet.refs)
-    for account in ('comercial','liderlogistica','facturacion'):
+    assert any(ref.startswith('mailto:lidercomercial@') and 'RUT' in unquote(ref) for ref in sheet.refs)
+    for account in ('lidercomercial','liderlogistica','facturacion'):
         assert 'mailto:'+account+'@cicentro.com.co' in sheet.refs
     assert 'ya tienes un radicado' in ' '.join(docs[folder/'atencion/index.html'].copy).lower()
     if live:
@@ -126,7 +126,7 @@ def check(folder,count,live,case,base_path=''):
         assert 'name="autorizacion"' in quote and 'name="interes"' not in quote
         assert '/api/solicitudes' in (folder/'assets/compra.js').read_text()
     else:
-        assert 'mailto:comercial@cicentro.com.co' in (folder/'cotizar/index.html').read_text()
+        assert 'mailto:lidercomercial@cicentro.com.co' in (folder/'cotizar/index.html').read_text()
     lists=[x for x in docs[folder/'index.html'].graph if x['@type']=='ItemList']
     assert len(lists)==int(case)
     if case:

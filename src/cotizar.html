@@ -1,23 +1,24 @@
 <div class="cp" id="cp-cotizar">
   <div class="cp-intro">
     <h1>Solicita una cotización</h1>
-    <p>Elige el producto o servicio y cuéntanos qué necesita tu empresa. Si aún tienes dudas, solicita asesoría.</p>
+    <p>Cuéntanos qué necesitas. Para reunir varios servicios en una sola solicitud, selecciónalos en la ficha de proveedor.</p>
     <details class="cp-help">
       <summary>¿Qué pasa después del envío?</summary>
       <p>Recibirás una referencia para consultar el avance de tu solicitud. Comercial revisará el alcance, la disponibilidad y la fecha con el equipo que corresponda.</p>
       <p>Si necesitas compartir planos, facturas u otros documentos, acuerda el canal con Comercial. Omite datos privados y rutas sensibles en este formulario.</p>
     </details>
     <div class="cp-related">
-      <a href="/compras/ficha-de-proveedor/" id="cp-sheet" target="_blank" rel="noopener">Ver ficha de proveedor</a>
+      <a href="/compras/ficha-de-proveedor/" id="cp-sheet" target="_blank" rel="noopener">Elegir servicios en la ficha de proveedor</a>
       <a href="/atencion/" target="_blank" rel="noopener">Canales de atención</a>
     </div>
   </div>
   <div class="cp-panel">
-    <p id="cp-alternative">Para usar el formulario necesitas JavaScript. También puedes <a href="tel:+573128711065">llamar a Comercial</a> o <a href="mailto:comercial@cicentro.com.co">escribir por correo</a>.</p>
+    <p id="cp-alternative">Para usar el formulario necesitas JavaScript. También puedes <a href="tel:+573128711065">llamar a Comercial</a> o <a href="mailto:lidercomercial@cicentro.com.co">escribir por correo</a>.</p>
     <form hidden method="post" autocomplete="off">
       <ol class="cp-steps" id="cp-steps" aria-label="Pasos de la solicitud"><li>Necesidad</li><li>Contacto</li><li>Revisión</li></ol>
       <section>
         <h2 tabindex="-1">¿Qué necesitas cotizar?</h2>
+        <p id="cp-selection" role="status" hidden></p>
         <p id="cp-transfer" role="status" hidden></p>
         <div class="cp-grid">
           <label class="cp-wide">Línea de negocio
@@ -80,7 +81,7 @@
                 <option value="No aplica">No aplica</option>
               </select>
             </label>
-            <label data-cp-lines="acpm urea lubricantes suministros respaldo mantenimiento ingenieria" hidden>Frecuencia
+            <label data-cp-lines="asesoria acpm urea lubricantes suministros respaldo mantenimiento ingenieria" hidden>Frecuencia
               <select name="frecuencia">
                 <option value="Por definir">Aún no sé con qué frecuencia</option><option value="Entrega única">Entrega única</option>
                 <option value="Diaria">Diaria</option><option value="Semanal">Semanal</option>
@@ -93,11 +94,12 @@
             <p id="cp-date-error" class="cp-wide cp-error" role="alert" hidden></p>
             <label class="cp-check"><input type="checkbox" name="variasSedes" aria-describedby="cp-sites">Necesito atención en varias sedes</label>
             <p class="cp-wide" id="cp-sites" hidden>En los detalles, incluye el municipio y las necesidades de cada sede. Si son muchas, basta con el número de sedes y las zonas.</p>
-            <label class="cp-wide" data-cp-lines="acpm almacenamiento mantenimiento respaldo urea lubricantes microfiltracion suministros calidad ingenieria" hidden>Condiciones de acceso<input name="acceso" maxlength="120" placeholder="Ej. Ingreso de lunes a viernes"></label>
+            <label class="cp-wide" data-cp-lines="asesoria acpm almacenamiento mantenimiento respaldo urea lubricantes microfiltracion suministros calidad ingenieria" hidden>Condiciones de acceso<input name="acceso" maxlength="120" placeholder="Ej. Ingreso de lunes a viernes"></label>
             <label class="cp-wide">Detalles y otras sedes<textarea name="notas" maxlength="500" rows="3" aria-describedby="cp-hint"></textarea></label>
             <p id="cp-hint" class="cp-wide"></p>
           </div>
         </details>
+        <div id="cp-additional"></div>
         <button type="submit">Continuar a contacto</button>
       </section>
       <section hidden>
@@ -126,7 +128,7 @@
         <details class="cp-help">
           <summary>¿Prefieres escribir a Comercial?</summary>
           <p>Puedes adjuntar el archivo descargado o pegar el resumen en un mensaje nuevo. Si ya tienes una referencia, inclúyela para evitar duplicar la solicitud.</p>
-          <a id="cp-mail" href="mailto:comercial@cicentro.com.co">comercial@cicentro.com.co</a>
+          <a id="cp-mail" href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a>
         </details>
       </section>
       <section hidden>
@@ -135,7 +137,7 @@
         <p>Guarda la referencia para consultar tu solicitud con Comercial. Te contactaremos por el medio que indicaste.</p>
         <details id="cp-confirmation"><summary>Ver datos enviados</summary></details>
         <div id="cp-receipt"></div>
-        <a href="mailto:comercial@cicentro.com.co">Escribir a Comercial</a>
+        <a href="mailto:lidercomercial@cicentro.com.co">Escribir a Comercial</a>
       </section>
     </form>
   </div>

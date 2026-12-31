@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/notificar.php';
 
 // El controlador valida sesión y CSRF antes de llamar a leads_admin().
 const LEADS_STAGES = [
@@ -30,9 +31,44 @@ const LEADS_LINES = [
     'formacion'=>['Formación','Tema u objetivo de la formación','Participantes y disponibilidad'],
     'ingenieria'=>['Almacenamiento y mantenimiento','Instalación o equipo','Alcance de la intervención']
 ];
+// Una solicitud conjunta tiene una sola cabecera y hasta diez líneas adicionales.
+// Si se solicita ACPM, va primero para conservar la modalidad y los galones.
+function leads_text(string $field, mixed $value, string $line): string {
+    $limit=match ($field) {
+        'notas'=>$line==='suministros'?2500:500,
+        'email'=>254,
+        default=>120
+    };
+    if (!is_string($value)) throw new InvalidArgumentException();
+    if ($field==='notas') $value=str_replace(["\r\n","\r","\t"],["\n","\n"," "],$value);
+    if (mb_strlen($value,'UTF-8')>$limit ||
+        preg_match('/[\p{Cc}\p{Cf}]/u',$field==='notas'?str_replace("\n",'',$value):$value)) {
+        throw new InvalidArgumentException();
+    }
+    return preg_replace('/^\s+|\s+$/u','',$value);
+}
+function leads_extra(array $extra, string $first): array {
+    if (!array_is_list($extra) || count($extra)<1 || count($extra)>10 ||
+        in_array($first,['asesoria','ingenieria'],true)) throw new InvalidArgumentException();
+    $seen=[$first=>true,'asesoria'=>true,'ingenieria'=>true,'acpm'=>true];
+    $result=[];
+    foreach ($extra as $item) {
+        if (!is_array($item) || array_diff_key($item,LEADS_SCOPE,['sede'=>true,'notas'=>true])) throw new InvalidArgumentException();
+        $slug=$item['linea']??null;
+        if (!is_string($slug) || !isset(LEADS_LINES[$slug]) || isset($seen[$slug])) throw new InvalidArgumentException();
+        $seen[$slug]=true;
+        $record=['linea'=>$slug];
+        foreach (['sede','alcance','especificacion','notas'] as $key) {
+            $record[$key]=leads_text($key,array_key_exists($key,$item)?$item[$key]:'',$slug);
+        }
+        $result[]=$record;
+    }
+    return $result;
+}
 function leads_document(array $input): array {
     $scoped=array_key_exists('linea',$input);
     $fields=$scoped?LEADS_FIELDS+LEADS_SCOPE:LEADS_FIELDS;
+    $line='';
     $choices=[
         'modalidad'=>['maquina','tanque','asesoria','ingenieria','respaldo'],
         'sector'=>['mineria','infraestructura','industria','obra-civil','agro','avicola','transporte','energia','telecomunicaciones','comercio','otro'],
@@ -44,9 +80,15 @@ function leads_document(array $input): array {
         if (!is_string($line) || !isset(LEADS_LINES[$line])) throw new InvalidArgumentException();
         $choices['modalidad']=$line==='acpm'?['maquina','tanque','ambas','asesoria']:[$line];
         if ($line!=='acpm' && array_key_exists('volumen',$input)) throw new InvalidArgumentException();
-        if (!in_array($line,['acpm','urea','lubricantes','suministros','respaldo','mantenimiento','ingenieria'],true)
+        if (!in_array($line,['asesoria','acpm','urea','lubricantes','suministros','respaldo','mantenimiento','ingenieria'],true)
             && array_key_exists('frecuencia',$input)) throw new InvalidArgumentException();
-        if (in_array($line,['asesoria','solar','formacion'],true) && array_key_exists('acceso',$input)) throw new InvalidArgumentException();
+        if (in_array($line,['solar','formacion'],true) && array_key_exists('acceso',$input)) throw new InvalidArgumentException();
+    }
+    $extras=[];
+    if ($scoped && array_key_exists('adicionales',$input)) {
+        if (!is_array($input['adicionales'])) throw new InvalidArgumentException();
+        $extras=leads_extra($input['adicionales'],$line);
+        unset($input['adicionales']);
     }
     if (array_diff_key($input,$fields,['interes'=>true]) || ($input['interes']??'')!=='') throw new InvalidArgumentException();
     $data=[];
@@ -57,11 +99,7 @@ function leads_document(array $input): array {
             if (!is_bool($v)) throw new InvalidArgumentException();
         } else {
             $v=$input[$k]??(in_array($k,['frecuencia','volumen'],true)?'Por definir':'');
-            $max=['notas'=>500,'email'=>254][$k]??120;
-            if (!is_string($v) || mb_strlen($v,'UTF-8')>$max) throw new InvalidArgumentException();
-            if ($k==='notas') $v=str_replace(["\r\n","\r"],"\n",$v);
-            if (preg_match('/[\p{Cc}\p{Cf}]/u',$k==='notas'?str_replace("\n",'',$v):$v)) throw new InvalidArgumentException();
-            $v=preg_replace('/^\s+|\s+$/u','',$v);
+            $v=leads_text($k,$v,$line);
             if (isset($choices[$k]) && !in_array($v,$choices[$k],true)) throw new InvalidArgumentException();
         }
         $data[$k]=$v;
@@ -74,6 +112,7 @@ function leads_document(array $input): array {
     if ($tel!=='' && (!preg_match('/^\+?[0-9 ()-]+$/D',$tel) || !preg_match('/^\d{7,15}$/D',preg_replace('/\D/','',$tel)))) throw new InvalidArgumentException();
     $date=$data['fecha'];
     if ($date!=='' && (!preg_match('/^(\d{4})-(\d\d)-(\d\d)$/D',$date,$parts) || !checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1]))) throw new InvalidArgumentException();
+    if ($extras) $data['adicionales']=$extras;
     return $data;
 }
 function leads_response(int $status, array $data): void {
@@ -97,7 +136,7 @@ function leads_api(): void {
     }
     if (empty($cfg['origin']) || ($_SERVER['HTTP_ORIGIN']??'')!==$cfg['origin']) leads_response(403,['error'=>'Origen no admitido.']);
     if (strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE']??'')[0]))!=='application/json') leads_response(415,['error'=>'Se requiere JSON.']);
-    if ((int)($_SERVER['CONTENT_LENGTH']??0)>16384) leads_response(413,['error'=>'Solicitud demasiado extensa.']);
+    if ((int)($_SERVER['CONTENT_LENGTH']??0)>49152) leads_response(413,['error'=>'Solicitud demasiado extensa.']);
     try {
         throttle('solicitudes',25);
         if (is_file(__DIR__.'/cms.php')) {
@@ -111,16 +150,20 @@ function leads_api(): void {
         }
         $token=strtolower($_SERVER['HTTP_IDEMPOTENCY_KEY']??'');
         if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',$token)) throw new InvalidArgumentException();
-        $raw=file_get_contents('php://input',false,null,0,16385);
-        if ($raw===false || strlen($raw)>16384) leads_response(413,['error'=>'Solicitud demasiado extensa.']);
+        $raw=file_get_contents('php://input',false,null,0,49153);
+        if ($raw===false || strlen($raw)>49152) leads_response(413,['error'=>'Solicitud demasiado extensa.']);
         $input=json_decode($raw,true,5,JSON_THROW_ON_ERROR);
         if (!is_array($input)) throw new InvalidArgumentException();
         $data=leads_document($input);
         $payload=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
-        if (isset($data['linea']) && !in_array($data['linea'],['asesoria','ingenieria'],true)
-            && function_exists('cms_line_published') && !cms_line_published($data['linea'],$catalog,$state)) {
-            leads_replay($token,$payload);
-            leads_response(403,['error'=>'La línea de negocio no está disponible.']);
+        if (function_exists('cms_line_published')) {
+            foreach ([$data,...($data['adicionales']??[])] as $part) {
+                $slug=$part['linea']??$part['modalidad']??'';
+                if (in_array($slug,['maquina','tanque','ambas'],true)) $slug='acpm';
+                if (in_array($slug,['','asesoria'],true) || cms_line_published($slug,$catalog,$state)) continue;
+                leads_replay($token,$payload);
+                leads_response(403,['error'=>'Una de las líneas de negocio ya no está disponible.']);
+            }
         }
         $today=(new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('Y-m-d');
         if ($data['fecha']!=='' && $data['fecha']<$today) {
@@ -129,7 +172,7 @@ function leads_api(): void {
             leads_response(422,['field'=>'fecha','error'=>'Elige hoy o una fecha posterior, o deja la fecha en blanco.']);
         }
         $reference='CI-'.strtoupper(bin2hex(random_bytes(8)));
-        $notice=empty($cfg['notify'])?null:gmdate('Y-m-d H:i:s');
+        $notice=gmdate('Y-m-d H:i:s');
         try {
             q('INSERT INTO leads (reference,token,payload,created_at,updated_at,next_notice) VALUES (?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP(),?)',[$reference,$token,$payload,$notice]);
         } catch (PDOException $e) {
@@ -138,6 +181,9 @@ function leads_api(): void {
             leads_replay($token,$payload);
             throw $e;
         }
+        // La escritura ya está confirmada. Un fallo de transporte nunca invalida la referencia.
+        try { leads_notify($reference); }
+        catch (Throwable $e) { error_log('CI: aviso comercial pendiente de reintento'); }
         leads_response(201,['reference'=>$reference]);
     } catch (DomainException $e) {
         header('Retry-After: 600');leads_response(429,['error'=>'Espera diez minutos antes de reintentar.']);
@@ -159,7 +205,19 @@ function leads_csv($out,array $values): void {
         return preg_match('/^[\s\p{Z}]*[=+@-]/u',$s)?"'".$s:$s;
     },$values),';','"','');
 }
-function leads_export(string $stage): void {
+function leads_extra_text(array $data): string {
+    $parts=[];
+    foreach ($data['adicionales']??[] as $item) {
+        [$name,$scope,$spec]=LEADS_LINES[$item['linea']];
+        $text=$name;
+        foreach (['sede'=>'Sede','alcance'=>$scope,'especificacion'=>$spec,'notas'=>'Detalles'] as $key=>$label) {
+            if ($item[$key]!=='') $text.="\n".$label.': '.$item[$key];
+        }
+        $parts[]=$text;
+    }
+    return implode("\n\n",$parts);
+}
+function leads_export(string $stage,string $search,bool $managed): void {
     audit('solicitudes.exportar',$stage?:'todas');
     // La fecha del archivo y el límite UTC corresponden al mismo instante.
     $cutoff=new DateTimeImmutable('now',new DateTimeZone('UTC'));
@@ -171,18 +229,20 @@ function leads_export(string $stage): void {
     header('Cache-Control: private, no-store');
     $fp=fopen('php://output','wb');
     fwrite($fp,"\xEF\xBB\xBF");
-    leads_csv($fp,array_merge(['Referencia','Fecha Colombia','Estado'],array_values(LEADS_FIELDS+LEADS_SCOPE)));
+    leads_csv($fp,array_merge(['Referencia','Fecha Colombia','Estado'],array_values(LEADS_FIELDS+LEADS_SCOPE),['Líneas adicionales','Responsable','Próxima gestión']));
     $end=$cutoff->format('Y-m-d H:i:s'); $ref='~';
     do {
-        $sql='SELECT reference,created_at,stage,payload FROM leads WHERE (created_at<? OR (created_at=? AND reference<?))';
+        $sql='SELECT reference,created_at,stage,payload'.($managed?',responsible,due_on':'').' FROM leads'.($managed?' LEFT JOIN lead_management USING(reference)':'').' WHERE (created_at<? OR (created_at=? AND reference<?))';
         $params=[$end,$end,$ref];
         if ($stage!=='') { $sql.=' AND stage=?';$params[]=$stage; }
+        if ($search!=='') { $sql.=' AND reference LIKE ?';$params[]=$search.'%'; }
         $rows=q($sql.' ORDER BY created_at DESC,reference DESC LIMIT 200',$params)->fetchAll();
         foreach ($rows as $row) {
             $end=$row['created_at'];$ref=$row['reference'];
             $data=json_decode($row['payload'],true);
             $line=[$ref,leads_local($end),LEADS_STAGES[$row['stage']]];
             foreach (LEADS_FIELDS+LEADS_SCOPE as $k=>$label) $line[]=$data[$k]??'';
+            $line[]=leads_extra_text($data);$line[]=$row['responsible']??'';$line[]=$row['due_on']??'';
             leads_csv($fp,$line);
         }
     } while(count($rows)===200);
@@ -202,15 +262,39 @@ function leads_admin(): void {
     if (!is_string($filter)||($filter!=='' && !isset(LEADS_STAGES[$filter]))) abort_http(400);
     $ref=$_GET['ref']??'';
     if (!is_string($ref)||($ref!=='' && !preg_match('/^CI-[0-9A-F]{16}$/D',$ref))) abort_http(400);
+    $search=$_GET['buscar']??'';
+    if (!is_string($search) || !preg_match('/^[a-zA-Z0-9-]{0,19}$/D',$search)) abort_http(400);
+    $search=strtoupper($search);
+    if ($search!=='' && !str_starts_with($search,'CI-')) $search='CI-'.$search;
+    $managed=(bool)q("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='lead_management'")->fetchColumn();
     $conflict=false;
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         $action=$_POST['action']??'';
-        if ($action==='export') leads_export($filter);
+        if ($action==='export') leads_export($filter,$search,$managed);
+        if ($action==='retry') {
+            audit('solicitudes.reintentar','cola');
+            leads_notify();
+            redirect_to($base.'?cola=1');
+        }
+        if ($action==='enable' && !$managed && $user['role']==='admin') {
+            $db->exec(file_get_contents(__DIR__.'/seguimiento_comercial.sql'));
+            audit('solicitudes.habilitar','seguimiento');
+            redirect_to($base);
+        }
         $stage=$_POST['stage']??'';$rev=$_POST['revision']??'';
         if ($action!=='stage'||$ref===''||!is_string($stage)||!isset(LEADS_STAGES[$stage])||!is_string($rev)||!preg_match('/^\d{1,10}$/D',$rev)) abort_http(400);
+        $owner=$_POST['responsable']??'';$due=$_POST['proxima']??'';
+        if (!is_string($owner)||!is_string($due)||mb_strlen($owner)>100||preg_match('/[\p{Cc}\p{Cf}]/u',$owner)
+            ||($due!=='' && !preg_match('/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/D',$due))
+            ||($due!=='' && !checkdate((int)substr($due,5,2),(int)substr($due,8),(int)$due)))
+            throw new DomainException('Revisa el responsable y la próxima fecha.');
         $db->beginTransaction();
         try {
             $saved=q('UPDATE leads SET stage=?,updated_at=UTC_TIMESTAMP(),revision=revision+1 WHERE reference=? AND revision=?',[$stage,$ref,(int)$rev])->rowCount();
+            if ($saved && $managed && isset($_POST['responsable'],$_POST['proxima'])) {
+                q('INSERT INTO lead_management (reference,responsible,due_on) VALUES (?,?,?)
+                    ON DUPLICATE KEY UPDATE responsible=?,due_on=?',[$ref,trim($owner),$due?:null,trim($owner),$due?:null]);
+            }
             if ($saved) audit('solicitudes.'.$stage,$ref);
             $db->commit();
         } catch(Throwable $e) {
@@ -224,11 +308,14 @@ function leads_admin(): void {
         $lead=q('SELECT * FROM leads WHERE reference=?',[$ref])->fetch();
         if (!$lead) abort_http(404);
         $data=json_decode($lead['payload'],true);
+        $management=$managed?q('SELECT responsible,due_on FROM lead_management WHERE reference=?',[$ref])->fetch():[];
+        $fieldsHtml=$managed?'<label>Responsable <input type="text" name="responsable" maxlength="100" value="'.h($management['responsible']??'').'"></label>
+            <label>Próxima gestión <input type="date" name="proxima" value="'.h($management['due_on']??'').'"></label>':'';
         $notice=$lead['notified_at']?'Aceptado por el servidor de correo':($lead['next_notice']?'Pendiente de envío':'Sin aviso programado');
         echo '<a href="'.$base.'">← Todas las solicitudes</a><h2>'.h($ref).'</h2><p>Recibida '.leads_local($lead['created_at']).' · Hora de Colombia · '.$notice.'</p>';
         if ($conflict) echo '<p role="alert">Otro usuario modificó el estado. Revisa el valor actual antes de guardar.</p>';
         elseif (isset($_GET['ok'])) echo '<p role="status">Estado guardado.</p>';
-        echo '<form method="post" action="'.$base.'?ref='.$ref.'" class="row">'.csrf().'<input type="hidden" name="action" value="stage"><input type="hidden" name="revision" value="'.(int)$lead['revision'].'"><label>Estado <select name="stage">'.leads_options($lead['stage']).'</select></label><button class="button">Guardar estado</button></form>';
+        echo '<form method="post" action="'.$base.'?ref='.$ref.'" class="row">'.csrf().'<input type="hidden" name="action" value="stage"><input type="hidden" name="revision" value="'.(int)$lead['revision'].'"><label>Estado <select name="stage">'.leads_options($lead['stage']).'</select></label>'.$fieldsHtml.'<button class="button">Guardar gestión</button></form>';
         echo '<dl class="panel">';
         $fields=LEADS_FIELDS;
         if (isset(LEADS_LINES[$data['linea']??''])) {
@@ -242,26 +329,43 @@ function leads_admin(): void {
             $value=leads_value($data[$k]);
             echo '<dt><strong>'.$label.'</strong></dt><dd>'.nl2br(h($value===''?'—':$value)).'</dd>';
         }
+        if (!empty($data['adicionales'])) {
+            echo '<dt><strong>Líneas adicionales</strong></dt><dd>'.nl2br(h(leads_extra_text($data))).'</dd>';
+        }
         echo '</dl>';
         return;
     }
     $where=$filter===''?'':' WHERE stage=?';$values=$filter===''?[]:[$filter];
+    if ($search!=='') {
+        $where.=($where===''?' WHERE ':' AND ').'reference LIKE ?';$values[]=$search.'%';
+    }
+    $pending=(int)q('SELECT COUNT(*) FROM leads WHERE notified_at IS NULL AND next_notice IS NOT NULL')->fetchColumn();
+    if ($pending) echo '<form class="panel" method="post">'.csrf().'<p role="status">Avisos comerciales pendientes de aceptación por el servidor de correo: '.$pending.'.</p><button name="action" value="retry" class="button">Reintentar avisos vencidos</button></form>';
+    elseif(isset($_GET['cola'])) echo '<p role="status">Cola procesada. Verifica la recepción en el buzón.</p>';
+    if (!$managed && $user['role']==='admin') echo '<form class="panel" method="post">'.csrf().'<button name="action" value="enable" class="button">Habilitar asignación y fechas de gestión</button></form>';
     $count=(int)q('SELECT COUNT(*) FROM leads'.$where,$values)->fetchColumn();
     $pages=max(1,(int)ceil($count/30));$current=min($pages,max(1,(int)($_GET['pagina']??1)));
     $offset=30*($current-1);
-    $list=q('SELECT reference,created_at,stage,payload FROM leads'.$where.' ORDER BY created_at DESC,reference DESC LIMIT 30 OFFSET '.$offset,$values);
-    echo '<div class="row"><form method="get" action="'.$base.'"><label>Estado <select name="estado"><option value="">Todos</option>'.leads_options($filter).'</select></label> <button class="button">Filtrar</button></form>';
-    if ($count) echo '<form method="post" action="'.$base.'?estado='.$filter.'">'.csrf().'<input type="hidden" name="action" value="export"><button class="button secondary">Descargar CSV del filtro</button></form>';
+    $list=q('SELECT reference,created_at,stage,payload,notified_at'.($managed?',responsible,due_on':'').' FROM leads'.($managed?' LEFT JOIN lead_management USING(reference)':'').$where.' ORDER BY created_at DESC,reference DESC LIMIT 30 OFFSET '.$offset,$values);
+    echo '<div class="row"><form method="get" action="'.$base.'"><label>Referencia <input type="search" name="buscar" maxlength="19" value="'.h($search).'" placeholder="CI-…"></label><label>Estado <select name="estado"><option value="">Todos</option>'.leads_options($filter).'</select></label> <button class="button">Filtrar</button></form>';
+    if ($count) echo '<form method="post" action="'.$base.'?estado='.$filter.'&amp;buscar='.$search.'">'.csrf().'<input type="hidden" name="action" value="export"><button class="button secondary">Descargar CSV del filtro</button></form>';
     echo '</div><p class="muted">'.$count.' solicitudes · Hora de Colombia</p>';
     if (!$count) echo '<p class="panel">No se encontraron solicitudes con este filtro.</p>';
     while($r=$list->fetch()){
         $d=json_decode($r['payload'],true);
         $overview=[LEADS_LINES[$d['linea']??''][0]??$d['modalidad'],$d['municipio']?:'Lugar por confirmar'];
+        foreach ($d['adicionales']??[] as $item) $overview[]=LEADS_LINES[$item['linea']][0];
         foreach (['volumen','frecuencia'] as $k) if (isset($d[$k]) && !in_array($d[$k],['Por definir','No aplica'],true)) $overview[]=$d[$k];
+        if (!$r['notified_at']) $overview[]='Sin confirmación del servidor de correo';
+        if ($managed) {
+            $overview[]=($r['responsible']??'')?:'Sin responsable';
+            if ($r['due_on'] && !in_array($r['stage'],['ganada','descartada'],true))
+                $overview[]=($r['due_on']<date('Y-m-d')?'Gestión vencida':'Próxima gestión').' '.$r['due_on'];
+        }
         echo '<article class="panel"><h2><a href="'.$base.'?ref='.h($r['reference']).'">'.h($d['empresa']).'</a></h2><p>'.h($r['reference']).' · '.leads_local($r['created_at']).' · '.LEADS_STAGES[$r['stage']].'</p><p>'.h(implode(' · ',$overview)).'</p></article>';
     }
     if ($pages>1) {
-        $url=$base.'?estado='.$filter.'&amp;pagina=';
+        $url=$base.'?estado='.$filter.'&amp;buscar='.$search.'&amp;pagina=';
         echo '<nav class="row" aria-label="Páginas de solicitudes">'.($current>1?'<a href="'.$url.($current-1).'">Anterior</a>':'').'<span>'.$current.' de '.$pages.'</span>'.($current<$pages?'<a href="'.$url.($current+1).'">Siguiente</a>':'').'</nav>';
     }
 }

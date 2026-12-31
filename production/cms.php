@@ -6,6 +6,7 @@ declare(strict_types=1);
 const CMS_BASE='/admin/contenido';
 const CMS_FIXED=['/','/atencion/','/privacidad/','/legal/'];
 const CMS_EXPERIENCE='/experiencia/';
+const CMS_OLD_ROUTES=['aris-mining','mincivil','kma','adex','ingevias','gisaico'];
 const CMS_LEGACY_EXPERIENCE='~^/experiencia/([a-z0-9]+(?:-[a-z0-9]+)*)/?$~D';
 function cms_catalog(): array {
     return json_decode(file_get_contents(__DIR__.'/pages/catalog.json'),true,32,JSON_THROW_ON_ERROR);
@@ -70,6 +71,7 @@ function cms_active(string $route,array $catalog,array $state): bool {
 function cms_line_published(string $slug,?array $catalog=null,?array $state=null): bool {
     $catalog??=cms_catalog();
     $state??=cms_get_public_state($catalog,'');
+    if ($slug==='ingenieria') return cms_active('/soluciones/almacenamiento-y-mantenimiento/',$catalog,$state);
     foreach ($catalog['pages'] as $path=>$entry) {
         if ($slug!=='' && ($entry['service']??'')===$slug) return cms_active($path,$catalog,$state);
     }
@@ -90,7 +92,7 @@ function cms_get_public_state(array $catalog,string $mode): array {
     return ['pages'=>[],'modules'=>[]];
 }
 function cms_html(string $route,string $source,array $catalog,array $state,string $mode): string {
-    global $cfg;
+    global $cfg,$db;
     $dom=new DOMDocument('1.0','UTF-8');
     $dom->loadHTML($source,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);
     $xp=new DOMXPath($dom);
@@ -107,7 +109,7 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
     }
     foreach ($xp->query('//select[@id="cp-linea"]/option') as $option) {
         $value=$option->getAttribute('value');
-        if (!in_array($value,['asesoria','ingenieria'],true) && !cms_line_published($value,$catalog,$state)) $remove($option);
+        if ($value!=='asesoria' && !cms_line_published($value,$catalog,$state)) $remove($option);
     }
     foreach ($xp->query('//a[@href]') as $link) {
         if ($link->getAttribute('data-module')==='pqr') {
@@ -118,7 +120,18 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
         $href=$link->getAttribute('href');
         if (substr($href,0,1)!=='/') continue;
         $target=parse_url($href,PHP_URL_PATH);
-        if (cms_active($target,$catalog,$state)) continue;
+        if (cms_active($target,$catalog,$state)) {
+            if (in_array($target,['/cotizar/','/cobertura/'],true)) {
+                parse_str((string)parse_url($href,PHP_URL_QUERY),$query);
+                $key=$query['linea']??$query['modalidad']??'';
+                if (in_array($key,['maquina','tanque','ambas'],true)) $key='acpm';
+                if ($key!=='' && $key!=='asesoria' && !cms_line_published($key,$catalog,$state)) {
+                    unset($query['linea'],$query['modalidad'],$query['ambas']);
+                    $link->setAttribute('href',$target.($query?'?'.http_build_query($query):''));
+                }
+            }
+            continue;
+        }
         $parent=$link->parentNode;
         if ($parent && strpos(' '.$parent->getAttribute('class').' ',' navgroup ')!==false) $remove($parent);
         elseif ($parent && $parent->nodeName==='li') $remove($parent);
@@ -146,6 +159,8 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
         if (!$xp->query('.//a[@href]|.//article|.//details',$node)->length) $remove($node);
         else $node->removeAttribute('data-has-services');
     }
+    if (!$xp->query('//*[@id="compras-sector"]')->length)
+        foreach ($xp->query('//a[@href="#compras-sector"]') as $node) $remove($node);
     foreach ($xp->query('//*[@data-edit]') as $node) {
         $key=explode('.',$node->getAttribute('data-edit'),2)[1]??'';
         $value=$state['pages'][$route]['fields'][$key]??null;
@@ -215,7 +230,7 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
         $ld['@graph']=array_values($ld['@graph']);
         $script->textContent=json_encode($ld,JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
     }
-    if ($mode!==''||empty($cfg['indexed'])) {
+    if ($mode!==''||!$db||empty($cfg['indexed'])) {
         foreach ($xp->query('//meta[@name="robots"]') as $meta) $meta->setAttribute('content','noindex,nofollow');
     }
     if (cms_staff() && $mode==='') {
@@ -247,6 +262,13 @@ function cms_public(string $path): void {
     if ($path==='/pqr'||$path==='/pqr/') {
         if (empty($state['modules']['pqr'])) abort_http(404);
         header('Location: '.$cfg['pqr'],true,302);exit;
+    }
+    // Direcciones aún difundidas por el dominio anterior. Evitar mapas competidores.
+    if ($path==='/og-image.jpg') {
+        header('Location: '.$catalog['origin'].'/assets/portada.webp',true,302);exit;
+    }
+    if (in_array($path,['/sitemap-index.xml','/sitemap-0.xml'],true)) {
+        header('Location: '.$catalog['origin'].'/sitemap.xml',true,301);exit;
     }
     if ($path==='/llms.txt') {
         if (empty($cfg['indexed']) || !$db || $mode!=='') abort_http(404);
@@ -281,7 +303,7 @@ function cms_public(string $path): void {
     }
     // Los enlaces históricos desembocan en la colección general sin reenviar
     // la consulta ni enlazar con un escenario individual.
-    if (preg_match(CMS_LEGACY_EXPERIENCE,$path)
+    if (preg_match(CMS_LEGACY_EXPERIENCE,$path,$old) && in_array($old[1],CMS_OLD_ROUTES,true)
         && !isset($catalog['pages'][rtrim($path,'/').'/'])
         && cms_active(CMS_EXPERIENCE,$catalog,$state)) {
         header('Referrer-Policy: no-referrer');
@@ -291,9 +313,10 @@ function cms_public(string $path): void {
         $query=$_SERVER['QUERY_STRING']??'';
         header('Location: '.$path.'/'.($query===''?'':'?'.$query),true,308);exit;
     }
-    if (!$db && in_array($path,['/cotizar/','/cobertura/','/cotizar','/cobertura'],true)) {
+    $canonicalPath=rtrim($path,'/').'/';
+    if (!$db && isset($catalog['pages'][$canonicalPath]) && !in_array($canonicalPath,CMS_FIXED,true)) {
         http_response_code(503);header('Retry-After: 300');
-        echo '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cotizaciones</title><h1>Estamos restableciendo el formulario</h1><p><a href="/atencion/">Contacta a Comercial por teléfono o correo.</a></p></html>';exit;
+        echo '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Servicio temporalmente interrumpido</title><h1>Estamos restableciendo esta página</h1><p><a href="/atencion/">Contacta a Comercial por teléfono o correo.</a></p></html>';exit;
     }
     if (!cms_active($path,$catalog,$state)) {
         http_response_code(404);$path='/404.html';
@@ -355,7 +378,9 @@ function cms_mutate(array $catalog,string $action): void {
         q('INSERT INTO cms_versions(kind,author_id,created_at,summary,snapshot) VALUES(?,?,UTC_TIMESTAMP(),?,?)',
           [$kind,(int)$user['id'],mb_substr($summary,0,255,'UTF-8'),json_encode($state,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
         $id=(int)$db->lastInsertId();
-        q('UPDATE cms_head SET draft=?,published=? WHERE id=1',[$id,$kind==='publicada'?$id:$head['published']]);
+        // Restaurar una publicación no debe destruir trabajo pendiente de otros editores.
+        $keepDraft=$action==='rollback' && $head['draft']!==$head['published'];
+        q('UPDATE cms_head SET draft=?,published=? WHERE id=1',[$keepDraft?$head['draft']:$id,$kind==='publicada'?$id:$head['published']]);
         audit('contenido.'.$action,$id.' · '.$summary);
         $db->commit();
         $_SESSION['flash']=$kind==='publicada'?'Versión '.$id.' publicada.':'Borrador '.$id.' guardado. Aún no cambia el sitio público.';
@@ -391,6 +416,9 @@ function cms_admin(): void {
     $head=cms_head();$stamp=cms_stamp($head);
     $draft=cms_snapshot((int)$head['draft'],$catalog);$live=cms_snapshot((int)$head['published'],$catalog);
     $pending=$head['draft']!==$head['published'];
+    $history=max(1,(int)($_GET['historial']??1));
+    $total=(int)q("SELECT COUNT(*) FROM cms_versions WHERE kind='publicada'")->fetchColumn();
+    $last=max(1,(int)ceil($total/20));$history=min($history,$last);$offset=20*($history-1);
     $selected=$_GET['editar']??'';
     if (!is_string($selected) || ($selected!==''&&!isset($catalog['pages'][$selected]))) abort_http(404);
     ?>
@@ -440,19 +468,39 @@ function cms_admin(): void {
     <?php endforeach;?></div></section>
     <?php if($pending&&$publish): ?>
       <section class="panel"><h2>Publicar el borrador <?= (int)$head['draft'] ?></h2>
+      <ul>
+      <?php foreach ($catalog['modules'] as $id=>$label):
+        if (empty($draft['modules'][$id])===empty($live['modules'][$id])) continue; ?>
+        <li><?=h($label)?> · <?=empty($draft['modules'][$id])?'Apagar':'Activar'?></li>
+      <?php endforeach; foreach ($catalog['pages'] as $path=>$entry):
+        $was=$live['pages'][$path]??[];$now=$draft['pages'][$path]??[];
+        if ($was===$now) continue; ?>
+        <li><strong><?=h($entry['name'])?></strong>
+        <?php if (empty($was['on'])!==empty($now['on'])): ?> · <?=empty($now['on'])?'Apagar':'Activar'?><?php endif;?>
+        <?php foreach ($entry['fields'] as $key=>$default):
+            $old=$was['fields'][$key]??$default;$new=$now['fields'][$key]??$default;
+            if ($old===$new) continue; ?>
+            <p><?=$key==='title'?'Título':'Introducción'?> · <del><?=h($old)?></del> → <ins><?=h($new)?></ins></p>
+        <?php endforeach;?></li>
+      <?php endforeach;?></ul>
       <?=cms_begin('publish',$stamp)?><p>Se aplicarán todas las ediciones pendientes, incluidas las de otros editores.</p>
       <button>Publicar versión <?= (int)$head['draft'] ?></button></form></section>
     <?php endif;?>
     <section class="panel"><h2>Historial de publicación</h2>
       <p>Restaurar publica otra vez los textos y estados de una versión. Los archivos y el diseño se administran desde el repositorio.</p>
-      <?php foreach (q("SELECT id,created_at,summary FROM cms_versions WHERE kind='publicada' ORDER BY id DESC LIMIT 20")->fetchAll() as $row): ?>
+      <?php foreach (q("SELECT id,created_at,summary FROM cms_versions WHERE kind='publicada' ORDER BY id DESC LIMIT 20 OFFSET ".$offset)->fetchAll() as $row): ?>
       <div class="row"><p><strong>Versión <?= (int)$row['id']?></strong> · <?=h($row['summary'])?> · <?=h($row['created_at'])?> UTC</p>
       <?php if($publish&&(int)$row['id']!==(int)$head['published']): ?>
       <?=cms_begin('rollback',$stamp)?><input type="hidden" name="version" value="<?=(int)$row['id']?>">
-      <label><input type="checkbox" required> Reemplazar el sitio y el borrador</label>
+      <label><input type="checkbox" required> Restaurar el sitio público y conservar cualquier borrador pendiente</label>
       <button class="secondary">Restaurar versión <?=(int)$row['id']?></button></form>
       <?php endif;?></div>
       <?php endforeach; ?>
+      <?php if($last>1):?><nav class="row" aria-label="Historial">
+      <?php if($history>1):?><a href="?historial=<?=$history-1?>">Más recientes</a><?php endif;?>
+      <span><?=$history?> de <?=$last?></span>
+      <?php if($history<$last):?><a href="?historial=<?=$history+1?>">Más antiguas</a><?php endif;?>
+      </nav><?php endif;?>
     </section>
     <?php
 }

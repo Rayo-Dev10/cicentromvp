@@ -1,12 +1,32 @@
 <?php
 declare(strict_types=1);
-/** Ajustes de presentación para las dos versiones de la plantilla de PQRS.
- * Los nombres de campos, opciones de enrutamiento, consentimiento y envío se
- * conservan. La plantilla original también sirve al subdominio independiente.
+/** Adaptador de las versiones 2 y 3 hasta completar el despliegue de Apps Script.
+ * El formulario permanece deshabilitado hasta el final del script que intercepta el envío.
+ * La versión 4 ya incorpora el control también en la entrada independiente.
  */
 function pqrs_copy(string $html):string {
+    if(str_contains($html,'data-pqrs="4"'))return $html;
     $privacy='<a href="/privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a>';
-    $contact='<a href="/atencion/" target="_blank" rel="noopener">canales de atención</a>';
+    $contact='<a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a>';
+    $alternate='<div id="pqrs-alternate" class="pqrs-help"><h2>¿No aparece el formulario?</h2>'.
+        '<p>Activa JavaScript y recarga la página o utiliza nuestros <a href="/atencion/">canales de atención</a>.</p>'.
+        '<p>Para consultar un radicado, escribe a '.$contact.' con el número. Evita reenviar soportes.</p></div>';
+    if(stripos($html,'<form')!==false){
+        if(substr_count($html,'<form novalidate>')!==1 || substr_count($html,'</form>')!==1 ||
+           substr_count($html,'<script>')!==1 || substr_count($html,'</script>')!==1){
+            return '<!doctype html><html lang="es"><meta charset="utf-8"><title>Atención | C.I. Centro</title>'.$alternate.'</html>';
+        }
+        // Las versiones anteriores calculaban la hora al recibir la respuesta.
+        // Usar la marca almacenada si está disponible y nunca inventar una hora.
+        $html=preg_replace('~q\(["\x27]#stamp["\x27]\)\.textContent=e\.tipo\.value[^;]+;~',
+            'q("#stamp").textContent=result.fecha?"Registro del "+result.fecha+" (hora de Colombia)":"";', $html);
+        $html=strtr($html,[
+            '<form novalidate>'=>$alternate.'<form hidden novalidate method="post" action="/pqr/enviar.php"><fieldset disabled id="pqrs-guard">',
+            '</form>'=>'</fieldset></form>',
+            '</script>'=>"
+;(()=>{const g=document.getElementById('pqrs-guard');if(typeof g.form.onsubmit==='function'){g.disabled=false;g.form.hidden=false;document.getElementById('pqrs-alternate').hidden=true;}})();</script>",
+        ]);
+    }
     return strtr($html,[
         '</style>'=>'a{color:#332b84;font-weight:600;text-underline-offset:3px}a:focus-visible{outline:3px solid #453d90;outline-offset:3px}.pqrs-help{font-size:15px;padding:12px 16px;background:#f3f5fa;border-radius:9px}.pqrs-help a{display:inline-block}article #stamp{margin-top:6px}article button{margin-top:8px}</style>',
         'Radique su solicitud'=>'Radica tu solicitud',
@@ -15,7 +35,7 @@ function pqrs_copy(string $html):string {
         '¿Cómo podemos ayudarle?'=>'¿Cómo podemos ayudarte?',
         '<p>Complete todos los campos salvo los marcados como opcionales.</p>'=>
             '<p>Usa el correo que prefieras, sin iniciar sesión. Completa los campos obligatorios y guarda el número de radicado que verás al finalizar.</p>'.
-            '<p class="pqrs-help">¿Ya tienes un radicado? Comunícate con el área correspondiente por nuestros '.$contact.' e indica ese número.</p>',
+            '<p class="pqrs-help">¿Ya tienes un radicado? Indica el número a '.$contact.'. Evita reenviar soportes.</p>',
         'Procesos relacionados · elija uno o varios'=>'Áreas relacionadas · elige una o varias',
         '¿Cuál proceso?'=>'¿Con qué otra área o tema se relaciona?',
         'Indique qué ocurrió y dónde. Si aplica, incluya la remisión.'=>
@@ -31,9 +51,10 @@ function pqrs_copy(string $html):string {
         'Indique el medio'=>'Indica el medio de contacto',
         '<h2 tabindex="-1">Revise su solicitud</h2>'=>'<h2 tabindex="-1">Revisa tu solicitud</h2>'.
             '<p>Verifica tus datos de contacto y el contenido de la solicitud. Para corregir algo, selecciona «Atrás».</p>',
+        'de acuerdo con su Política de Tratamiento de Datos Personales.'=>'según los fines descritos en el aviso de privacidad.',
         '<label><input type="checkbox" name="acepto"'=>'<p>'.$privacy.' (se abre en otra pestaña).</p><label><input type="checkbox" name="acepto"',
         '<p>Conserve este número para consultar su caso con C.I. Centro.</p>'=>'<p>Guarda tu número de radicado.</p>',
-        '<p id="stamp"></p>'=>'<p id="stamp"></p><p>Para hacer seguimiento, elige el área que atiende tu solicitud en nuestros '.$contact.' y comunica tu número de radicado.</p>',
+        '<p id="stamp"></p>'=>'<p id="stamp"></p><p>Para hacer seguimiento, indica tu radicado a '.$contact.'. Evita reenviar soportes.</p>',
         'Seleccione al menos un proceso.'=>'Elige al menos un área.',
         'Seleccione un PDF, JPG o PNG de hasta 10 MB.'=>'Elige un archivo PDF, JPG o PNG de hasta 10 MB.',
         'Revise el dominio del correo.'=>'Revisa que el correo esté completo.',
@@ -45,6 +66,9 @@ function pqrs_copy(string $html):string {
 }
 function pqrs_channel(string $path):void {
     global $cfg,$db;
+    header('Cache-Control: private, no-store');
+    header('Referrer-Policy: no-referrer');
+    header('X-Robots-Tag: noindex, nofollow');
     $write=$path==='/pqr/enviar.php';
     if(!$db){
         if($write) abort_http(503);
@@ -53,7 +77,6 @@ function pqrs_channel(string $path):void {
     $mode=cms_preview();
     $state=cms_get_public_state(cms_catalog(),$mode);
     if(empty($state['modules']['pqr'])) abort_http(404);
-    header('X-Robots-Tag: noindex, nofollow');
     $root=dirname(__DIR__,2).'/cicentro-pqrs/web';
     if($write){
         if($_SERVER['REQUEST_METHOD']!=='POST') abort_http(405);
@@ -70,8 +93,12 @@ function pqrs_channel(string $path):void {
     $nonce=base64_encode(random_bytes(24));
     $html=preg_replace('/<!--.*?-->/s','',$html);
     $html=pqrs_copy($html);
-    $html=str_replace('onclick="window.print()"','id="print-ticket"',$html);
-    $html=str_replace('<script>','<script nonce="'.$nonce.'">document.getElementById("print-ticket")?.addEventListener("click",()=>window.print());',$html);
+    $print='';
+    if(str_contains($html,'onclick="window.print()"')){
+        $html=str_replace('onclick="window.print()"','id="print-ticket"',$html);
+        $print='document.getElementById("print-ticket")?.addEventListener("click",()=>window.print());';
+    }
+    $html=str_replace('<script>','<script nonce="'.$nonce.'">'.$print,$html);
     header("Content-Security-Policy: default-src 'self'; script-src 'nonce-$nonce'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
     header('Content-Type: text/html; charset=UTF-8');
     echo $html;exit;

@@ -69,8 +69,15 @@
 @media(prefers-reduced-motion:reduce),print{
  .brand-loop .brand-track{animation:none;width:100%;display:block}
  .brand-loop .brand-track ul{flex-wrap:nowrap}
- .brand-loop .brand-track [aria-hidden],.brand-tools button,.field-tabs{display:none}
+ .brand-loop .brand-track [aria-hidden]{display:none}
  .brand-loop .brand-window{overflow:hidden;mask-image:none}
  .field-rows .ic{transition:none}
 }
-@media print{.brand-window,.brand-loop .brand-window{overflow:visible}.brand-track ul,.brand-loop .brand-track ul{width:100%;flex-wrap:wrap;justify-content:center}.brand-tools{display:none}}
+@media print{.field-tabs,.brand-tools .brand-paging{display:none}.brand-window,.brand-loop .brand-window{overflow:visible}.brand-track ul,.brand-loop .brand-track ul{width:100%;flex-wrap:wrap;justify-content:center}.brand-tools{display:none}}
+
+.brand-tools .brand-paging{display:flex;align-items:center;justify-content:center;gap:12px}
+.brand-tools .brand-paging button{position:static;min-width:44px;min-height:44px}
+.brand-tools .brand-paging .brand-step{font-size:1.35rem}
+.brand-tools .brand-paging .brand-step::before{content:none}
+.brand-tools .brand-step:focus-visible,.brand-window:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.brand-note{margin:10px auto 0;max-width:68ch;color:var(--text);font-size:.95rem}

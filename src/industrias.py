@@ -2,9 +2,9 @@
 
 SECTORES = {
     'mineria': {
-        'titulo': 'ACPM para maquinaria minera',
-        'entrada': 'Llevamos combustible hasta los equipos en los frentes autorizados de la mina o al tanque de la operación. En la entrega directa queda registrado cuánto recibió cada máquina.',
-        'resumen': 'Suministro a excavadoras y equipos de acarreo, con identificación del equipo que recibe el ACPM.',
+        'titulo': 'Combustible y mantenimiento para minería',
+        'entrada': 'Identifica qué equipos trabajan en cada frente. Puedes programar ACPM, revisar referencias de lubricantes y urea o coordinar el mantenimiento durante una parada.',
+        'resumen': 'Combustible, lubricantes y mantenimiento por frente de explotación.',
         'modalidad': 3,
         'escenarios': [
             ('Excavación y cargue', 'La entrega a boca de máquina permite abastecer la excavadora donde trabaja. Evaluamos con el operador en qué momento del turno puede recibir el combustible.'),
@@ -27,9 +27,9 @@ SECTORES = {
         'cta': 'Cotizar para mi mina',
     },
     'infraestructura': {
-        'titulo': 'ACPM para obras viales',
-        'entrada': 'Abastecemos maquinaria a lo largo del corredor vial y tanques en campamentos de obra. Coordinamos el lugar de entrega con el residente según el avance de los trabajos.',
-        'resumen': 'Entrega a equipos de pavimentación en el tramo activo o a granel en el campamento de obra.',
+        'titulo': 'Servicios para obras viales',
+        'entrada': 'Cuando el frente avanza, cambian los accesos y los puntos de recibo. Revisa las opciones de suministro, almacenamiento, urea y verificación de cada entrega.',
+        'resumen': 'ACPM, almacenamiento y control de entregas a medida que avanza la vía.',
         'modalidad': 3,
         'escenarios': [
             ('Pavimentación', 'El lugar donde termina la jornada puede quedar lejos del campamento. Evaluamos la entrega en el tramo donde quedan la pavimentadora y los compactadores.'),
@@ -51,9 +51,9 @@ SECTORES = {
         'cta': 'Cotizar para mi obra vial',
     },
     'industria': {
-        'titulo': 'ACPM a granel para tu planta',
-        'entrada': 'Suministramos ACPM al tanque de tu instalación industrial. La programación se acuerda con la planta según su ritmo de producción y los horarios de recepción de proveedores.',
-        'resumen': 'Reposición de tanques de planta, suministro por turnos y evaluación de instalaciones de almacenamiento.',
+        'titulo': 'Energía y mantenimiento para tu planta',
+        'entrada': 'Compara la generación solar por nave y turno. Si tu planta usa combustible almacenado, revisa también los tanques, la microfiltración y el mantenimiento en las paradas de producción.',
+        'resumen': 'Energía solar, tanques y mantenimiento para plantas industriales.',
         'modalidad': 4,
         'escenarios': [
             ('Producción continua', 'Para un suministro recurrente, evaluamos el volumen y la frecuencia de las visitas según lo que la planta puede recibir en cada cita.'),
@@ -75,9 +75,9 @@ SECTORES = {
         'cta': 'Cotizar entrega en planta',
     },
     'obra-civil': {
-        'titulo': 'ACPM para maquinaria de obra',
-        'entrada': 'Abastecemos los equipos que trabajan en tu obra, desde la excavación hasta el urbanismo. Puedes solicitar combustible para una etapa puntual o para varios frentes del proyecto.',
-        'resumen': 'ACPM a boca de máquina para excavación, cimentación y obras de urbanismo, con registro por equipo.',
+        'titulo': 'Combustibles y suministros para obra civil',
+        'entrada': 'Las necesidades de una excavación cambian al iniciar la estructura. Agrupa las entregas de combustible, la urea, los insumos y la formación de las cuadrillas por etapa.',
+        'resumen': 'ACPM, insumos y formación según la etapa de construcción.',
         'modalidad': 3,
         'escenarios': [
             ('Excavación', 'La excavadora puede permanecer en el predio mientras las volquetas salen a descargar material. Coordinamos la visita según los equipos que estarán disponibles en la obra.'),
@@ -99,9 +99,9 @@ SECTORES = {
         'cta': 'Cotizar para mi obra',
     },
     'agro': {
-        'titulo': 'ACPM para el campo y la cosecha',
-        'entrada': 'Llevamos ACPM a la maquinaria agrícola o al tanque de la finca. Evaluamos la ruta hasta el predio y la frecuencia de entrega que requiere cada temporada.',
-        'resumen': 'Suministro en finca para tractores, cosechadoras y equipos de riego, según el calendario agrícola.',
+        'titulo': 'Energía para el campo y la cosecha',
+        'entrada': 'Una cosecha concentra el consumo de maquinaria en pocas semanas. Para preparar la temporada, compara el suministro en campo y los lubricantes con las necesidades de energía solar de las instalaciones.',
+        'resumen': 'Combustible, lubricantes y energía solar durante el ciclo agrícola.',
         'modalidad': 3,
         'escenarios': [
             ('Preparación del suelo', 'Cuando un tractor trabaja en varias fincas, el punto de entrega puede cambiar con la labor del día. Coordinamos la visita con quien administra el predio donde estará la máquina.'),
@@ -123,9 +123,9 @@ SECTORES = {
         'cta': 'Cotizar para mi finca',
     },
     'avicola': {
-        'titulo': 'ACPM para granjas avícolas',
-        'entrada': 'Evaluamos el suministro a plantas eléctricas de granjas, incubadoras y centros de clasificación. Coordinamos la recepción en el punto autorizado por cada establecimiento.',
-        'resumen': 'Combustible para plantas de respaldo en granjas e incubadoras con ingreso restringido a proveedores.',
+        'titulo': 'Energía para granjas avícolas',
+        'entrada': 'Identifica las cargas que deben seguir operando en cada galpón. Revisa por separado la generación solar durante el día, el respaldo eléctrico y el mantenimiento de la planta.',
+        'resumen': 'Energía solar, respaldo y mantenimiento para galpones y equipos.',
         'modalidad': 22,
         'escenarios': [
             ('Incubadoras', 'Una prueba de la planta eléctrica y una interrupción prolongada dejan necesidades de reposición distintas. Cotizamos el volumen que la sede necesita recuperar en su depósito.'),
@@ -147,9 +147,9 @@ SECTORES = {
         'cta': 'Cotizar para mi granja',
     },
     'transporte': {
-        'titulo': 'ACPM para patios de flota',
-        'entrada': 'Suministramos ACPM al tanque de tu base y evaluamos la entrega directa a los vehículos que coinciden en el patio. La modalidad define el detalle que recibes por placa.',
-        'resumen': 'Entrega a granel en la base o abastecimiento por vehículo durante la permanencia de la flota en patio.',
+        'titulo': 'Abastecimiento y productos para flotas',
+        'entrada': 'Coordina las ventanas de llegada al patio con la reposición del tanque. Consulta también lubricantes, urea e insumos por referencia y tipo de vehículo.',
+        'resumen': 'Inventario del patio, lubricantes y urea para distintas flotas.',
         'modalidad': 4,
         'escenarios': [
             ('Carga de larga distancia', 'Recibir en el tanque del patio permite abastecer la base aunque parte de la flota siga en carretera. Tu operación administra las salidas a medida que regresan los vehículos.'),
@@ -171,9 +171,9 @@ SECTORES = {
         'cta': 'Cotizar para mi flota',
     },
     'energia': {
-        'titulo': 'ACPM para generación eléctrica',
-        'entrada': 'Evaluamos el suministro para plantas que operan de forma regular, pruebas de respaldo y cortes programados. También puedes consultar la reposición de combustible después de una interrupción.',
-        'resumen': 'ACPM para generadores en operación regular, pruebas de planta y paradas eléctricas programadas.',
+        'titulo': 'Respaldo eléctrico y gestión de reservas',
+        'entrada': 'Cada grupo electrógeno tiene una autonomía y un régimen de operación distintos. Evalúa la reposición de ACPM, el almacenamiento y la condición del producto en reserva.',
+        'resumen': 'Autonomía, almacenamiento y microfiltración para plantas eléctricas.',
         'modalidad': 22,
         'escenarios': [
             ('Generación regular', 'Cuando la planta trabaja a diario, la cantidad que recibe el depósito por visita nos permite estudiar una frecuencia de suministro.'),
@@ -195,9 +195,9 @@ SECTORES = {
         'cta': 'Cotizar respaldo eléctrico',
     },
     'telecomunicaciones': {
-        'titulo': 'ACPM para estaciones de red',
-        'entrada': 'Evaluamos la reposición de ACPM en plantas de respaldo de estaciones y nodos de red. La propuesta tiene en cuenta los sitios que pueden recibir una visita en la misma jornada.',
-        'resumen': 'Reposición para estaciones urbanas y rurales, con visitas coordinadas según los permisos de cada sitio.',
+        'titulo': 'Respaldo para redes de telecomunicaciones',
+        'entrada': 'Distingue las estaciones por acceso, autonomía y frecuencia de visita. Así puedes priorizar el abastecimiento, los suministros y la revisión del combustible en puntos remotos.',
+        'resumen': 'Respaldo, insumos y atención de estaciones en distintas ubicaciones.',
         'modalidad': 22,
         'escenarios': [
             ('Estaciones rurales', 'La viabilidad de la entrega depende del acceso hasta el depósito. Revisamos con el operador de la red qué sitios admiten el ingreso de un vehículo de suministro.'),
@@ -219,9 +219,9 @@ SECTORES = {
         'cta': 'Cotizar para mi red',
     },
     'comercio': {
-        'titulo': 'ACPM para sedes comerciales',
-        'entrada': 'Cotizamos combustible para las plantas de respaldo de tiendas, centros comerciales y bodegas. Coordinamos la visita con la administración que autoriza el ingreso al punto de recepción.',
-        'resumen': 'Reposición de ACPM para plantas de emergencia en tiendas, centros comerciales y centros de distribución.',
+        'titulo': 'Energía para tus sedes comerciales',
+        'entrada': 'Compara el consumo eléctrico de cada local durante las horas de sol. Identifica además qué equipos requieren respaldo y en qué horarios puedes recibir suministros o programar mantenimiento.',
+        'resumen': 'Energía solar, respaldo y mantenimiento por establecimiento.',
         'modalidad': 22,
         'escenarios': [
             ('Centros comerciales', 'Para la planta común del edificio atendemos la solicitud de la administración. Si un local tiene su propio generador, el comercio puede cotizar la reposición de ese depósito por separado.'),

@@ -32,7 +32,7 @@ function ci_user_send(int $id,string $email,string $url,string $code): string {
     global $db,$cfg;
     $pulso=$cfg['app']==='pulso';
     $brand=$pulso?'CI Pulso':'Panel web de C.I. Centro';
-    $help=$pulso?'Logística en liderlogistica@cicentro.com.co':'Comercial en comercial@cicentro.com.co';
+    $help=$pulso?'Logística en liderlogistica@cicentro.com.co':'Comercial en lidercomercial@cicentro.com.co';
     $body="Te invitamos a activar tu cuenta en $brand. Tienes 24 horas para usar el código de esta invitación.\n\n"
         ."1. Abre el formulario de activación en esta dirección.\n$url\n\n"
         ."2. Escribe el correo donde recibiste esta invitación y pega el código completo.\n\n$code\n\n"

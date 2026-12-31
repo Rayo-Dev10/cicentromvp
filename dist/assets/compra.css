@@ -62,7 +62,7 @@ body{margin:0}
  .cp-intro h1+p{margin-bottom:12px}
  .cp-intro{display:contents}
  .cp-intro h1,.cp-intro h1+p{margin:0}
- .cp-intro .cp-help,.cp-related{order:1}
+ .cp-intro .cp-help,.cp-related{margin-block:0}
  .cp-related{margin:0}
 }
 @media(max-width:620px){
@@ -87,3 +87,10 @@ body{margin:0}
 @media(max-width:350px){
  .cp select[name=modalidad]{letter-spacing:-.035em}
 }
+.cp #cp-selection{border-left:4px solid #ffdf24;background:white;padding:12px 16px}
+.cp #cp-additional fieldset{min-inline-size:0;border:0;border-top:1px solid #ccd1df;padding:12px 0;margin:0 0 1rem}
+.cp #cp-additional legend{font-weight:800;line-height:1.25;padding-right:.75rem;font-size:1.15rem}
+.cp #cp-additional label{margin:12px 0}
+.cp #cp-summary h3{overflow-wrap:anywhere;margin:1.25rem 0 .5rem}
+.cp #cp-summary dl{margin-top:.5rem}
+.cp #cp-linea:disabled{opacity:1;color:inherit;background:#e8eaf4}

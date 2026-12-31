@@ -26,7 +26,8 @@ def package(out,site,portal,pqr,settings=False,index=False):
             shutil.copy2(SRC/file,web/('.htaccess' if file=='htaccess' else file))
         files=['layout','auth','db','users']
         if is_site:
-            files+=['cms','leads','aviso','pqrs']
+            shutil.copy2(SRC/'migrations/seguimiento_comercial.sql',app)
+            files+=['cms','leads','aviso','notificar','pqrs']
             subprocess.run([sys.executable,'-B',str(ROOT/'build.py'),'--live','--host',site,'--portal',portal,
                             '--pqr-url',pqr,'--out',str(app/'pages')],check=True)
             assets=app/'pages/assets'
@@ -60,7 +61,7 @@ return [
  'app'=>'{target}', 'origin'=>'{site if is_site else portal}',
  'indexed'=>{'true' if index and is_site else 'false'},
  'local_pqr'=>true, 'pqr'=>'{site}/pqr', 'fallback_pqr'=>'{pqr}/',
- 'notify'=>[],
+ 'notify'=>{"['lidercomercial@cicentro.com.co']" if is_site else '[]'},
  'dsn'=>'mysql:host={host};dbname={db};charset=utf8mb4',
  'dbuser'=>'{db}', 'key'=>'{secrets.token_hex(32)}'
 ];

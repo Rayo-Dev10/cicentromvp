@@ -5,10 +5,32 @@
     const originals = rail.querySelector('ul');
     const control = section.querySelector('button');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const viewport=section.querySelector('.brand-window');
+    const previous=section.querySelector('[data-logo-prev]');
+    const next=section.querySelector('[data-logo-next]');
+    function move(direction){
+      const step=originals.firstElementChild.getBoundingClientRect().width;
+      if (reduced.matches) {
+        viewport.scrollBy({left:direction*step,behavior:'instant'});
+        return;
+      }
+      const animation=rail.getAnimations().find(item=>item.animationName==='brand-loop');
+      if(!animation)return;
+      const duration=animation.effect.getTiming().duration;
+      animation.currentTime=(Number(animation.currentTime)+duration+direction*duration*step/originals.offsetWidth)%duration;
+    }
+    previous.hidden=next.hidden=false;
+    previous.addEventListener('click',()=>move(-1));
+    next.addEventListener('click',()=>move(1));
+    viewport.addEventListener('keydown',ev=>{
+      if(!['ArrowLeft','ArrowRight'].includes(ev.key))return;
+      ev.preventDefault();move(ev.key==='ArrowLeft'?-1:1);
+    });
     const flow = () => {
       rail.querySelector('ul[aria-hidden]')?.remove();
       section.classList.toggle('brand-loop', !reduced.matches);
       control.hidden = reduced.matches;
+      viewport.scrollLeft=0;
       if (reduced.matches) return;
       const copy = originals.cloneNode(true);
       copy.setAttribute('aria-hidden', 'true');
@@ -24,6 +46,7 @@
     });
     reduced.addEventListener('change', flow);
     flow();
+    new ResizeObserver(()=>{rail.style.setProperty('--duration',originals.offsetWidth/27+'s')}).observe(originals);
   }
 
   const tabs = document.querySelector('.field-tabs');
@@ -41,7 +64,7 @@
       }
     }
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.scene === which));
-    document.querySelector('.field-count').textContent = total + ' situaciones de suministro';
+    document.querySelector('.field-count').textContent = total + ' situaciones de operación';
   }
   function follow() {
     const panel = document.getElementById(location.hash.slice(1));

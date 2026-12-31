@@ -144,7 +144,7 @@ def nav(pageid):
 def footer():
  def col(n,ls):return '<div><h3>'+n+'</h3>'+''.join(a(i,t) for i,t in ls if CASE or i!=23)+'</div>'
  return f'''<footer><div class="wrap">
-<div class="footgrid"><div><h3>C.I. Centro Combustibles</h3><p>Km 11, vía al Magdalena<br>Manizales, Caldas · Colombia</p><a href="tel:+573128711065">+57 312 871 1065</a><a href="mailto:comercial@cicentro.com.co">comercial@cicentro.com.co</a></div>
+<div class="footgrid"><div><h3>C.I. Centro Combustibles</h3><p>Km 11, vía al Magdalena<br>Manizales, Caldas · Colombia</p><a href="tel:+573128711065">+57 312 871 1065</a><a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a></div>
 {col('Soluciones',[(2,'Servicios y productos'),(5,'Sectores'),(8,'Cómo entregamos'),(13,'Cobertura'),(14,'Cotización')])}
 {col('Empresa',[(12,'Quiénes somos'),(23,'Experiencias'),(16,'Ficha para Compras'),(24,'Guías técnicas'),(26,'Calidad y seguridad')])}
 {col('Canales',[(15,'Atención'),(PQR,'Radicar PQRS'),(10,'CI Pulso'),(SUMINISTROS,'Suministros industriales'),(UNIVERSIDAD,'Universidad para colaboradores'),('https://instagram.com/ci_centro','Instagram')])}</div>
@@ -208,14 +208,16 @@ SCENES={
  'Tanques y reservas':('tanque','¿Cuándo conviene reponer el inventario?'),
  'Energía de respaldo':('campo-energia','¿Qué reserva necesita la planta eléctrica?'),
  'Instalaciones':('operador','¿Qué revisar antes de intervenir un sistema?'),
- 'Control de entregas':('tirilla','¿Cómo cruzar cada entrega con su soporte?')
+ 'Control de entregas':('tirilla','¿Cómo cruzar cada entrega con su soporte?'),
+ 'Decisiones de compra':('linea-solar','¿Qué conviene comparar antes de contratar?')
 }
 def brand_file(m):return '/assets/marca-empresa-'+m['slug']+'.webp'
 def brand_graph():
  items=[]
  for n,m in enumerate(MARCAS,1):
   org={'@type':'Organization','name':m['nombre'],'logo':HOST+brand_file(m)}
-  if m['web'].startswith('https://'):org['url']=m['web']
+  if m.get('perfil'):org['sameAs']=[m['web']]
+  elif m['web'].startswith('https://'):org['url']=m['web']
   if m['legal']:org['legalName']=m['legal']
   items.append({'@type':'ListItem','position':n,'item':org})
  return {'@type':'ItemList','@id':HOST+'/#referencias','name':BRAND_TITLE,'numberOfItems':len(items),'itemListElement':items}
@@ -223,7 +225,7 @@ def customer_marks():
  if not CASE:return ''
  def mark(m):
   label=esc(m['nombre'])
-  img=f'<img src="{brand_file(m)}" alt="{label}" width="{m["w"]}" height="{m["h"]}" style="transform:translateY({m["dy"]}px)" decoding="async" fetchpriority="low">'
+  img=f'<img src="{brand_file(m)}" alt="{label}" width="{m["w"]}" height="{m["h"]}" style="transform:translateY({m["dy"]}px)" loading="lazy" decoding="async" fetchpriority="low">'
   if m['slug']=='m3tracom':
    return f'<li class="brand-symbol">{img}<strong aria-hidden="true">{label}</strong></li>'
   return '<li>'+img+'</li>'
@@ -235,18 +237,22 @@ def customer_marks():
  names=''.join(map(entry,sorted(MARCAS,key=lambda m:m['nombre'].casefold())))
  return f'''<section id="referencias" class="wrap references" data-module="casos" aria-labelledby="brands-label">
  <h2 id="brands-label">{BRAND_TITLE}</h2>
+ <p class="brand-note">Referencias de empresas y marcas vinculadas a las sedes y proyectos que hemos atendido.</p>
  <div class="brand-window" role="group" aria-label="Logos de empresas" tabindex="0"><div class="brand-track"><ul>{marks}</ul></div></div>
- <div class="brand-tools"><button type="button" aria-label="Pausar el movimiento de los logos" hidden>Pausar</button>
+ <div class="brand-tools"><div class="brand-paging"><button type="button" aria-label="Pausar el movimiento de los logos" hidden>Pausar</button>
+ <button type="button" class="brand-step" aria-label="Logo anterior" data-logo-prev hidden>←</button>
+ <button type="button" class="brand-step" aria-label="Logo siguiente" data-logo-next hidden>→</button></div>
  <details><summary>Ver las {len(MARCAS)} empresas</summary><ul>{names}</ul></details></div></section>'''
 def case_links(i):
  rows={6:[0,1,23],7:[3,5,22],27:[2,8,20]}.get(i,[0,8,12,20])
  def link(row):
   pic=SCENES[row['familia']][0]
+  if i==6 and row is EXPERIENCIAS[1]:pic='campo-obra-civil'
   return a(23,photo(pic,'','case-view')+'<strong>'+esc(row['titulo'])+'</strong><span>'+row['familia']+'</span>'+ic('plus'),'','#'+row['slug'])
  return '<div class="case-index">'+''.join(link(EXPERIENCIAS[n]) for n in rows)+'</div>'+links(a(23,'Explorar todas las experiencias','line'))
 def field_experience():
- body=mast('Experiencias','Así resolvemos el suministro en campo',
-  '¿Necesitas abastecer equipos en movimiento, calcular una reserva o conciliar las entregas de varias obras? Explora cómo organizamos el suministro en cada situación.',image='viaducto')
+ body=mast('Experiencias','Decisiones en campo y en planta',
+  'Conoce cómo coordinamos las entregas y revisa ejemplos de compra para tu operación. Las situaciones se presentan sin identificar a clientes, sedes o contratos.',image='viaducto')
  filters='<button type="button" data-scene="0" aria-pressed="true">Todas</button>'
  groups=''
  for n,(family,(pic,question)) in enumerate(SCENES.items(),1):
@@ -261,10 +267,16 @@ def field_experience():
    opened=' open' if not rows and n==1 else ''
    rows+=f'''<details id="{item['slug']}"{opened}><summary>{esc(item['titulo'])}{ic("plus")}</summary>
    <div>{story_html}<p>{esc(item['necesidad'])}</p><p>{esc(item['respuesta'])}</p><p class="outcome">{esc(item['valor'])}</p>{actions}</div></details>'''
-  groups+=f'''<section class="field-set" data-group="{n}"><div>{photo(pic,'','field-photo',n==1)}{kicker(family)}
+  if family=='Decisiones de compra':
+   for key in ('solar','mantenimiento','respaldo','urea','microfiltracion','suministros','lubricantes','formacion','calidad','almacenamiento'):
+    item=GUIAS[key]
+    rows+=f'''<details id="ejemplo-{key}" data-service="{paths[LINE_IDS[key]]}"><summary>{esc(item['titulo'])}{ic('plus')}</summary>
+    <div><p class="field-example"><strong>Ejemplo de compra</strong>{esc(item['ejemplo'])}</p><p class="outcome">{esc(item['pregunta'])}</p>
+    {links(a(LINE_IDS[key],esc(PORTAFOLIO[key]['nombre']),'line'),a(24,'Comparar propuestas','line','#guia-'+key))}</div></details>'''
+  groups+=f'''<section class="field-set" data-has-services data-group="{n}"><div>{photo(pic,'','field-photo',n==1)}{kicker(family)}
   <h2>{question}</h2></div><div class="field-rows">{rows}</div></section>'''
  return body+f'''<div class="wrap experience"><div class="field-tabs" role="group" aria-label="Filtrar por necesidad" hidden>{filters}</div>
- <div role="status" class="field-count"></div>{groups}</div>'''+quote('¿Cómo es tu operación?')
+ <div role="status" class="field-count"></div>{groups}</div>'''+quote('¿Cómo es tu operación?','','Indica la sede y el servicio que buscas. Te ayudamos a preparar una solicitud para una o varias áreas.')
 
 from src.proveedor import LINEAS
 from src.portafolio import PORTAFOLIO
@@ -285,7 +297,7 @@ def request_line(slug,label='Solicitar cotización',style='ink'):
  if LIVE:return ct(14,label,style,'?linea='+slug)
  from urllib.parse import quote as encode
  text=LINEAS[slug]
- return ct('mailto:comercial@cicentro.com.co?subject='+encode('Consulta de '+text.etiqueta)+'&body='+encode(text.solicitud),'Escribir a Comercial',style)
+ return ct('mailto:lidercomercial@cicentro.com.co?subject='+encode('Consulta de '+text.etiqueta)+'&body='+encode(text.solicitud),'Escribir a Comercial',style)
 
 def intro_links():
  groups=''
@@ -307,7 +319,7 @@ def catalogue():
    info=f"""<div class="pf-ctitle"><h2>{esc(line['nombre'])}</h2>{ic('arr')}</div><p>{esc(line['resumen'])}</p>"""
    tiles+=f'<article data-service="{paths[LINE_IDS[slug]]}" data-family="{group}">'+a(LINE_IDS[slug],pic+info)+'</article>'
  return f'''<section class="wrap pf-catalog"><div class="pf-head"><div>{kicker("Portafolio")}<h1>Soluciones para tu operación</h1></div>
- <p>Elige el servicio que necesitas para conocer su alcance y preparar tu cotización. Si compras para varias áreas, puedes reunirlas en la {a(16,"ficha de proveedor","line")}.</p></div>
+ <div><p>Elige un servicio para conocer el alcance y preparar tu cotización. Puedes reunir varias líneas en una sola solicitud.</p>{a(16,"Armar mi ficha de proveedor","line")}</div></div>
  <div class="pf-tabs" role="group" aria-label="Filtrar soluciones" hidden>{tabs}</div>
  <span class="pf-announce" role="status"></span><div class="pf-products">{tiles}</div></section>'''
 
@@ -340,7 +352,7 @@ def sector_services(i):
   line=PORTAFOLIO[key]
   label=esc(line['nombre'])
   rows+=f'''<article id="aplicacion-{key}" data-service="{paths[LINE_IDS[key]]}">
-  {photo(line['imagen'])}<div><h3>{a(LINE_IDS[key],label+ic("arr"))}</h3><p>{esc(GUIAS[key]['sectores'][slug])}</p>
+  {photo('flota' if i==31 and key=='respaldo' else line['imagen'])}<div><h3>{a(LINE_IDS[key],label+ic("arr"),'','?sector='+slug)}</h3><p>{esc(GUIAS[key]['sectores'][slug])}</p>
   {a(14,'Solicitar cotización','line','?linea='+key+'&sector='+slug) if LIVE else a(16,'Ficha para Compras','line','?lineas='+key)}</div></article>'''
  return f'<section id="compras-sector" class="wrap pf-sector" data-has-services><h2>Decisiones de compra en {esc(SECTOR_VIEW[i][0].lower())}</h2><div>{rows}</div></section>'
 
@@ -359,20 +371,23 @@ def buying_guides():
 
 home=f'''<section class="home">
 {photo("portada","","landscape",True)}
-<div class="wrap intro">{kicker('Logística de combustibles en Colombia')}
-<h1><span data-edit="p1.title">Combustible a boca de máquina</span><span aria-hidden="true">.</span></h1>
-<p>Suministramos ACPM a obras, minas y plantas industriales. Conoce también los servicios y productos para tu operación.</p>
+<div class="wrap intro">{kicker('C.I. Centro · Colombia')}
+<h1><span data-edit="p1.title">Energía y servicios industriales</span><span aria-hidden="true">.</span></h1>
+<p>Llevamos ACPM a boca de máquina y a tanque. También atendemos proyectos de energía solar, respaldo eléctrico, instalaciones y mantenimiento.</p>
 {links(ct(14,"Solicitar cotización"),ct(2,"Ver soluciones","glass"))}</div>
 <div class="quick"><div class="wrap">{a(13,ic('pin')+'Consultar cobertura')}{a(16,ic('doc')+'Ficha para Compras')}{a(PQR,ic('headset')+'Radicar PQRS')}</div></div></section>
 {customer_marks()}{intro_links()}<section class="wrap band" data-module="sectores">{kicker('Sectores')}<div class="spread"><h2>¿En qué sector trabajas?</h2>{a(5,'Explorar sectores','line')}</div>
 {directory(True)}</section>'''
 page(1,'ACPM a boca de máquina y a tanque, energía y servicios industriales para empresas en Colombia. Consulta la cobertura o prepara una ficha para Compras.',
- home+story('maquina','Registro en campo','¿Cuánto recibió cada equipo?',
+ home+f'<div data-service="{paths[37]}">'+story('linea-solar','Energía solar','¿Qué parte del consumo ocurre durante el día?',
+ 'Dos sedes con una factura similar pueden requerir proyectos distintos. Comparemos los turnos, los medidores y la superficie disponible en cada una.',
+ links(ct(37,'Explorar energía solar','ink'),a(16,'Ficha de energía solar','line','?lineas=solar')),alt=PORTAFOLIO['solar']['alt'])+'</div>'+
+ story('maquina','Registro en campo','¿Cuánto recibió cada equipo?',
  'La tirilla identifica una entrega. La remisión puede reunir varias. Conoce los datos que te permiten revisar el suministro al cierre de la jornada.',
  links(ct(8,'Cómo registramos una entrega','ink'),a(26,'Calidad y seguridad','line')),True)+morecases(None)+
  story('flota','Desde Manizales','¿Dónde necesitas el suministro?',
  'Coordinamos las rutas desde nuestra sede en la vía al Magdalena. Para una obra nueva revisamos contigo los accesos y las horas de recibo. Si ya tienes una entrega programada, habla directamente con Logística.',
- links(ct(12,'Conoce C.I. Centro','ink'),a(15,'Hablar con Logística','line','#logistica')),alt='Carrotanques en las instalaciones de C.I. Centro')+quote())
+ links(ct(12,'Conoce C.I. Centro','ink'),a(15,'Hablar con Logística','line','#logistica')),alt='Carrotanques en las instalaciones de C.I. Centro')+quote('¿Qué necesita tu operación?','','Cuéntanos qué servicio buscas, en qué municipio y para cuándo lo necesitas.'))
 page(2,'Explora las soluciones de energía, instalaciones, productos, calidad y formación de C.I. Centro para empresas en Colombia.',
      catalogue()+nextlinks('Herramientas para Compras',(16,'Armar mi ficha de proveedor'),(24,'Comparar propuestas'),(5,'Explorar por sector'),(21,'Almacenamiento y mantenimiento'))+
      quote('¿Necesitas varios servicios?','','Cuéntanos qué necesitas resolver en tu sede. Podemos revisar los productos y servicios que requiere cada área.'))
@@ -401,6 +416,18 @@ solution(21,'Servicios industriales','Almacenamiento y mantenimiento','Evaluamos
 page(5,'Encuentra los servicios para tu actividad y compara opciones de energía, instalaciones, calidad y suministro industrial.',
     '<section class="wrap si-directory"><div class="si-opening"><h1>Soluciones por sector</h1><p>Elige tu actividad o busca por servicio para conocer las aplicaciones en tu sector y preparar tu cotización.</p></div>'+directory()+'</section>'+
     nextlinks('¿Tu actividad es otra?',(2,'Comparar servicios'),(14,'Cotizar para mi proyecto'),(href(15)+'#comercial','Hablar con Comercial')))
+PREGUNTAS_SECTOR={
+ 6:('¿Qué máquina necesita atención primero?', 'Agrupa los equipos por frente y separa los que pueden esperar una parada de los que necesitan atención antes del siguiente turno.'),
+ 7:('¿Qué cambia al mover el frente de obra?', 'Separa las necesidades del campamento y las del tramo activo. Un tanque fijo y una pavimentadora en movimiento requieren horarios y formas de recibo diferentes.'),
+ 17:('¿Cuándo consume más energía tu planta?', 'Compara los medidores de cada nave con sus turnos. La demanda durante las horas de sol orienta el análisis solar. Las paradas programadas permiten coordinar intervenciones en tanques y equipos.'),
+ 27:('¿En qué etapa está la obra?', 'La excavación, la estructura y los acabados tienen consumos distintos. Identifica qué equipos siguen en obra, qué materiales deben llegar juntos y quién recibe cada pedido.'),
+ 28:('¿Qué cambia al llegar la cosecha?', 'Haz una lista de las labores que coinciden en la misma semana. Separa el combustible y la lubricación de los equipos móviles del consumo eléctrico de las instalaciones.'),
+ 29:('¿Qué cargas deben seguir funcionando?', 'Distingue ventilación, alimentación y bombeo. Compara la demanda diurna de cada galpón con las cargas que requieren respaldo durante un corte.'),
+ 30:('¿Qué vehículos coinciden en el patio?', 'Cruza los horarios de salida con el tipo de motor y los productos que requiere cada vehículo. Así puedes agrupar la reposición sin mezclar especificaciones.'),
+ 31:('¿Cuánto debe durar el respaldo?', 'Indica qué equipos trabajan al mismo tiempo y durante cuántas horas. Si ya cuentas con un depósito, reúne además las fechas de la última carga y de su revisión.'),
+ 32:('¿Qué estaciones requieren una visita prioritaria?', 'Agrupa los puntos por autonomía disponible y ventana de acceso. Una visita de abastecimiento y una revisión del combustible almacenado pueden exigir recursos diferentes.'),
+ 33:('¿Qué necesita cada sede?', 'Distingue los locales que consumen más energía durante el día de los que deben mantener refrigeración o servicios esenciales fuera del horario comercial.')
+}
 def sector(i):
  label,filters,alt,second,alt2,subtitle=SECTOR_VIEW[i]
  slug=sector_slug(i)
@@ -409,7 +436,7 @@ def sector(i):
  q=sector_params(i)
  intro=f"""<section class="wrap si-top"><div>{kicker(label)}
  <h1>{esc(data['titulo'])}</h1><p>{esc(data['entrada'])}</p>
- {links(ct(14,esc(data['cta']),'',q),a(13,'Evaluar cobertura','line',q),a("#compras-sector","Servicios para tu sector","line"))}</div>
+ {links(ct(14,'Cotizar para mi operación','','?sector='+slug),a("#compras-sector","Servicios para tu sector","line"),a(13,'Cobertura de combustible','line',q))}</div>
  {photo('sector-'+slug,alt,early=True)}</section>"""
  scenarios=''.join(f'<article><h3>{esc(h)}</h3><p>{esc(d)}</p></article>' for h,d in data['escenarios'])
  situations=f'<section class="pale"><div class="wrap si-situations">{kicker("En campo")}<h2>{subtitle}</h2><div>{scenarios}</div></div></section>'
@@ -418,18 +445,17 @@ def sector(i):
  elif i in (29,32,33):modes.append(4)
  options=''.join(a(s,MODES[s][1]+ic('arr'),'si-service','?sector='+slug) for s in dict.fromkeys(modes))
  planning=f"""<section class="wrap si-plan">{photo(second,alt2)}
- <div>{kicker('Antes de cotizar')}<h2>Cómo planeamos el suministro</h2>
- <h3>Qué influye en la propuesta</h3><p>{esc(data['compra'])}</p>
- <h3>Cómo coordinamos la entrega</h3><p>{esc(data['logistica'])}</p>
- <div class="si-options">{options}</div></div></section>"""
+ <div>{kicker('Antes de cotizar')}<h2>{PREGUNTAS_SECTOR[i][0]}</h2>
+ <p>{PREGUNTAS_SECTOR[i][1]}</p>
+ <div class="si-options">{a(16,'Preparar ficha de compra'+ic('arr'),'si-service','?sector='+slug)}</div></div></section>"""
  checks=''.join('<li>'+ic('check')+esc(t)+'</li>' for t in data['confirmar'])
  offer_q='?sector='+slug+'&modalidad=asesoria&ambas=1' if i==30 else q
- checklist=f"""<section class="si-list wrap"><div><h2>Datos para tu cotización</h2>
- <p>{esc(data['accion'])}</p>{ct(14,'Cotizar ambas modalidades' if i==30 else 'Solicitar cotización','',offer_q)}</div><ul>{checks}</ul></section>"""
+ checklist=f"""<section class="si-list wrap" data-service="{paths[34]}"><div><h2>Para cotizar el suministro de ACPM</h2>
+ <p>{esc(data['compra'])}</p><p>{esc(data['logistica'])}</p><p>{esc(data['accion'])}</p><div class="si-options">{options}</div>{ct(14,'Cotizar ambas modalidades' if i==30 else 'Solicitar cotización','',offer_q)}</div><ul>{checks}</ul></section>"""
  faq=''.join(f'<details><summary>{esc(t)}{ic("plus")}</summary><p>{esc(p)}</p></details>' for t,p in data['faq'])
  questions=f'<section class="wrap si-answers"><h2>Preguntas frecuentes</h2><div>{faq}</div></section>'
  related=morecases(i) if i in (6,7,27) else ''
- page(i,data['resumen'],intro+situations+planning+checklist+sector_services(i)+questions+related+
+ page(i,data['resumen'],intro+planning+sector_services(i)+situations+checklist+questions+related+
       nextlinks('Para tu equipo',(5,'Ver otros sectores'),(8,'Cómo registramos una entrega'),(16,'Ficha para Compras'),(href(15)+'#comercial','Hablar con Comercial')))
 for sid in SECTOR_VIEW:sector(sid)
 def journey():
@@ -457,11 +483,11 @@ page(12,'Conoce a C.I. Centro Combustibles y su equipo de suministro de ACPM par
  mast('C.I. Centro Combustibles','De Manizales a tu frente de trabajo','Distribuimos ACPM desde Manizales. También acompañamos a las empresas en el almacenamiento de combustible, la continuidad del suministro eléctrico y el mantenimiento de sus instalaciones.',links(ct(16,'Ficha de proveedor','ink'),a(15,'Hablar con el equipo','line')),'equipo','team')+
  intro_links()+story('flota','Nuestra sede','Km 11, vía al Magdalena','En Manizales, Caldas, coordinamos las solicitudes de suministro. Nuestro equipo comercial prepara la oferta con las cantidades y la frecuencia que necesitas. Logística revisa la ruta y acuerda contigo a qué hora y en qué punto se puede recibir el combustible.',links(ct(13,'Consultar cobertura','ink'),a(8,'Cómo entregamos','line')),alt='Vehículos de la flota de C.I. Centro')+
  nextlinks('Conoce nuestro trabajo',(23,'Decisiones de suministro en campo'),(26,'Calidad y seguridad'),(24,'Guías para tu equipo'),(15,'Canales de atención')))
-for i,file,desc in [(13,'cobertura','Evalúa con Logística la ubicación, el acceso y la frecuencia del suministro de combustible para tu proyecto en Colombia.'),(14,'cotizar','Cotiza combustibles, energía solar, mantenimiento, productos o servicios para tu empresa. Elige una línea y comparte los datos de tu proyecto.')]:
+for i,file,desc in [(13,'cobertura','Consulta la cobertura de entregas o visitas para tu proyecto en Colombia. Indica ubicación, frecuencia y condiciones de acceso.'),(14,'cotizar','Cotiza combustibles, energía solar, mantenimiento, productos o servicios para tu empresa. Reúne varias líneas en una solicitud para tu proyecto.')]:
  if LIVE:
   page(i,desc,(SRC/(file+'.html')).read_text()+(nextlinks('¿Buscas otro servicio?',(2,'Servicios y productos'),(14,'Solicitar una propuesta')) if i==13 else ''))
  else:
-  intro=mast('Comercial','Cotiza por teléfono o correo','Indica el servicio que te interesa, el municipio y la fecha prevista. Puedes preparar la consulta con la ficha de tu área.',links(ct('tel:+573128711065','Llamar a Comercial','ink'),a('mailto:comercial@cicentro.com.co','comercial@cicentro.com.co','line')),'flota')
+  intro=mast('Comercial','Cotiza por teléfono o correo','Indica el servicio que te interesa, el municipio y la fecha prevista. Puedes preparar la consulta con la ficha de tu área.',links(ct('tel:+573128711065','Llamar a Comercial','ink'),a('mailto:lidercomercial@cicentro.com.co','lidercomercial@cicentro.com.co','line')),'flota')
   if i==13:intro=mast('Cobertura','¿Llegamos hasta tu proyecto?','Logística evalúa la ruta, el acceso del vehículo y la ventana para recibir el producto. La disponibilidad se confirma después de revisar cada sede.',links(ct(14,'Consultar a Comercial','ink'),a(15,'Directorio','line')),'via')
   if i==14:
    page(i,desc,intro+intro_links()+nextlinks('Para tu compra',(16,'Ficha de proveedor'),(24,'Guías de compra')))
@@ -474,16 +500,17 @@ def phonegroup():
  body='<section class="wrap directory">'
  for area,need,email,phone,txt in areas:
   anchor={'liderlogistica':'logistica','lidermantenimiento':'mantenimiento'}.get(email,email)
+  if email=='comercial':email='lidercomercial'
   body+=f'''<article id="{anchor}"><div>{kicker(area)}<h2>{need}</h2><p>{txt}</p></div><div><a href="tel:+57{phone.replace(" ","")}">{ic("phone")} +57 {phone}</a><a href="mailto:{email}@cicentro.com.co">{ic("mail")} {email}@cicentro.com.co</a></div></article>'''
  return body+'</section>'
-page(15,'Teléfonos y correos de Comercial, Logística, Facturación, Mantenimiento, Compras y Talento Humano de C.I. Centro en Manizales.',mast('Atención','¿Con quién necesitas hablar?','Elige el área que gestiona tu solicitud. Para una entrega en curso, comunícate directamente con Logística.',links(ct(14,'Cotizar una compra nueva','ink'),a(12,'Ubicar la sede','line')))+f'<section class="wrap pqr-band" data-module="pqr"><div><h2>¿Quieres presentar una PQRS?</h2><p>Presenta una petición, queja, reclamo, sugerencia o felicitación. Guarda el comprobante que recibirás al finalizar. Si ya tienes un radicado, comunícate con el área que atiende tu caso e indica ese número para conocer el estado.</p></div>{ct(PQR,"Radicar PQRS")}</section>'+phonegroup()+nextlinks('Recursos de consulta',(10,'CI Pulso'),(25,'Cotejar una remisión')))
+page(15,'Teléfonos y correos de Comercial, Logística, Facturación, Mantenimiento, Compras y Talento Humano de C.I. Centro en Manizales.',mast('Atención','¿Con quién necesitas hablar?','Elige el área que gestiona tu solicitud. Para una entrega en curso, comunícate directamente con Logística.',links(ct(14,'Cotizar una compra nueva','ink'),a(12,'Ubicar la sede','line')))+f'<section class="wrap pqr-band" data-module="pqr"><div><h2>¿Quieres presentar una PQRS?</h2><p>Presenta una petición, queja, reclamo, sugerencia o felicitación. Guarda el comprobante que recibirás al finalizar. Si ya tienes un radicado, escribe a <a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a> con ese número. No necesitas adjuntar los soportes otra vez.</p></div>{ct(PQR,"Radicar PQRS")}</section>'+phonegroup()+nextlinks('Recursos de consulta',(10,'CI Pulso'),(25,'Cotejar una remisión')))
 
 def printbar():
  return '<div class="printbar actions"><button type="button" class="btn ink" data-print>'+ic('print')+'Imprimir o guardar PDF</button><button class="btn light" data-share>'+ic('link')+'Copiar enlace</button><span role="status"></span></div>'
 from urllib.parse import quote as urlquote
 
 def commercial_mail(subject,body):
- return 'mailto:comercial@cicentro.com.co?subject='+urlquote(subject)+'&body='+urlquote(body)
+ return 'mailto:lidercomercial@cicentro.com.co?subject='+urlquote(subject)+'&body='+urlquote(body)
 
 request_docs=commercial_mail('Documentos de C.I. Centro para registro de proveedor','Buenos días. Para registrar a '+RAZON+' como proveedor, solicitamos el RUT y el certificado de existencia y representación legal actualizados. Por favor, indíquennos el canal de entrega de estos documentos. Gracias.')
 
@@ -522,14 +549,18 @@ def supplier():
   ('lidermantenimiento','Equipos e instalaciones','almacenamiento mantenimiento microfiltracion'),
  ]:
   team,phone=directory[email]
-  address=email+'@cicentro.com.co'
+  address=('lidercomercial' if email=='comercial' else email)+'@cicentro.com.co'
   rule=f' data-sup-lines="{scope}"' if scope else ''
   contacts.append(f'''<div{rule}><dt>{esc(team)}</dt><dd>{esc(task)}</dd><dd>{a('tel:+57'+phone.replace(' ',''),ic('phone')+'+57 '+phone)}{a('mailto:'+address,ic('mail')+address)}</dd></div>''')
  options=''.join(f'<label data-service="{paths[LINE_IDS[slug]]}"><input type="checkbox" name="linea" value="{slug}" aria-controls="linea-{slug}"> <span>{esc(line.etiqueta)}</span></label>' for slug,line in LINEAS.items())
  sections=''.join(supplier_line(slug,line) for slug,line in LINEAS.items())
  request_offer=commercial_mail('Consulta de compra para C.I. Centro','Buenos días. Quisiera consultar la disponibilidad y las condiciones de compra para mi empresa. ¿Qué información adicional necesitan para preparar la propuesta? Gracias.')
- more=''.join(a(i,label+ic('arr')) for i,label in [(12,'Nuestra empresa'),(15,'Directorio completo'),(PQR,'Radicar PQRS')])
+ more=''.join(a(i,label+ic('arr')) for i,label in [(12,'Nuestra empresa'),(13,'Cobertura'),(26,'Calidad y seguridad'),(23,'Experiencia'),(15,'Directorio completo'),(PQR,'Radicar PQRS')])
+ quote=ct(14,'Cotizar en línea','ink') if LIVE else ''
+ offer=f'<a data-sup-mail class="line" href="{esc(request_offer)}">{ic("mail")}Solicitar por correo</a>'
  return f'''<article class="wrap supplier" data-supplier>
+ <p class="sup-paper-heading" aria-hidden="true">C.I. Centro · Ficha de proveedor · <span data-sup-scope>Portafolio completo</span></p>
+ <p class="sup-warning" data-sup-warning role="status">Esta es la ficha global con todas las líneas disponibles. Activa JavaScript para elegir servicios antes de imprimir o compartir.</p>
  <header class="sup-tools">
   <div>{photo('marca','','printmark',True)}{kicker('C.I. Centro')}<h1>Ficha de proveedor</h1><p data-sup-title>Portafolio completo</p></div>
   {printbar()}
@@ -537,8 +568,9 @@ def supplier():
  <fieldset class="sup-filter" aria-describedby="sup-help" hidden>
   <legend>¿Qué necesitas comprar?</legend>
   <p id="sup-help">Elige una o varias líneas para compartir o imprimir una ficha con los datos de tu compra.</p>
-  <div class="sup-options"><button type="button" data-sup-reset aria-pressed="true">Vista global</button>{options}</div>
   <div class="sup-feedback"><p data-sup-status role="status"></p><button type="button" data-sup-jump>Ver ficha</button></div>
+  <button type="button" class="sup-toggle" aria-expanded="true" aria-controls="sup-options" hidden>Elegir líneas</button>
+  <div class="sup-options" id="sup-options"><button type="button" data-sup-reset aria-pressed="true">Vista global</button>{options}</div>
  </fieldset>
  <div class="sup-id">
   <dl><div><dt>Razón social</dt><dd>{esc(RAZON)}</dd></div><div><dt>NIT</dt><dd>{esc(NIT)}</dd></div></dl>
@@ -557,7 +589,7 @@ def supplier():
   <h2>Cotización y cobertura</h2>
   <div><p>Indica tu empresa, el municipio, el alcance y la fecha que necesitas. Si compras para varias sedes, detalla los requisitos de cada una.</p>
   <p>Comercial confirma la disponibilidad por sede. Antes de emitir la orden, revisa el precio, los impuestos, los plazos, la forma de pago y la vigencia de la oferta.</p>
-  {supplier_action(request_offer,'Solicitar propuesta')}</div>
+  {links(quote,offer)}</div>
  </section>
  <section class="sup-people"><h2>Contactos por servicio</h2><dl>{''.join(contacts)}</dl></section>
  <nav class="sup-more" aria-label="Más información para Compras">{more}</nav>
@@ -575,7 +607,7 @@ article(26,'Calidad y seguridad','Qué se verifica en una entrega','La medición
 privacy='Usamos los datos de tu solicitud para comunicarnos contigo, evaluar el producto o servicio y preparar la propuesta. Comercial coordina con Logística la revisión de cada punto de entrega.' if LIVE else 'Para solicitar una oferta puedes llamar o escribir a Comercial desde tu aplicación de correo. Revisa el destinatario y el contenido antes de enviar el mensaje.'
 def info(i,title,lead,items):
  page(i,lead,'<article class="wrap guide legal">'+kicker('C.I. Centro Combustibles')+f'<h1>{title}</h1><p class="big">{lead}</p>'+''.join(f'<section><h2>{k}</h2><p>{v}</p></section>' for k,v in items)+a(15,'Canales de atención','line')+'</article>')
-info(18,'Privacidad',f'{RAZON} usa tus datos para atender solicitudes de productos y servicios, gestionar las PQRS y darte acceso a tus proyectos.',[('Solicitud de cotización',privacy),('Datos solicitados','Empresa, persona de contacto, teléfono o correo, municipio y datos técnicos o comerciales de la solicitud. Evita indicar coordenadas, documentos de identidad, claves, rutas de seguridad o datos de terceros.'),*([('De cobertura a cotización','Si pasas de la consulta de cobertura a la cotización, guardamos la ubicación en esta pestaña del navegador hasta que el formulario la lea. Si han pasado más de dos minutos, deberás volver a ingresarla.')] if LIVE else []),('Consulta y actualización','Para conocer, actualizar o rectificar tus datos, solicitar su supresión o consultar la autorización, escribe a <a href="mailto:comercial@cicentro.com.co">comercial@cicentro.com.co</a>. Incluye la referencia de tu solicitud si la tienes. También puedes contactarnos en el km 11 de la vía al Magdalena, Manizales, Caldas.'),('Atención y seguimiento','Si presentas una PQRS, los datos de contacto y los soportes permiten registrar el caso, asignarlo al área responsable y comunicar la respuesta. Para consultar el estado, indica el número de radicado al área que atiende el caso.'),('Acceso de clientes','Las cuentas autorizadas utilizan el correo para verificar la identidad y administrar permisos. La consulta de entregas se limita a los proyectos asignados. Informa al equipo de atención si cambia el responsable de tu empresa.'),('Otros canales','Los enlaces de teléfono y correo abren aplicaciones externas.')])
+info(18,'Privacidad',f'{RAZON} usa tus datos para atender solicitudes de productos y servicios, gestionar las PQRS y darte acceso a tus proyectos.',[('Solicitud de cotización',privacy),('Datos para cotizar','Empresa, persona de contacto, teléfono o correo, municipio y datos técnicos o comerciales de la solicitud. Evita indicar coordenadas, documentos de identidad, claves, rutas de seguridad o datos de terceros.'),*([('De cobertura a cotización','Si pasas de la consulta de cobertura a la cotización, guardamos la ubicación en esta pestaña del navegador hasta que el formulario la lea. Si han pasado más de dos minutos, deberás volver a ingresarla.')] if LIVE else []),('Consulta y actualización','Para solicitar la política de tratamiento de datos vigente, conocer, actualizar o rectificar tus datos, pedir su supresión o consultar tu autorización, escribe a <a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a>. Incluye la referencia de tu solicitud si la tienes. También puedes contactarnos en el km 11 de la vía al Magdalena, Manizales, Caldas.'),('Atención y seguimiento','Al radicar, indica si actúas a nombre propio o de una empresa y elige cómo deseas recibir la respuesta. La identificación o el NIT permiten distinguir al solicitante. Evita adjuntar copias de documentos de identidad. Usa únicamente los soportes relacionados con el caso. Para consultar el estado, escribe a <a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a> con tu radicado, sin reenviar archivos.'),('Acceso de clientes','Las cuentas autorizadas utilizan el correo para verificar la identidad y administrar permisos. La consulta de entregas se limita a los proyectos asignados. Informa al equipo de atención si cambia el responsable de tu empresa.'),('Otros canales','Los enlaces de teléfono y correo abren aplicaciones externas.')])
 info(19,'Información legal',f'{RAZON} · NIT {NIT}',[('Identificación y contacto',SEDE+'. '+a('tel:+573128711065','+57 312 871 1065')+' · '+a(16,'Ficha de proveedor')),('Condiciones comerciales','La disponibilidad, los volúmenes, las rutas y los horarios se evalúan por proyecto. Una consulta de cobertura no confirma un despacho ni constituye una oferta de precio.'),('Imágenes y ejemplos','El sitio combina fotografías institucionales con imágenes ilustrativas generadas mediante inteligencia artificial, incluidas escenas de la portada, las líneas de servicio, los sectores y los proyectos. Estas ilustraciones no acreditan lugares, activos, contratos ni resultados de clientes específicos.'),('Tratamiento de datos',a(18,'Consultar el aviso de privacidad'))])
 page(0,'La dirección solicitada no existe.',mast('Página no encontrada','¿Qué necesitas consultar?','Esta dirección pudo haber cambiado. Retoma la búsqueda desde las soluciones o contacta al equipo.',links(ct(2,'Ver soluciones','ink'),a(15,'Atención','line'),a(1,'Inicio','line'))))
 paths[0]='/404.html';titles[0]='Página no encontrada'
@@ -588,7 +620,7 @@ def html(i,desc,body):
  og.update({5:'sector-infraestructura',2:'maquina',13:'ruta',14:'portada',15:'equipo',16:'equipo',20:'obra',21:'tanque',22:'sector-energia',23:'viaducto',24:'operador',25:'tirilla',26:'operador',1:'portada',3:'maquina',4:'tanque',8:'tirilla',12:'equipo'})
  og.update({k:PORTAFOLIO[v]['imagen'] for k,v in BY_PAGE.items()})
  og=og.get(i,'flota')
- ld=[{'@type':'Organization','@id':HOST+'/#empresa','name':RAZON,'legalName':RAZON,'taxID':NIT,'alternateName':'C.I. Centro Combustibles','url':HOST+'/','logo':HOST+'/assets/ranita.webp','telephone':'+573128711065','email':'comercial@cicentro.com.co','address':{'@type':'PostalAddress','addressLocality':'Manizales','addressRegion':'Caldas','addressCountry':'CO','streetAddress':'Km 11, vía al Magdalena'}}]
+ ld=[{'@type':'Organization','@id':HOST+'/#empresa','name':RAZON,'legalName':RAZON,'taxID':NIT,'alternateName':'C.I. Centro Combustibles','url':HOST+'/','logo':HOST+'/assets/ranita.webp','telephone':'+573128711065','email':'lidercomercial@cicentro.com.co','address':{'@type':'PostalAddress','addressLocality':'Manizales','addressRegion':'Caldas','addressCountry':'CO','streetAddress':'Km 11, vía al Magdalena'}}]
  if i==1 and CASE:ld.append(brand_graph())
  if trailids:ld.append({'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':k+1,'name':titles[j] if j!=1 else 'Inicio','item':HOST+paths[j]} for k,j in enumerate(trailids)]})
  if i in (3,4,21) or i in BY_PAGE or i in SECTOR_VIEW:ld.append({'@type':'Service','name':titles[i],'provider':{'@id':HOST+'/#empresa'},'url':url,'description':desc})
@@ -605,7 +637,9 @@ def html(i,desc,body):
   ld.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':h,'acceptedAnswer':{'@type':'Answer','text':txt}} for h,txt in faq_data['faq']]})
   data=json.dumps({'@context':'https://schema.org','@graph':ld},ensure_ascii=False)
  metatitle=esc(titles[i]+' | C.I. Centro Combustibles')
- if i==23:metatitle='Experiencias de suministro de ACPM en Colombia | C.I. Centro'
+ if i in SECTOR_VIEW:metatitle=esc(SECTORES[sector_slug(i)]['titulo']+' | C.I. Centro')
+ if i==1:metatitle='ACPM, energía solar y servicios industriales en Colombia | C.I. Centro'
+ if i==23:metatitle='Experiencias de suministro y ejemplos de compra industrial | C.I. Centro'
  if i==10:metatitle='CI Pulso | Control de entregas de combustible'
  # Solo se editan títulos y entradas sin etiquetas, el resto requiere revisión de código.
  if i and i!=1:
@@ -629,8 +663,8 @@ def html(i,desc,body):
 </head><body data-mode="{'live' if LIVE else 'contact'}" data-page="{i}"{mod(i)}>{nav(i)}<main id="main">{crumbs}
 {body}</main>{footer()}</body></html>'''
  if not opt.offline:
-  markup=re.sub(r'(/assets/proveedor\.(?:js|css))"',r'\1?v=261230q"',markup)
-  markup=re.sub(r'(/assets/(?:site|sectores|compra|portafolio|trayectoria)\.(?:js|css))"',r'\1?v=261230q"',markup)
+  markup=re.sub(r'(/assets/proveedor\.(?:js|css))"',r'\1?v=261230v4"',markup)
+  markup=re.sub(r'(/assets/(?:site|sectores|compra|portafolio|trayectoria)\.(?:js|css))"',r'\1?v=261230v4"',markup)
  if opt.offline:
   depth=len([t for t in routes.strip('/').split('/') if t]) if i else 0
   def transform(m):
@@ -655,7 +689,7 @@ for i,p in pages.items():
   catalog[paths[i]]={'id':i,'service':BY_PAGE.get(i,''),'name':titles[i],'module':modules.get(i,''),'fields':fields}
 manifest=OUT/'catalog.json'
 if LIVE:
- manifest.write_text(json.dumps({'origin':HOST,'modules':{'pqr':'Radicación de PQRS','sectores':'Sectores','casos':'Experiencias y marcas','guias':'Guías técnicas','universidad':'Universidad','pulso':'CI Pulso','suministros':'Suministros industriales'},'pages':catalog,'marcas':[m['nombre'] for m in MARCAS] if CASE else []},ensure_ascii=False,indent=2))
+ manifest.write_text(json.dumps({'origin':HOST,'modules':{'pqr':'Radicación de PQRS','sectores':'Sectores','casos':'Experiencias y marcas','guias':'Guías técnicas','universidad':'Universidad','pulso':'CI Pulso','suministros':'Tienda externa de suministros'},'pages':catalog,'marcas':[m['nombre'] for m in MARCAS] if CASE else []},ensure_ascii=False,indent=2))
 else:manifest.unlink(missing_ok=True)
 (OUT/'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: '+HOST+'/sitemap.xml\n' if LIVE else 'User-agent: *\nDisallow: /\n')
 sitemap=OUT/'sitemap.xml'

@@ -48,10 +48,13 @@
       if (location.protocol === 'file:') return;
       const url = new URL(location.href);
       if (el.open) url.hash = el.id;
-      else if (url.hash === '#' + el.id) url.hash = '';
+      else if (url.hash === '#' + el.id) {
+        const remaining=guides.find(guide=>guide.open);
+        url.hash = remaining ? remaining.id : '';
+      }
       if (url.href !== location.href) {
         history.replaceState(null, '', url);
-        sync(el.open ? el : null);
+        sync(guides.find(guide=>'#'+guide.id===url.hash));
       }
     });
   }

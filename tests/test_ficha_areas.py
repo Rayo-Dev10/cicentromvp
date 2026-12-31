@@ -76,7 +76,7 @@ class SheetContract(unittest.TestCase):
                 self.assertFalse(sheet.related - set(sheet.checkboxes) - {'global', 'selected'})
                 if '--live' not in options:
                     self.assertCountEqual(sheet.email, sheet.checkboxes)
-                    self.assertTrue(all(url.path == 'comercial@cicentro.com.co' for url in sheet.email.values()))
+                    self.assertTrue(all(url.path == 'lidercomercial@cicentro.com.co' for url in sheet.email.values()))
                     bodies = {parse_qs(url.query)['body'][0] for url in sheet.email.values()}
                     self.assertEqual(len(bodies), len(sheet.email))
                     self.assertNotRegex(unquote(sheet.email['solar'].query), FUEL)
@@ -146,6 +146,51 @@ class SheetBrowser(unittest.TestCase):
         if slugs:
             self.assertFalse(self.sheet.locator('[data-sup-lines="global"]:visible').count())
 
+    def test_no_script_and_compact_selector(self):
+        plain = self.browser.new_page(java_script_enabled=False)
+        self.addCleanup(plain.close)
+        plain.route('**/*', self.serve)
+        plain.goto(ORIGIN + PATH + '?lineas=solar')
+        self.assertIn('ficha global', plain.locator('[data-sup-warning]').inner_text())
+        self.assertFalse(plain.locator('.sup-filter').is_visible())
+        self.page.set_viewport_size({'width': 390, 'height': 800})
+        self.navigate('?lineas=solar')
+        self.assertFalse(self.sheet.locator('.sup-options').is_visible())
+        jump = self.sheet.locator('[data-sup-jump]')
+        self.assertLess(jump.bounding_box()['y'], 700)
+        self.sheet.locator('.sup-toggle').click()
+        self.assertTrue(self.sheet.locator('.sup-options').is_visible())
+
+    def test_all_choices_keep_sector_and_web_channel(self):
+        self.navigate('?sector=industria')
+        summary = self.page.evaluate("""() => {
+            const checks = [...document.querySelectorAll('.sup-options input[name=linea]')];
+            const top = document.querySelector('.userlinks a.navbtn');
+            const footer = document.querySelector('.sup-offer a.btn');
+            const joint = document.querySelector('.sup-feedback a');
+            const result = {checked:0, failures:[]};
+            for(let mask=0;mask<2**checks.length;mask++){
+              const selected=checks.filter((_,i)=>mask&(1<<i)).map(el=>el.value);
+              const url=new URL(location.href);
+              url.searchParams.set('lineas',selected.join(','));
+              history.replaceState(null,'',url);
+              window.dispatchEvent(new PopStateEvent('popstate'));
+              const visible=[...document.querySelectorAll('.sup-line:not([hidden])')].map(el=>el.id.slice(6));
+              const group=selected.length>1;
+              const target=new URL(top.href);
+              const param=group?'lineas':'linea';
+              if(visible.join(',')!==(selected.length?selected:checks.map(el=>el.value)).join(',') ||
+                 target.pathname!=='/cotizar/' || target.searchParams.get('sector')!=='industria' ||
+                 (target.searchParams.get(param)||'')!==selected.join(',') ||
+                 footer.href!==top.href || group===joint.hidden || (group && joint.href!==top.href))
+                result.failures.push(mask);
+              result.checked++;
+            }
+            return result;
+        }""")
+        self.assertEqual(summary['checked'],2**len(self.order))
+        self.assertEqual(summary['failures'][:10],[])
+
     def test_each_area_and_clear_last(self):
         self.assert_selection()
         for slug in self.order:
@@ -181,7 +226,7 @@ class SheetBrowser(unittest.TestCase):
                 self.page.goto(back)
                 self.assert_selection(slug)
 
-    def test_header_quote_and_combined_mail(self):
+    def test_header_combined_quote_with_email_alternative(self):
         self.page.set_viewport_size({'width': 320, 'height': 750})
         header = self.page.locator('.userlinks a.navbtn')
         combined = self.sheet.locator('.sup-feedback a')
@@ -190,10 +235,11 @@ class SheetBrowser(unittest.TestCase):
         self.assertFalse(combined.is_visible())
         self.toggle('urea')
         self.assertTrue(combined.is_visible())
-        self.assertIn('2 líneas por correo', combined.inner_text())
-        mail = combined.get_attribute('href')
-        self.assertEqual(header.get_attribute('href'), mail)
-        self.assertEqual(self.sheet.locator('.sup-offer a[data-sup-mail]').get_attribute('href'), mail)
+        self.assertIn('2 líneas en una solicitud', combined.inner_text())
+        self.assertEqual(combined.get_attribute('href'), '/cotizar/?lineas=solar,urea')
+        self.assertEqual(header.get_attribute('href'), combined.get_attribute('href'))
+        self.assertEqual(self.sheet.locator('.sup-offer a.btn').get_attribute('href'), combined.get_attribute('href'))
+        mail = self.sheet.locator('.sup-offer a[data-sup-mail]').get_attribute('href')
         self.assertEqual(urlsplit(mail).scheme, 'mailto')
         body = parse_qs(urlsplit(mail).query)['body'][0]
         self.assertRegex(body, r'(?i)solar')
@@ -203,8 +249,27 @@ class SheetBrowser(unittest.TestCase):
         self.page.go_back()
         self.assertEqual(header.get_attribute('href'), '/cotizar/?linea=solar')
         self.assertFalse(combined.is_visible())
+        self.sheet.locator('.sup-toggle').click()
         self.sheet.locator('[data-sup-reset]').click()
         self.assertEqual(header.get_attribute('href'), '/cotizar/')
+
+    def test_joint_sector_and_sheet_round_trip(self):
+        self.navigate('?lineas=solar&sector=industria')
+        self.toggle('acpm')
+        expected = {'lineas':['acpm,solar'], 'sector':['industria']}
+        for query in ('.sup-feedback a','.sup-offer a.btn','.userlinks a.navbtn'):
+            target = self.page.locator(query).get_attribute('href')
+            self.assertEqual(parse_qs(urlsplit(target).query),expected)
+        self.sheet.locator('[data-share]').click()
+        self.page.wait_for_function('window.copied !== undefined')
+        self.assertEqual(parse_qs(urlsplit(self.page.evaluate('window.copied')).query),expected)
+        self.sheet.locator('.sup-feedback a').click()
+        self.assertEqual(self.page.locator('[name=sector]').input_value(),'industria')
+        self.assertEqual(self.page.locator('#cp-additional fieldset').count(),1)
+        back = self.page.locator('#cp-sheet').evaluate('el=>el.href')
+        self.assertEqual(parse_qs(urlsplit(back).query),expected)
+        self.page.goto(back)
+        self.assert_selection('acpm','solar')
 
     def test_cms_closed_quote_and_one_available_area(self):
         # Reproducir el HTML ya filtrado que recibiría el navegador.
@@ -219,6 +284,8 @@ class SheetBrowser(unittest.TestCase):
         }""", original)
         self.page.route(ORIGIN + PATH + '**', lambda r: r.fulfill(content_type='text/html', body=html))
         self.navigate('?lineas=acpm,urea')
+        self.assertTrue(self.sheet.locator('[data-sup-warning]').is_visible())
+        self.assertIn('global', self.sheet.locator('[data-sup-warning]').inner_text())
         self.assertEqual(self.sheet.locator('[data-sup-status]').inner_text(), 'Se muestra 1 línea.')
         self.toggle('solar')
         self.assertFalse(self.page.locator('a[href^="/cotizar/"]').count())
@@ -228,7 +295,9 @@ class SheetBrowser(unittest.TestCase):
     def test_multi_history_share_and_reset(self):
         self.navigate('?utm_source=test&lineas=solar,solar,invalid&linea=solar#tmp')
         self.assert_selection('solar')
+        self.assertTrue(self.sheet.locator('[data-sup-warning]').is_visible())
         self.toggle('acpm')
+        self.assertFalse(self.sheet.locator('[data-sup-warning]').is_visible())
         self.assert_selection('solar', 'acpm')
         self.page.go_back()
         self.assert_selection('solar')
@@ -303,6 +372,9 @@ class SheetBrowser(unittest.TestCase):
             self.assertEqual(self.sheet.locator('details[open] summary').all_text_contents(), opened)
             self.assert_selection(*slugs)
             self.assertIn('900.253.903-6', text)
+            for folio in text.strip().split('\f'):
+                self.assertIn('Ficha de proveedor', folio)
+                self.assertIn('Página', folio)
             self.assertNotRegex(text, r'(?i)copiar enlace|imprimir o guardar PDF|vista global')
             if slugs == ('solar',):
                 self.assertNotRegex(text, FUEL)

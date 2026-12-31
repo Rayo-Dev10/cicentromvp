@@ -16,8 +16,9 @@ def prepare(out: Path, index: bool = False):
                 'https://pqr.rayogestion.com')
         shutil.copytree(Path(tmp) / 'cicentro-site', dest)
     app, web = dest / 'app', dest / 'web'
-    # El sitio usa la cola existente de avisos y no inicia otro programador.
-    (app / 'aviso.php').unlink()
+    # La cola sigue siendo única. Para un despliegue autónomo se programa solo este ejecutable.
+    (app / 'aviso.php').rename(app / 'procesar_cola.php')
+    (app / 'db.php').rename(app / 'connection.php')
     (web / 'index.php').rename(app / 'site.php')
     shutil.copy2(SRC / 'oficial/index.php', web / 'index.php')
     shutil.copy2(SRC / 'oficial/db.php', app / 'db.php')

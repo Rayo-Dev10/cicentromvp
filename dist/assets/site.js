@@ -26,7 +26,18 @@
  document.addEventListener('click',e=>{if(!e.target.closest('.bar')||e.target.closest('a'))closeNav()});
  document.addEventListener('focusin',e=>{
    if(!nav.contains(e.target)&&!burger.contains(e.target))closeNav();
-   else expanders.forEach(b=>{if(!b.parentElement.contains(e.target)&&b.getAttribute('aria-expanded')==='true')fold()})
+   else {
+     const collapsed=expanders.some(b=>!b.parentElement.contains(e.target)&&b.getAttribute('aria-expanded')==='true');
+     if(collapsed)fold();
+     if(nav.classList.contains('shown')&&nav.contains(e.target)){
+       requestAnimationFrame(()=>{
+         if(document.activeElement!==e.target)return;
+         const box=nav.getBoundingClientRect(),target=e.target.getBoundingClientRect();
+         if(target.top<box.top+4)nav.scrollTop+=target.top-box.top-8;
+         else if(target.bottom>box.bottom-4)nav.scrollTop+=target.bottom-box.bottom+8;
+       });
+     }
+   }
  });
  window.matchMedia('(max-width:995px)').addEventListener('change',closeNav);
  all('[data-print]').forEach(b=>b.onclick=()=>window.print());
@@ -50,6 +61,17 @@
      }else if(!target.pathname.includes('/soluciones/'))continue;
      if(sector)target.searchParams.set('sector',sector);
      link.href=target.href;
+   }
+ }
+ // Conservar el sector cuando una visita pasa por el detalle o la ficha.
+ const sectorIds=['mineria','infraestructura','industria','obra-civil','agro','avicola','transporte','energia','telecomunicaciones','comercio'];
+ if(sectorIds.includes(selected) && (document.querySelector('.pf-hero')||document.querySelector('[data-supplier]'))){
+   for(const link of all('a[href]')){
+     const url=new URL(link.href);
+     if(url.origin!==location.origin||!/^https?:$/.test(url.protocol))continue;
+     if(!/\/(cotizar|cobertura|compras\/ficha-de-proveedor)\/$/.test(url.pathname))continue;
+     url.searchParams.set('sector',selected);
+     link.setAttribute('href',url.pathname+url.search+url.hash);
    }
  }
  const quoteLink=document.querySelector('.userlinks .navbtn');
@@ -85,10 +107,16 @@
    const items=all('.si-grid .si-item');
    const buttons=all('.si-filter button');
    const choice=filters.querySelector('#pf-sector-filter');
+   const sectorQuote=quoteLink?.getAttribute('href');
    const original=new Map(items.map(item=>[item,item.getAttribute('href')]));
    const matches=(item,type)=>!type||item.dataset.use.split(' ').includes(type);
    function filter(type,line=""){
      let count=0;
+     if(sectorQuote && /^https?:$/.test(quoteLink.protocol) && quoteLink.origin===location.origin){
+       const u=new URL(sectorQuote,location.href);
+       if(line)u.searchParams.set('linea',line);
+       quoteLink.setAttribute('href',line?u.pathname+u.search+u.hash:sectorQuote);
+     }
      for(const button of buttons)button.setAttribute('aria-pressed',String(!line&&button.dataset.type===type));
      for(const item of items){
        const apps=[...item.querySelectorAll('[data-guide]')];
@@ -101,15 +129,36 @@
      }
      filters.querySelector('[role=status]').textContent=count===1?'1 sector':count+' sectores';
    }
+   function choose(type,line=''){
+     if(choice)choice.value=line;
+     filter(type,line);
+     if(location.protocol==='file:')return;
+     const url=new URL(location.href);
+     for(const [key,value] of [['servicio',line],['uso',type]]) {
+       if(value)url.searchParams.set(key,value);else url.searchParams.delete(key);
+     }
+     history.replaceState(history.state,'',url);
+   }
+   function restore(){
+     const params=new URL(location.href).searchParams;
+     const line=params.get('servicio'),type=params.get('uso');
+     const validLine=choice&&Array.from(choice.options).some(opt=>opt.value===line);
+     const validType=buttons.some(button=>button.dataset.type===type&&!button.hidden);
+     if(location.protocol==='file:'){filter('',choice?.value||'');return;}
+     if(choice)choice.value=validLine?line:'';
+     filter(!validLine&&validType?type:'',choice?.value||'');
+   }
    for(const button of buttons){
      button.hidden=!items.some(item=>matches(item,button.dataset.type));
-     button.addEventListener('click',()=>{if(choice)choice.value='';filter(button.dataset.type)});
+     button.addEventListener('click',()=>choose(button.dataset.type));
    }
    if(choice){
-     choice.addEventListener('change',()=>filter('',choice.value));
+     choice.addEventListener('change',()=>choose('',choice.value));
      for(const opt of [...choice.options])if(opt.value&&!items.some(item=>[...item.querySelectorAll('[data-guide]')].some(p=>p.dataset.guide===opt.value)))opt.remove();
    }
-   filter('',choice?.value||'');
+   restore();
+   window.addEventListener('pageshow',()=>requestAnimationFrame(restore));
+   window.addEventListener('popstate',()=>requestAnimationFrame(restore));
    filters.hidden=items.length<2;
  }
  if(page===1){

@@ -25,29 +25,58 @@
   const quote = document.querySelector('.userlinks a.navbtn[href]');
   const originalQuote = quote?.getAttribute('href');
   const offer = sheet.querySelector('.sup-offer a[data-sup-mail][href^="mailto:"]');
+  const web = sheet.querySelector('.sup-offer a.btn[href]');
+  const baseWeb = web?.getAttribute('href');
+  // El sector procede del enlace ya validado por la navegación del sitio.
+  const sector = web ? new URL(web.href).searchParams.get('sector') : null;
+  const warning = sheet.querySelector('[data-sup-warning]');
+  const scope = sheet.querySelector('[data-sup-scope]');
+  const choices = filter.querySelector('.sup-options');
+  const toggle = filter.querySelector('.sup-toggle');
+  const compact = matchMedia('(max-width:720px)');
   const combined = document.createElement('a');
   combined.className = 'line';
   combined.hidden = true;
   if (quote && offer) filter.querySelector('.sup-feedback')?.append(combined);
-  let selection = '';
+  let selection = '', stale=false;
+
+  function expand(open){
+    if(!toggle)return;
+    toggle.hidden=!compact.matches;
+    choices.hidden=compact.matches&&!open;
+    toggle.setAttribute('aria-expanded',String(!choices.hidden));
+    toggle.textContent=choices.hidden?'Elegir líneas':'Ocultar opciones';
+  }
+  toggle?.addEventListener('click',()=>expand(choices.hidden));
+  compact.addEventListener('change',()=>expand(!selection));
 
   function updateQuote(active, names) {
-    // Reutilizar los destinos autorizados por el CMS, incluso en copias sin formulario.
-    if (!quote) return;
-    const single = active.length === 1
+    // No reconstruir un destino eliminado por el CMS.
+    const multiple=active.length>1;
+    const single=active.length===1
       ? document.getElementById(active[0].getAttribute('aria-controls'))?.querySelector('.actions a.btn[href]')
       : null;
-    const multiple = active.length > 1 && Boolean(offer);
-    const target = multiple ? offer : single;
+    if(web){
+      let destination=single?.getAttribute('href')||baseWeb;
+      if(multiple){
+        const target=new URL(baseWeb,document.baseURI);
+        target.searchParams.set('lineas',selection);
+        destination=target.pathname+target.search.replace(/%2C/gi,',')+target.hash;
+      }
+      web.setAttribute('href',destination);
+      web.textContent=multiple?'Cotizar las '+active.length+' líneas':'Cotizar en línea';
+    }
+    if(!quote)return;
+    const target=multiple?(web||offer):single;
     quote.setAttribute('href', target?.getAttribute('href') || originalQuote);
     if (target) {
       const channel = target.protocol === 'mailto:' ? ' por correo' : '';
       quote.setAttribute('aria-label', 'Cotizar ' + names.join(', ') + channel);
     } else quote.removeAttribute('aria-label');
-    combined.hidden = !multiple;
-    if (multiple) {
-      combined.href = offer.href;
-      combined.textContent = 'Cotizar ' + active.length + ' líneas por correo';
+    combined.hidden = !multiple || !target;
+    if (multiple && target) {
+      combined.setAttribute('href',target.getAttribute('href'));
+      combined.textContent = 'Cotizar ' + active.length + ' líneas'+(web?' en una solicitud':' por correo');
     } else combined.removeAttribute('href');
   }
 
@@ -66,6 +95,11 @@
     for (const option of options) option.labels[0].classList.toggle('is-checked', option.checked);
     reset.setAttribute('aria-pressed', String(!count));
     title.textContent = count ? names.join(' · ') : allTitle;
+    if(scope)scope.textContent=count>3?count+' líneas seleccionadas':title.textContent;
+    if(warning){
+      warning.hidden=!stale;
+      warning.textContent=stale?'Este enlace incluye líneas que ya no están disponibles. '+(count?'Solo se muestran las disponibles.':'Se muestra la ficha global.')+' Confirma tu selección antes de cotizar o imprimir.':'';
+    }
     document.title = count ? 'Ficha de proveedor · ' + names.join(' · ') + ' | C.I. Centro' : pageTitle;
     const visible = count || options.length;
     status.textContent = visible === 1 ? 'Se muestra 1 línea.'
@@ -88,10 +122,13 @@
     const values = [...params.getAll('lineas'), ...params.getAll('linea')];
     const requested = new Set(values.join(',').split(',').map(item => item.trim().toLowerCase()));
     for (const option of options) option.checked = requested.has(option.value);
+    stale=[...requested].some(name=>name&&!options.some(option=>option.value===name));
     render();
+    expand(stale||!selection);
   }
 
   function update() {
+    stale=false;
     render();
     if (location.protocol === 'file:') return;
     const url = new URL(location.href);
@@ -110,13 +147,14 @@
     if (options.includes(event.target)) update();
   });
   reset.addEventListener('click', () => {
-    if (!selection) return;
+    if (!selection&&!stale) return;
     for (const option of options) option.checked = false;
     update();
   });
   if (jump) jump.addEventListener('click', () => {
     const heading = sheet.querySelector('.sup-line:not([hidden]) h2');
     if (!heading) return;
+    expand(false);
     heading.tabIndex = -1;
     heading.focus({preventScroll:true});
     heading.scrollIntoView({block:'start'});
@@ -131,7 +169,10 @@
       return;
     }
     const value = selection;
-    const url = location.origin + location.pathname + (value ? '?lineas=' + value : '');
+    const shared=new URL(location.pathname,location.origin);
+    if (value) shared.searchParams.set('lineas',value);
+    if (sector) shared.searchParams.set('sector',sector);
+    const url=shared.href.replace(/%2C/gi,',');
     try {
       await navigator.clipboard.writeText(url);
       if (value === selection) feedback.textContent = 'Enlace copiado.';

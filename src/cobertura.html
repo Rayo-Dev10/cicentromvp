@@ -1,7 +1,7 @@
 <div class="cp" id="cp-cobertura">
   <div class="cp-intro">
     <h1>Cobertura de entregas y visitas</h1>
-    <p>Logística evalúa el acceso a tu sede para el suministro de combustible, las instalaciones y las plantas de respaldo.</p>
+    <p>Indica dónde y cuándo podrías recibir una visita o entrega. Logística evaluará el acceso a tu sede y Comercial confirmará la disponibilidad.</p>
     <details class="cp-help">
       <summary>¿Qué revisa Logística?</summary>
       <p>Revisamos el ingreso del vehículo, el espacio de maniobra y el punto de entrega. Contrastamos el volumen y la frecuencia con la capacidad disponible antes de confirmar la cobertura.</p>
@@ -14,7 +14,7 @@
     </div>
   </div>
   <div class="cp-panel">
-    <p id="cp-alternative">Para usar el formulario necesitas JavaScript. También puedes <a href="tel:+573128711065">llamar a Comercial</a> o <a href="mailto:comercial@cicentro.com.co">escribir por correo</a>.</p>
+    <p id="cp-alternative">Para usar el formulario necesitas JavaScript. También puedes <a href="tel:+573128711065">llamar a Comercial</a> o <a href="mailto:lidercomercial@cicentro.com.co">escribir por correo</a>.</p>
     <form hidden method="post" autocomplete="off">
       <h2>Ubica tu proyecto</h2>
       <div class="cp-grid">
@@ -24,11 +24,11 @@
         <label class="cp-wide">Servicio
           <select name="modalidad">
             <option value="asesoria">Necesito asesoría</option>
-            <option value="maquina">ACPM a boca de máquina</option>
-            <option value="tanque">ACPM a tanque</option>
-            <option value="ambas">ACPM a máquina y tanque</option>
-            <option value="ingenieria">Almacenamiento y mantenimiento</option>
-            <option value="respaldo">Respaldo energético</option>
+            <option data-service="/soluciones/suministro-de-acpm/" value="maquina">ACPM a boca de máquina</option>
+            <option data-service="/soluciones/suministro-de-acpm/" value="tanque">ACPM a tanque</option>
+            <option data-service="/soluciones/suministro-de-acpm/" value="ambas">ACPM a máquina y tanque</option>
+            <option data-service="/soluciones/almacenamiento-y-mantenimiento/" value="ingenieria">Almacenamiento y mantenimiento</option>
+            <option data-service="/soluciones/respaldo-energetico/" value="respaldo">Respaldo energético</option>
           </select>
         </label>
         <label class="cp-wide">Frecuencia

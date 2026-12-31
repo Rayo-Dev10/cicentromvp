@@ -1,6 +1,20 @@
 <?php
 declare(strict_types=1);
 
+/** Identidad estable entre el XLSX, una carga manual y un corte anterior. */
+function pulso_equipment_id(string $destination): string
+{
+    return preg_replace('/[\s\-\x{2010}-\x{2015}\x{2212}]+/u', '', mb_strtoupper($destination,'UTF-8'));
+}
+
+function pulso_delivery_key(string $day, string $clock, string $dest, string $receipt): string
+{
+    // Un mismo recibo admite varios equipos o varias horas de carga. Dos filas
+    // para el mismo equipo en el mismo segundo requieren aclaración, incluso si
+    // cambian los galones, el frente u otro dato accesorio.
+    return hash('sha256', implode("\0", [$day,$clock,pulso_equipment_id($dest),strtoupper($receipt)]), true);
+}
+
 /**
  * Carga de cortes completos por proyecto. El controlador comprueba acceso y CSRF.
  * Un lote queda en borrador. La publicación reemplaza el corte activo del proyecto.
@@ -80,7 +94,7 @@ function ingest(PDO $db, int $project, string $file, int $actor): int
             [$ref,$day,$clock,$front,$dest,$qty,$rem,$ticket,$meter,$receipt] = $row;
             foreach ([0=>160,3=>160,4=>160,6=>64,7=>64,8=>64,9=>64] as $pos=>$len) {
                 if (!preg_match('/\A.{0,' . $len . '}\z/u', $row[$pos])
-                    || preg_match('/\A\s*[=+@-]/u', $row[$pos])) {
+                    || ($pos!==8 && preg_match('/\A\s*[=+@-]/u', $row[$pos]))) {
                     throw new DomainException("Fila $line. Revise el campo " . $header[$pos] . '.');
                 }
             }
@@ -121,11 +135,11 @@ function ingest(PDO $db, int $project, string $file, int $actor): int
                 throw new DomainException("Fila $line. Identificador de origen repetido.");
             }
             $seenRefs[$refKey] = true;
-            $key = hash('sha256', implode("\0", [$day,$clock,$front,$dest,$mills,$docKey,$ticket]), true);
+            $key = pulso_delivery_key($day,$clock,$dest,$docKey);
             if (isset($seenContent[$key])) {
-                throw new DomainException("Fila $line. Coincidencia exacta de entrega. Revise ambas filas antes de importar.");
+                throw new DomainException("Fila $line. El mismo equipo, recibo, fecha y hora aparecen en las filas {$seenContent[$key]} y $line. Revise ambas entregas.");
             }
-            $seenContent[$key] = true;
+            $seenContent[$key] = $line;
             ++$count;
         }
         if (!feof($stream) || !$count || !rewind($stream)) {

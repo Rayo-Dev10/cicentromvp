@@ -36,6 +36,20 @@ def validate(data):
 
 @unittest.skipUnless(HAS_PHP, 'Requiere PHP con mbstring')
 class QuoteAPI(unittest.TestCase):
+    def test_grouped_document(self):
+        data = dict(FORM,linea='acpm',modalidad='maquina',adicionales=[
+            dict(linea='solar',sede='Sede 2',alcance='900 kWh'),
+            dict(linea='suministros',notas='A1\t10\nB2\t25')])
+        extra = validate(data)['adicionales']
+        self.assertEqual(extra[0]['sede'], 'Sede 2')
+        self.assertEqual(extra[1]['notas'], 'A1 10\nB2 25')
+        for invalid in [[],['solar'],'solar']:
+            self.assertIsNone(validate(dict(data,adicionales=invalid)))
+        for invalid in [[dict(linea='solar')]*2,[dict(linea='acpm')],[dict(linea='otra')],
+                        [dict(linea='asesoria')],[dict(linea='suministros',notas='x'*2501)],
+                        [dict(linea='solar',volumen='No aplica')],[dict(linea='solar',sede=['Sede'])]]:
+            self.assertIsNone(validate(dict(data,adicionales=invalid)))
+
     def test_previous_format(self):
         data = validate(dict(FORM, modalidad='maquina'))
         self.assertNotIn('linea', data)
@@ -140,6 +154,69 @@ class QuoteBrowser(unittest.TestCase):
                     self.assertNotRegex(self.page.locator('#cp-summary').text_content().lower(),
                                         r'acpm|galones|tanque|máquina')
         self.assertEqual(len(set(self.keys)), len(LINES))
+
+    def test_retry_after_reload(self):
+        attempts=[]
+        def dropped(route):
+            attempts.append(route.request.headers.get('idempotency-key'))
+            route.abort()
+        self.page.route(ORIGIN+'/api/solicitudes', dropped,times=1)
+        self.page.goto(ORIGIN+'/cotizar/?linea=solar')
+        self.field('porConfirmar').check()
+        self.page.locator('section:visible button[type=submit]').click()
+        for name in ('empresa','nombre','email'):
+            self.field(name).fill(FORM[name])
+        self.field('autorizacion').check()
+        self.page.locator('section:visible button[type=submit]').click()
+        self.page.locator('#cp-send').click()
+        self.page.locator('#cp-status',has_text='Reintenta').wait_for()
+        self.assertNotIn(FORM['email'], self.page.evaluate('JSON.stringify(sessionStorage)'))
+        self.page.reload()
+        self.send()
+        self.assertEqual(attempts,self.keys)
+        self.assertIsNone(self.page.evaluate('sessionStorage.getItem("ci.cotizacion.pendiente")'))
+
+    def test_one_reference_for_grouped_purchase(self):
+        self.page.set_viewport_size(dict(width=320,height=800))
+        self.page.goto(ORIGIN+'/compras/ficha-de-proveedor/?lineas=solar,acpm,suministros')
+        self.page.locator('.sup-feedback a').click()
+        self.page.locator('#cp-selection').wait_for()
+        self.assertEqual(self.field('linea').input_value(),'acpm')
+        self.assertEqual(self.page.locator('#cp-additional fieldset').count(), 2)
+        self.assertTrue(self.page.evaluate('document.body.scrollWidth<=innerWidth'))
+        self.field('alcance').fill('Carga en patio')
+        self.page.locator('[data-line="solar"] [data-key="sede"]').fill('Segunda sede')
+        self.page.locator('[data-line="suministros"] textarea').fill('Ref 33\t4 cajas')
+        data=self.send()
+        self.assertEqual(len(self.payloads),1)
+        self.assertEqual(data['alcance'],'Carga en patio')
+        self.assertEqual(data['adicionales'][0]['sede'],'Segunda sede')
+        self.assertEqual(data['adicionales'][1]['notas'],'Ref 33 4 cajas')
+        self.assertIn('Segunda sede',self.page.locator('#cp-summary').text_content())
+        self.assertIn('Ref 33 4 cajas',self.page.locator('#cp-summary').text_content())
+
+    def test_all_areas_in_one_purchase(self):
+        self.page.goto(ORIGIN+'/cotizar/?lineas='+','.join(reversed(LINES)))
+        data=self.send()
+        self.assertEqual(data['linea'],'acpm')
+        self.assertCountEqual([item['linea'] for item in data['adicionales']],LINES[1:])
+
+    def test_default_transfer(self):
+        for next_line in ('asesoria','acpm'):
+            self.page.goto(ORIGIN+'/cobertura/')
+            self.field('municipio').fill('Manizales')
+            self.field('departamento').fill('Caldas')
+            self.field('frecuencia').select_option('Semanal')
+            self.field('acceso').fill('Solo de 11 a 12')
+            self.page.locator('form button[type=submit]').click()
+            self.page.locator('#cp-linea').wait_for()
+            self.assertTrue(self.field('acceso').is_enabled())
+            self.assertTrue(self.field('frecuencia').is_enabled())
+            self.field('linea').select_option(next_line)
+            data=self.send()
+            self.assertEqual(data['linea'],next_line)
+            self.assertEqual(data['frecuencia'],'Semanal')
+            self.assertEqual(data['acceso'],'Solo de 11 a 12')
 
     def test_transfer_and_edit(self):
         self.page.goto(ORIGIN+'/cobertura/?modalidad=maquina&sector=industria')

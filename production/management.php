@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/import.php';
 
 /**
  * Administración privada de CI Pulso. El controlador valida sesión, rol y token
@@ -95,7 +96,6 @@ function pa_totals(int $batch): array
           COUNT(DISTINCT delivered_on,remision) AS docs,
           MIN(delivered_on) AS start_at,MAX(delivered_on) AS end_at,
           COUNT(*)-COUNT(delivered_time) AS no_time,
-          COUNT(*)-COUNT(ticket) AS no_ticket,
           SUM(CASE WHEN gallons IS NULL OR gallons<=0
               OR source_ref IS NULL OR source_ref NOT REGEXP '[^[:space:]]'
               OR destination IS NULL OR destination NOT REGEXP '[^[:space:]]'
@@ -107,8 +107,60 @@ function pa_totals(int $batch): array
           FROM deliveries WHERE batch_id=?",[$batch])->fetch();
 }
 
-function pa_problem(array $batch, array $stats): string
+// Compara entregas, no filas de Excel. Reimportar el acumulado cambia los
+// identificadores de origen. El control no depende del orden ni de los totales netos.
+function pa_compare_batch(int $proposed, int $current): array
 {
+    $rows = static function (int $batch): Generator {
+        $stmt = q('SELECT delivered_on,delivered_time,destination,remision,
+            CAST(gallons * 1000 AS SIGNED) FROM deliveries WHERE batch_id=? ORDER BY id',[$batch]);
+        while ($row=$stmt->fetch(PDO::FETCH_NUM)) yield $row;
+    };
+    $next=[]; $docs=[]; $days=[];
+    $change=['duplicate'=>false,'missing'=>0,'reduced'=>0,'lost_mills'=>0,
+             'days'=>0,'docs'=>0,'affected'=>0,'examples'=>[]];
+    foreach ($rows($proposed) as [$date,$clock,$dest,$rem,$mills]) {
+        $key=pulso_delivery_key((string)$date,(string)$clock,(string)$dest,(string)$rem);
+        if (isset($next[$key])) {
+            $change['duplicate']=true;
+            return $change;
+        }
+        $next[$key]=(int)$mills;
+        $docs[$date.'/'.strtoupper($rem)]=true;
+        $days[$date]=true;
+    }
+    if (!$current) return $change;
+    $missingDocs=[]; $missingDays=[]; $affected=[];
+    foreach ($rows($current) as [$date,$clock,$dest,$rem,$mills]) {
+        $key=pulso_delivery_key((string)$date,(string)$clock,(string)$dest,(string)$rem);
+        $revised=$next[$key]??0;
+        // Descontar una coincidencia una sola vez si el lote antiguo tenía duplicados.
+        unset($next[$key]);
+        if ($revised>=(int)$mills) continue;
+        $change[$revised===0?'missing':'reduced']++;
+        $change['lost_mills']+=(int)$mills-$revised;
+        $doc=$date.'/'.strtoupper($rem);
+        if (!isset($days[$date])) $missingDays[$date]=true;
+        if (!isset($docs[$doc])) $missingDocs[$doc]=true;
+        if (!isset($affected[$doc]) && count($change['examples'])<5) {
+            $change['examples'][]=$rem.' ('.$date.')';
+        }
+        $affected[$doc]=true;
+    }
+    $change['days']=count($missingDays);
+    $change['docs']=count($missingDocs);
+    $change['affected']=count($affected);
+    return $change;
+}
+
+function pa_lost_volume(int $mills): string
+{
+    return intdiv($mills,1000).','.str_pad((string)($mills%1000),3,'0',STR_PAD_LEFT);
+}
+
+function pa_problem(array $batch, array $stats, array $change): string
+{
+    if ($change['duplicate']) return 'El mismo equipo, recibo, fecha y hora aparecen más de una vez. Corrija el archivo de origen.';
     if (!(int)$stats['rows_n'] || (int)$stats['invalid_n'] || (int)$stats['rows_n']!==(int)$batch['row_count']
         || (string)$stats['gallons']!==(string)$batch['volume']) {
         return 'El corte está vacío, contiene valores inválidos o no coincide con los totales de la importación.';
@@ -192,8 +244,16 @@ function pa_change_batch(string $action): int
         throw new DomainException('El estado del lote cambió. Actualice la página.');
     }
     if ($action!=='withdraw') {
-        $issue = pa_problem($batch,pa_totals($id));
+        $change = pa_compare_batch($id,$expected);
+        $issue = pa_problem($batch,pa_totals($id),$change);
         if ($issue!=='') throw new DomainException($issue);
+        if ($change['affected']) {
+            if (($_POST['confirm_loss']??'')!=='1') {
+                throw new DomainException('El corte quita entregas o reduce volúmenes. Revise la comparación y confirme la reducción de cobertura.');
+            }
+            audit('pulso.batch.coverage_loss','project:'.$project.'/batch:'.$id.'/before:'.$expected
+                .'/rows:'.$change['missing'].'/reduced:'.$change['reduced'].'/mills:'.$change['lost_mills']);
+        }
     }
     $reset=q('UPDATE projects SET meter_from_id=NULL,meter_batch_id=NULL WHERE id=?
         AND (meter_from_id IS NOT NULL OR meter_batch_id IS NOT NULL)',[$project]);
@@ -221,7 +281,6 @@ function pa_post(): void
             || strtolower(pathinfo($file['name'],PATHINFO_EXTENSION))!=='csv') {
             throw new DomainException('Elija un CSV válido y compruebe el límite de carga del alojamiento.');
         }
-        require_once __DIR__.'/import.php';
         $id = ingest($db,$pid,$file['tmp_name'],(int)$user['id']);
         audit('pulso.batch.review','project:'.$pid.'/batch:'.$id);
         redirect_to($base.'?lote='.$id);
@@ -304,10 +363,12 @@ function pa_preview(int $id): void
     $stats = pa_totals($id);
     $live = $batch['status']==='published';
     $action = $live?'withdraw':($batch['status']==='draft'?'publish':'restore');
-    $error = $live?'':pa_problem($batch,$stats);
+    $change = $live?null:pa_compare_batch($id,(int)($current['id']??0));
+    $error = $live?'':pa_problem($batch,$stats,$change);
+    $prior = !$live && $current?pa_totals((int)$current['id']):null;
     $page = min(pa_id($_GET['pagina']??'1'),max(1,(int)ceil((int)$stats['rows_n']/25)));
     $offset = ($page-1)*25;
-    $rows = q('SELECT id,delivered_on,delivered_time,front,destination,gallons,remision,ticket
+    $rows = q('SELECT id,delivered_on,delivered_time,front,destination,gallons,remision
         FROM deliveries WHERE batch_id=? AND project_id=? ORDER BY delivered_on DESC,delivered_time DESC,id DESC LIMIT 25 OFFSET '.$offset,
         [$id,$batch['project_id']])->fetchAll();
     ?>
@@ -316,17 +377,40 @@ function pa_preview(int $id): void
     <section class="panel">
      <h2><?= (int)$stats['rows_n'] ?> entregas · <?= h((string)$stats['gallons']) ?> gal</h2>
      <p><?= (int)$stats['docs'] ?> remisiones · <?= h((string)$stats['start_at']) ?> a <?= h((string)$stats['end_at']) ?></p>
-     <p class="muted">Sin hora <?= (int)$stats['no_time'] ?> · Sin tirilla <?= (int)$stats['no_ticket'] ?></p>
+     <p class="muted">Sin hora <?= (int)$stats['no_time'] ?></p>
      <p class="muted">Huella del archivo <?= h(substr($batch['file_hash'],0,16)) ?>…</p>
      <?php if ($error!==''): ?><p role="alert"><strong>Publicación bloqueada.</strong> <?= h($error) ?></p>
      <?php else: ?>
       <?php if ($live): ?><p>Retirar este corte dejará el proyecto sin entregas visibles. Podrá restaurar un corte archivado desde el historial.</p>
       <?php elseif ($current): ?><p>Este corte reemplazará <strong>todas</strong> las entregas actualmente visibles del proyecto. Se archivará el corte <?= (int)$current['id'] ?> con <?= (int)$current['row_count'] ?> filas y <?= h((string)$current['volume']) ?> gal.</p>
       <?php else: ?><p>El proyecto aún no tiene un corte vigente. Este lote se mostrará a las cuentas con acceso al proyecto.</p><?php endif ?>
+      <?php if ($prior): ?>
+       <h3>Comparación con el corte vigente</h3>
+       <div class="table-scroll" role="region" tabindex="0" aria-label="Comparación de cortes">
+        <table><thead><tr><th>Corte</th><th>Desde</th><th>Hasta</th><th>Remisiones</th><th>Entregas</th><th>Galones</th></tr></thead><tbody>
+         <?php foreach (['Vigente'=>$prior,'Propuesto'=>$stats] as $label=>$values): ?>
+          <tr><th scope="row"><?= $label ?></th>
+           <?php foreach (['start_at','end_at','docs','rows_n','gallons'] as $column): ?><td><?= h((string)$values[$column]) ?></td><?php endforeach ?>
+          </tr>
+         <?php endforeach ?>
+        </tbody></table>
+       </div>
+       <?php if ($change['affected']): ?>
+        <div role="alert">
+         <p><strong>Se reducirá el histórico visible.</strong> Entregas ausentes <?= $change['missing'] ?> · Entregas con menor volumen <?= $change['reduced'] ?> · Volumen retirado <?= pa_lost_volume($change['lost_mills']) ?> gal.</p>
+         <p>Remisiones afectadas <?= $change['affected'] ?> · Remisiones que desaparecerán <?= $change['docs'] ?> · Días que desaparecerán <?= $change['days'] ?>.</p>
+         <p>Revise estas remisiones<?= $change['affected']>5?' y las demás afectadas':'' ?>. <?= h(implode(', ',$change['examples'])) ?>.</p>
+         <p>La comparación usa fecha, hora, equipo y remisión. El volumen retirado se calcula antes de sumar otras entregas. Si solo quería agregar registros, importe el acumulado completo.</p>
+        </div>
+       <?php else: ?><p>El nuevo corte conserva las entregas y los volúmenes anteriores.</p><?php endif ?>
+      <?php endif ?>
       <form method="post" action="/admin/datos"><?= csrf() ?>
        <input type="hidden" name="action" value="<?= $action ?>">
        <input type="hidden" name="batch_id" value="<?= $id ?>">
        <input type="hidden" name="current_id" value="<?= (int)($current['id']??0) ?>">
+       <?php if ($prior && $change['affected']): ?>
+        <label><input type="checkbox" name="confirm_loss" value="1" required> Revisé las diferencias y autorizo retirar o reducir estas entregas del histórico visible.</label>
+       <?php endif ?>
        <label><input type="checkbox" name="confirm" value="1" required> Confirmo la empresa, el proyecto, el periodo y el volumen de este corte.</label>
        <button class="button<?= $live?' secondary':'' ?>"><?= ['withdraw'=>'Retirar publicación','publish'=>'Publicar corte','restore'=>'Restaurar este corte'][$action] ?></button>
       </form>
@@ -336,8 +420,8 @@ function pa_preview(int $id): void
     <section class="panel">
      <h2>Detalle del lote</h2>
      <div class="table-scroll" tabindex="0" role="region" aria-label="Entregas del lote">
-      <table><thead><tr><th>ID de entrega</th><th>Fecha</th><th>Hora</th><th>Frente</th><th>Destino</th><th>Galones</th><th>Remisión</th><th>Tirilla</th></tr></thead>
-       <tbody><?php foreach ($rows as $row): ?><tr><?php foreach (['id','delivered_on','delivered_time','front','destination','gallons','remision','ticket'] as $key): ?><td><?= h((string)($row[$key]??'—')) ?></td><?php endforeach ?></tr><?php endforeach ?></tbody>
+      <table><thead><tr><th>ID de entrega</th><th>Fecha</th><th>Hora</th><th>Frente</th><th>Destino</th><th>Galones</th><th>Remisión</th></tr></thead>
+       <tbody><?php foreach ($rows as $row): ?><tr><?php foreach (['id','delivered_on','delivered_time','front','destination','gallons','remision'] as $key): ?><td><?= h((string)($row[$key]??'—')) ?></td><?php endforeach ?></tr><?php endforeach ?></tbody>
       </table>
      </div>
      <nav class="row" aria-label="Páginas del lote">
@@ -454,9 +538,9 @@ function pulso_admin(): void
        <li><code>delivered_on</code> usa AAAA-MM-DD y <code>delivered_time</code> usa HH:MM:SS en hora de Colombia.</li>
        <li><code>destination</code> requiere una placa o un código verificable del equipo o tanque.</li>
        <li><code>gallons</code> debe ser positivo. Use punto decimal y hasta tres decimales.</li>
-       <li><code>remision</code> y <code>receipt</code> deben coincidir. Una remisión solo puede aparecer en un proyecto y una fecha.</li>
-       <li><code>front</code> y <code>ticket</code> pueden quedar vacíos si no hay dato disponible.</li>
-       <li><code>odometer</code> es opcional y se almacena de forma privada. Se admite también un CSV de nueve columnas que omita este campo tanto en el encabezado como en todas las filas.</li>
+       <li><code>remision</code> y <code>receipt</code> deben coincidir. Use el primer campo «No. recibo» del consolidado. Una remisión puede incluir varios destinos en un mismo proyecto y fecha.</li>
+       <li><code>front</code> y <code>ticket</code> pueden quedar vacíos. Deje <code>ticket</code> en blanco en las nuevas cargas.</li>
+       <li><code>odometer</code> es opcional y se almacena de forma privada, con hasta 64 caracteres en una sola línea. Se admite también un CSV de nueve columnas que omita este campo tanto en el encabezado como en todas las filas.</li>
       </ul>
      </details>
      <?php if ($projects): ?>

@@ -74,7 +74,7 @@ if (!$allowed) {
 }
 
 $filters = [];
-foreach (['proyecto','desde','hasta','frente','destino','documento','remision','tirilla','agrupar'] as $name) {
+foreach (['proyecto','desde','hasta','frente','destino','documento','remision','agrupar'] as $name) {
     $filters[$name] = ci_pulso_arg($name);
 }
 $projectId = $filters['proyecto'];
@@ -122,14 +122,13 @@ $where = ' WHERE d.project_id IN (' . implode(',',array_fill(0,count($scope),'?'
 $base = $from . $where;
 $args = array_keys($scope);
 foreach (['desde'=>'d.delivered_on>=?', 'hasta'=>'d.delivered_on<=?', 'frente'=>'d.front=?',
-          'destino'=>'d.destination=?', 'remision'=>'d.remision=?','tirilla'=>'d.ticket=?'] as $key=>$condition) {
+          'destino'=>'d.destination=?', 'remision'=>'d.remision=?'] as $key=>$condition) {
     if ($filters[$key] === '') continue;
     $where .= ' AND ' . $condition;
     $args[] = $filters[$key];
 }
 if ($filters['documento'] !== '') {
-    $where .= ' AND (INSTR(LOWER(d.remision), LOWER(?))>0 OR INSTR(LOWER(d.ticket), LOWER(?))>0)';
-    $args[] = $filters['documento'];
+    $where .= ' AND INSTR(LOWER(d.remision), LOWER(?))>0';
     $args[] = $filters['documento'];
 }
 $select = $from . $where;
@@ -143,7 +142,7 @@ $meter = "CASE WHEN d.id>=anchor_row.id
         AND (d.delivered_on,d.delivered_time)>=(anchor_row.delivered_on,anchor_row.delivered_time)
         AND d.odometer REGEXP '^[0-9]{1,15}([.][0-9]{1,3})?$' AND d.odometer NOT REGEXP '[^0-9.]'
         THEN CASE WHEN CAST(d.odometer AS DECIMAL(18,3))>1 THEN d.odometer END END";
-$fields = "SELECT d.project_id,d.delivered_on,d.delivered_time,d.front,d.destination,d.gallons,d.remision,d.ticket,
+$fields = "SELECT d.project_id,d.delivered_on,d.delivered_time,d.front,d.destination,d.gallons,d.remision,
     $meter AS meter_reading";
 $order = ' ORDER BY d.delivered_on DESC, d.delivered_time DESC, d.id DESC';
 if ($csv === '1') {
@@ -163,7 +162,7 @@ if ($csv === '1') {
     header('X-Content-Type-Options: nosniff');
     $out = fopen('php://output','wb');
     fwrite($out, "\xEF\xBB\xBF");
-    $columns = ['Cliente','Proyecto','Fecha','Hora','Frente','Destino','Galones','Remisión','Tirilla'];
+    $columns = ['Cliente','Proyecto','Fecha','Hora','Frente','Destino','Galones','Remisión'];
     if ($showMeter) $columns[]='Odómetro u horómetro';
     $written = fputcsv($out,$columns,';','"','')!==false;
     $emitted = 0;
@@ -173,7 +172,7 @@ if ($csv === '1') {
             ci_pulso_csv_text((string)$project['client_name']), ci_pulso_csv_text((string)$project['name']),
             $row['delivered_on'], $row['delivered_time'] ?? '', ci_pulso_csv_text($row['front']),
             ci_pulso_csv_text($row['destination']), ci_pulso_qty((string)$row['gallons'],true),
-            ci_pulso_csv_text($row['remision']), ci_pulso_csv_text($row['ticket'])
+            ci_pulso_csv_text($row['remision'])
         ];
         if ($showMeter) $values[]=str_replace('.',',',(string)$row['meter_reading']);
         if (fputcsv($out,$values,';','"','')===false) { $written=false;break; }
@@ -205,14 +204,7 @@ $perPage = 25;
 $ownsTransaction = !$db->inTransaction();
 if ($ownsTransaction) $db->beginTransaction();
 try {
-    // El mismo alcance autorizado para todo el proyecto, sin depender de la página visible.
-    // EXISTS puede detenerse en la primera tirilla y comparte el viaje SQL del corte.
-    $ids = array_keys($scope);
-    $meta = $query("SELECT MAX(d.delivered_on) AS last_day,
-        EXISTS(SELECT 1 $base AND d.ticket>'') AS has_ticket" . $base,
-        array_merge($ids,$ids))->fetch(PDO::FETCH_ASSOC);
-    $cut = (string)$meta['last_day'];
-    $hasTicket = (bool)$meta['has_ticket'];
+    $cut = (string)$query('SELECT MAX(d.delivered_on)' . $base, array_keys($scope))->fetchColumn();
     $options = [];
     foreach (['frente'=>'d.front','destino'=>'d.destination'] as $field=>$column) {
         $options[$field] = $query("SELECT DISTINCT $column" . $base . " AND $column<>'' ORDER BY $column", array_keys($scope))->fetchAll(PDO::FETCH_COLUMN);
@@ -278,7 +270,7 @@ layout_start('Entregas');
    </label>
    <label>Desde<input type="date" name="desde" value="<?= h($filters['desde']) ?>"></label>
    <label>Hasta<input type="date" name="hasta" value="<?= h($filters['hasta']) ?>"></label>
-   <label class="pu-document"><?= $hasTicket?'Tirilla o remisión':'Remisión (N.º de recibo)' ?>
+   <label class="pu-document">Remisión (N.º de recibo)
     <input name="documento" type="search" maxlength="255" placeholder="Buscar por número" value="<?= h($filters['documento']) ?>">
    </label>
    <?php foreach (['frente'=>['Frente','Todos los frentes'],'destino'=>['Equipo o tanque','Todos los destinos']] as $key=>$labels):
@@ -306,11 +298,10 @@ layout_start('Entregas');
     <button type="submit" class="pu-button">Aplicar</button>
     <a class="pu-link" href="/entregas">Restablecer</a>
    </div>
-   <?php foreach (['remision'=>'Remisión','tirilla'=>'Tirilla'] as $key=>$title):
-       if ($filters[$key]==='' || ($key==='tirilla' && !$hasTicket)) continue; ?>
-    <input type="hidden" name="<?= $key ?>" value="<?= h($filters[$key]) ?>">
-    <a class="pu-chip" href="<?= $link([$key=>'']) ?>" aria-label="Quitar filtro de <?= h($title) ?>"><?= $title ?> <?= h($filters[$key]) ?> <span aria-hidden="true">×</span></a>
-   <?php endforeach ?>
+   <?php if ($filters['remision']!==''): ?>
+    <input type="hidden" name="remision" value="<?= h($filters['remision']) ?>">
+    <a class="pu-chip" href="<?= $link(['remision'=>'']) ?>" aria-label="Quitar filtro de remisión">Remisión <?= h($filters['remision']) ?> <span aria-hidden="true">×</span></a>
+   <?php endif ?>
   </form>
 
   <div class="pu-duo" id="pu-summary">
@@ -387,18 +378,17 @@ layout_start('Entregas');
    </div>
    <?php if ($total): ?>
    <table aria-label="Entregas de ACPM de la selección">
-    <thead><tr><th scope="col">Fecha y hora</th><th scope="col"><?= $projectHeading ?></th><th scope="col">Destino</th><th scope="col" class="pu-numeric">Galones</th><th scope="col">Remisión</th><?php if ($hasTicket): ?><th scope="col">Tirilla</th><?php endif ?><th scope="col">Detalle</th></tr></thead>
+    <thead><tr><th scope="col">Fecha y hora</th><th scope="col"><?= $projectHeading ?></th><th scope="col">Destino</th><th scope="col" class="pu-numeric">Galones</th><th scope="col">Remisión</th><th scope="col">Detalle</th></tr></thead>
     <tbody>
     <?php foreach ($entries as $i=>$row):
         $project = $scope[$row['project_id']];
         $date = ci_pulso_day($row['delivered_on']);
         $time = $row['delivered_time'] ?? '';
         $rem = (string)$row['remision'];
-        $ticket = trim((string)($row['ticket'] ?? ''));
         $destination = (string)($row['destination'] ?? '');
         $front = trim((string)($row['front'] ?? ''));
         $gallons = ci_pulso_qty((string)$row['gallons']);
-        $remFilter = ['proyecto'=>(string)$row['project_id'],'remision'=>$rem,'documento'=>'','tirilla'=>'',
+        $remFilter = ['proyecto'=>(string)$row['project_id'],'remision'=>$rem,'documento'=>'',
             'desde'=>$row['delivered_on'],'hasta'=>$row['delivered_on']];
     ?>
      <tr>
@@ -407,7 +397,6 @@ layout_start('Entregas');
       <td data-label="Destino"><?= h($destination!==''?$destination:'—') ?></td>
       <td data-label="Galones" class="pu-numeric"><strong><?= h($gallons) ?></strong></td>
       <td data-label="Remisión"><a href="<?= $link($remFilter,'pu-filters') ?>" class="pu-rem" aria-label="Filtrar por remisión <?= h($rem) ?>"><?= h($rem) ?></a></td>
-      <?php if ($hasTicket): ?><td data-label="Tirilla"><?php if ($ticket!==''): ?><a class="pu-link" href="<?= $link(['proyecto'=>(string)$row['project_id'],'tirilla'=>$ticket,'documento'=>''],'pu-filters') ?>"><?= h($ticket) ?></a><?php else: ?>—<?php endif ?></td><?php endif ?>
       <td data-label="Detalle">
        <details class="pu-details">
         <summary aria-label="Ver detalle de la entrega <?= $offset+$i+1 ?> de la remisión <?= h($rem) ?>">Ver</summary>
@@ -418,8 +407,8 @@ layout_start('Entregas');
          <div class="pu-volume"><?= h($gallons) ?> gal <small>Volumen de esta entrega</small></div>
          <p>El corte incluye únicamente entregas con remisión y puede ser parcial.</p>
          <dl>
-          <?php foreach (['Cliente'=>$project['client_name'],'Proyecto'=>$project['name'],'Frente'=>$front,'Equipo o tanque'=>$destination,'Tirilla'=>$ticket] as $title=>$val):
-              if (($title==='Frente' || $title==='Tirilla') && $val==='') continue; ?>
+          <?php foreach (['Cliente'=>$project['client_name'],'Proyecto'=>$project['name'],'Frente'=>$front,'Equipo o tanque'=>$destination] as $title=>$val):
+              if ($title==='Frente' && $val==='') continue; ?>
            <div><dt><?= h($title) ?></dt><dd><?= (string)$val!==''?h((string)$val):'Sin registro' ?></dd></div>
           <?php endforeach ?>
           <?php if ($row['meter_reading']!==null): ?>

@@ -1,4 +1,4 @@
-name: Publicar demostración en GitHub Pages
+name: Publicar acceso al sitio oficial
 
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
+          path: public-entry
 
   deploy:
     environment:

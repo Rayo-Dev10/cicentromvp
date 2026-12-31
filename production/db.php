@@ -2,7 +2,8 @@
 declare(strict_types=1);
 ini_set('display_errors','0');
 date_default_timezone_set('America/Bogota');
-$cfg=require dirname(__DIR__).'/config.php';
+$configRoot=defined('CI_CONFIG_ROOT')?CI_CONFIG_ROOT:dirname(__DIR__);
+$cfg=require $configRoot.'/config.php';
 $db=null;
 function q(string $sql,array $values=[]): PDOStatement {
     global $db;
@@ -26,7 +27,7 @@ function throttle(string $scope,int $limit): void {
         throw new DomainException('Demasiados intentos. Espera diez minutos antes de volver a intentarlo.',429);
 }
 try {
-    $file=dirname(__DIR__).'/connection.txt';
+    $file=$configRoot.'/connection.txt';
     $pass=is_file($file)?trim(preg_replace('/^\xEF\xBB\xBF/','',file_get_contents($file))):'';
     if($pass==='' && PHP_SAPI!=='cli-server' && PHP_SAPI!=='cli') throw new RuntimeException();
     $db=new PDO($cfg['dsn'],$cfg['dbuser'],$pass,[

@@ -92,6 +92,7 @@ class Site(unittest.TestCase):
             shutil.copy(ROOT/'production'/(name+'.sql'),folder)
             run(HELPERS + f'$pdo->exec(file_get_contents("{name}.sql"));')
         shutil.copy(ROOT/'production/aviso.php',folder)
+        shutil.copy(ROOT/'production/notificar.php',folder)
         subprocess.run([sys.executable,'-B',str(ROOT/'build.py'),'--live','--out',str(folder/'pages')],check=True)
         (folder/'router.php').write_text(APP)
         (folder/'db.php').write_text('<?php\n'+DB+HELPERS)
@@ -145,12 +146,26 @@ class Site(unittest.TestCase):
         self.assertEqual(self.req(api,dict(FORM,autorizacion=False))[0],400)
         detail='/admin/solicitudes?ref='+json.loads(obj)['reference']
         self.assertIn('Empresa de prueba', self.req(detail)[1])
-        self.assertIn('Estado guardado', self.req(detail,dict(action='stage',stage='ganada',revision=1))[1])
+        self.assertIn('Estado guardado', self.req(detail,dict(action='stage',stage='ganada',revision=1,responsable='Usuario de ensayo',proxima='2027-05-30'))[1])
+        self.assertIn('Usuario de ensayo',self.req(detail)[1])
+        listing='/admin/solicitudes?buscar='+json.loads(obj)['reference']
+        self.assertIn('Usuario de ensayo',self.req(listing)[1])
+        self.assertIn('2027-05-30',self.req(listing,dict(action='export'))[1])
+        self.assertNotIn('Usuario de ensayo',self.req('/admin/solicitudes?buscar=CI-0000000000000000')[1])
         self.assertIn('Otro usuario', self.req(detail,dict(action='stage',stage='recibida',revision=1))[1])
         self.assertIn("'=1+1",self.req('/admin/solicitudes?estado=ganada',dict(action='export'))[1])
         self.role='editor'
         self.assertEqual(self.req(detail)[0],403)
         if Path('/bin/false').exists():
+            retry=r'''
+$ref=getenv('CURRENT_REF');
+$q=$pdo->prepare("SELECT attempts,notified_at,next_notice FROM leads WHERE reference=?");
+$q->execute([$ref]);$row=$q->fetch();
+if ((int)$row['attempts']!==1 || $row['notified_at']!==null || !$row['next_notice']) exit(2);
+$pdo->prepare("UPDATE leads SET next_notice=UTC_TIMESTAMP() WHERE reference=?")->execute([$ref]);
+'''
+            subprocess.run(['php','-r',DB+HELPERS+retry],cwd=self.work.name,check=True,
+                env=dict(self.env,CURRENT_REF=json.loads(obj)['reference']))
             process=subprocess.run(['php','-d','sendmail_path=/bin/false','aviso.php'],cwd=self.work.name,
                                    env=self.env,capture_output=True,text=True)
             self.assertEqual(process.returncode,1)
@@ -189,6 +204,9 @@ class Site(unittest.TestCase):
         self.assertEqual(self.req('/pulso/')[0],404)
         self.assertEqual(self.req('/catalog.json')[0],404)
         self.assertEqual(self.req('/cotizar/?offline')[0],503)
+        for route in ('/soluciones/', '/sectores/agro/', '/experiencia/', '/empresa', '/guias/'):
+            self.assertEqual(self.req(route+'?offline')[0],503,route)
+        self.assertEqual(self.req('/inexistente/?offline')[0],404)
         self.assertNotIn('/experiencia/',self.req('/?offline')[1])
         self.assertIn('CI Pulso',self.change('preview',mode='all'))
         self.assertEqual(self.req('/pulso/')[0],200)
@@ -232,7 +250,7 @@ class Site(unittest.TestCase):
 
     def test_3_experiencias(self):
         route='/experiencia/'
-        old=route+'empresa-anterior'
+        old=route+'mincivil'
         brand='/assets/marca-empresa-'
         folder=Path(self.work.name)/'pages'
         catalog=json.loads((folder/'catalog.json').read_text())
@@ -249,6 +267,7 @@ class Site(unittest.TestCase):
         self.assertNotIn(brand,self.req(route)[1])
         self.assertEqual(self.req(route+'inexistente/detalle/')[0],404)
         self.assertEqual(self.req(old+'?offline')[0],404)
+        self.assertEqual(self.req(route+'inexistente/')[0],404)
         # Una copia antigua puede seguir en el árbol privado de un despliegue incremental.
         retired=folder/'assets/caso-anterior.png'
         retired.write_bytes(b'private')
@@ -365,6 +384,19 @@ class Site(unittest.TestCase):
         visible(True)
         self.assertEqual(self.req('/api/solicitudes',request_solar)[0],201)
 
+
+    def test_4_switch_engineering(self):
+        route='/soluciones/almacenamiento-y-mantenimiento/'
+        pages=json.loads((Path(self.work.name)/'pages/catalog.json').read_text())['pages']
+        old=self.stamp().split('-')[1]
+        try:
+            self.change('page',path=route,**pages[route]['fields'])
+            self.change('publish')
+            for path in ('/cotizar/','/cobertura/'):
+                self.assertNotIn('value="ingenieria"',self.req(path)[1])
+            self.assertEqual(self.req('/api/solicitudes',dict(FORM,linea='ingenieria',modalidad='ingenieria'))[0],403)
+        finally:
+            self.change('rollback',version=old)
 
     def test_5_migracion_versiones(self):
         # Simular una publicación anterior con un borrador pendiente y una sección

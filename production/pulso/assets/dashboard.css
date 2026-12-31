@@ -105,13 +105,12 @@
 .pu .pu-records table { width: 100%; margin: 20px 0; border-collapse: collapse; text-align: left; font-size: 14px; table-layout: fixed; }
 .pu :is(th,td) { padding: 10px; border-bottom: 1px solid var(--pu-line); color: inherit; text-align: left; }
 .pu th { background: #f4f5fa; color: var(--pu-muted); font-size: 13px; }
-.pu th:nth-child(1) { width: 14%; }
-.pu th:nth-child(2) { width: 23%; }
-.pu th:nth-child(3) { width: 16%; }
-.pu th:nth-child(4) { width: 13%; }
-.pu th:nth-child(5) { width: 13%; }
-.pu th:nth-child(6) { width: 12%; }
-.pu th:nth-child(7) { width: 9%; }
+.pu th:nth-child(1) { width: 16%; }
+.pu th:nth-child(2) { width: 24%; }
+.pu th:nth-child(3) { width: 18%; }
+.pu th:nth-child(4) { width: 15%; }
+.pu th:nth-child(5) { width: 16%; }
+.pu th:nth-child(6) { width: 11%; }
 .pu .pu-numeric { text-align: right; padding-right: 16px; }
 .pu td small { display: block; font-size: 13px; color: var(--pu-muted); }
 .pu tbody tr:hover { background: #fafaff; }

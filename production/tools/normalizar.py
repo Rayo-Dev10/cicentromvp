@@ -5,6 +5,8 @@ Python 3.10+ y openpyxl. Ejecutar fuera del directorio web, con fuentes privadas
 Uso: python normalizar.py mapa.csv --corte AAAA-MM-DD --salida carpeta-nueva
 El CSV interno contiene diez columnas. Use --sin-medicion para producir nueve.
 La medición es texto privado opcional y no participa en filtros ni coincidencias.
+audit/mediciones.jsonl conserva los originales que no caben en el CSV o podrían
+interpretarse como fórmulas. No publique el directorio de trabajo ni sus fuentes.
 
 mapa.csv usa el encabezado archivo,miembro,cliente,proyecto,clave
 Una fila por proyecto autorizado para cada archivo. archivo es ruta relativa a mapa.csv.
@@ -47,6 +49,19 @@ def plain(value):
 
 def label(s):
     return unicodedata.normalize('NFKD',plain(s).upper()).encode('ascii','ignore').decode()
+
+def equipment_id(destination):
+    # Mantener la placa original en la entrega. Solo la comparación omite
+    # espacios y guiones de formato. Misma regla que pulso_equipment_id en PHP.
+    return re.sub(r'[\s\-\u2010-\u2015\u2212]+','',destination.upper())
+
+def meter_for_csv(value):
+    # El marcador "-" aislado no es una fórmula y cabe en la columna privada.
+    if (len(value)>64 or re.search(r'[\x00-\x1f\x7f-\x9f]',value)
+            or any(unicodedata.category(c)=='Cf' for c in value)
+            or (value!='-' and re.match(r'\s*[=+@-]',value))):
+        return None
+    return value
 
 def require(cond,reason):
     if not cond:raise ValueError(reason)
@@ -92,12 +107,14 @@ def readbooks(mapping,cut):
                 if n<10:continue
                 # La columna G es independiente de los campos sujetos a revisión.
                 if n==10:
-                    has_meter=len(r)>6 and plain(r[6]).upper() in ('ODO/HORO METRO','')
+                    has_meter=len(r)>6 and label(r[6]) in ('ODO/HORO METRO','ODOMETRO','HOROMETRO','')
                 cells=r[:6]+r[7:] if has_meter else r
                 row=(cells+(None,)*8)[:8]
                 if not any(plain(x) for x in cells):continue
                 if n==10:
-                    require([plain(v).upper() for v in row]==SOURCE,'Cabecera del consolidado inesperada.')
+                    names=[plain(v).upper() for v in row]
+                    if names[0] in ('NO RECIBO','N° RECIBO','N.º RECIBO'):names[0]=SOURCE[0]
+                    require(names==SOURCE,'Cabecera del consolidado inesperada.')
                     header=True
                     continue
                 require(header and not any(plain(v) for v in cells[8:]),'Estructura de columnas inesperada.')
@@ -144,12 +161,16 @@ def convert(mapping,cut,out,include_meter=True):
         if gal is None or gal<=0:reasons.append('VOLUMEN_INVALIDO')
         if exact[row]>1:reasons.append('COINCIDENCIA_EXACTA')
         checked.append((ref,group,key,day,e,dest,gal,doc,reasons))
-    normcounts=Counter((group,day,e,dest,gal,doc) for ref,group,key,day,e,dest,gal,doc,reasons in checked if not reasons)
+    # La misma máquina, segundo y remisión con otro volumen es ambigua.
+    # Apartar el documento completo para que el cliente nunca vea un parcial.
+    normcounts=Counter((group,day,e,equipment_id(dest),doc)
+                       for ref,group,key,day,e,dest,gal,doc,reasons in checked if not reasons)
     for ref,group,key,day,e,dest,gal,doc,reasons in checked:
         if doc and len(dates[group,doc])>1:reasons.append('REMISION_MULTIFECHA')
         if doc and len(projects[doc])>1:reasons.append('REMISION_MULTIPROYECTO')
-        if normcounts[group,day,e,dest,gal,doc]>1:reasons.append('DUPLICADO_NORMALIZADO')
+        if normcounts[group,day,e,equipment_id(dest),doc]>1:reasons.append('DUPLICADO_NORMALIZADO')
         if reasons:rejected.add(key)
+    private_meters=[]
     clean=defaultdict(list);removed=[];counts=Counter();totals=defaultdict(D)
     for ref,group,key,day,e,dest,gal,doc,reasons in checked:
         counts[group]+=1
@@ -161,14 +182,19 @@ def convert(mapping,cut,out,include_meter=True):
         else:
             record=[ref,day.isoformat(),e.isoformat(),'',dest,format(gal,'f'),doc,'']
             if include_meter:
-                meter=measurements.get(ref,'')
-                require(len(meter)<=64 and not re.search(r'^[=+@-]|[\x00-\x1f\x7f]',meter.lstrip()),
-                        'Medición incompatible con el CSV. Revise el campo o use --sin-medicion.')
-                record.append(meter)
+                original=measurements.get(ref,'')
+                meter=meter_for_csv(original)
+                if meter is None:
+                    private_meters.append({'source_ref':ref,'proyecto':group,'odometer':original})
+                record.append(meter or '')
             clean[group].append(record+[doc])
     out.mkdir(parents=True,mode=0o700)
     csvdir=out/'clean';csvdir.mkdir()
     audit=out/'audit';audit.mkdir()
+    if private_meters:
+        with (audit/'mediciones.jsonl').open('x',encoding='utf8') as f:
+            for raw_meter in private_meters:
+                f.write(json.dumps(raw_meter,ensure_ascii=True)+'\n')
     save(audit/'fuentes.csv',['sha256','filas','proyectos'],origins)
     save(audit/'descartes.csv',['source_ref','proyecto','motivos','galones'],removed)
     stats=[]
@@ -180,11 +206,11 @@ def convert(mapping,cut,out,include_meter=True):
         stats.append([group,counts[group],totals[group],len(rows),amount,len(set(r[6] for r in rows)),
                       counts[group]-len(rows),totals[group]-amount])
     save(out/'proyectos.csv',['proyecto','filas','galones','limpias','galones_limpios','remisiones','apartadas','galones_apartados'],stats)
-    summary={'corte':cut.isoformat(),'proyectos':len(catalog),'lotes':sum(row[3]>0 for row in stats),
+    summary={'mediciones_separadas':len(private_meters),'corte':cut.isoformat(),'proyectos':len(catalog),'lotes':sum(row[3]>0 for row in stats),
              'filas':len(checked),'admitidas':sum(row[3] for row in stats),'remisiones':sum(row[5] for row in stats),
              'galones_admitidos':str(sum(row[4] for row in stats)),'apartadas':len(removed),
              'galones_apartados':str(sum(row[7] for row in stats)),'motivos_no_excluyentes':dict(details),
-             'sha256':{p.relative_to(out).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.rglob('*.csv'))}}
+             'sha256':{p.relative_to(out).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.rglob('*')) if p.is_file()}}
     require(summary['admitidas']+summary['apartadas']==len(source),'Pérdida de filas.')
     (out/'control.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     return summary

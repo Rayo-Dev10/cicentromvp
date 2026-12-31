@@ -216,7 +216,7 @@ class Portfolio(unittest.TestCase):
                     self.assertIn(application, visible(page))
                     block = self.block(self.page(path).main, 'aplicacion-'+key)
                     self.assertEqual(block.get('data-service'), route)
-                    self.assertIn(route, links(block))
+                    self.assertIn(route+'?sector='+sector, links(block))
                     self.assertIn(application, visible(block))
                     cases[(path, key)] = application
         self.assertEqual(len(cases), 44)
@@ -242,7 +242,7 @@ class Portfolio(unittest.TestCase):
                     for source in (service.main, self.block(sheet, 'linea-'+key), self.block(guides, 'guia-'+key)):
                         hrefs = links(source)
                         bodies = [parse_qs(urlsplit(link).query).get('body', [''])[0]
-                                  for link in hrefs if link.startswith('mailto:comercial@cicentro.com.co?')]
+                                  for link in hrefs if link.startswith('mailto:lidercomercial@cicentro.com.co?')]
                         self.assertTrue(any(LINEAS[key].solicitud in body for body in bodies), key)
                         for url in (urlsplit(link) for link in hrefs):
                             if url.scheme or not url.path:

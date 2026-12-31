@@ -48,6 +48,61 @@
    if(el.type==='checkbox') el.checked=v===true;
    else if(typeof v==='string' && (el.type!=='select-one'||Array.from(el.options).some(o=>o.value===v))) el.value=v.slice(0,120);
  }
+ // Los productos disponibles proceden del selector ya filtrado por el CMS.
+ // ACPM, cuando se incluye, ocupa el primer bloque para mostrar volumen y modalidad.
+ let additional=[];
+ const notesLimit=line=>line==='suministros'?2500:500;
+ const activeLines=()=>Array.from(f.linea.options).filter(opt=>!opt.disabled && Object.hasOwn(lines,opt.value));
+ function initSelection(candidate){
+   const available=activeLines(), grouped=params.has('lineas');
+   const wanted=grouped?[...new Set(params.getAll('lineas').join(',').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean))]:[];
+   const eligible=available.filter(opt=>wanted.includes(opt.value)&&!['ingenieria','asesoria'].includes(opt.value));
+   eligible.sort((a,b)=>Number(b.value==='acpm')-Number(a.value==='acpm'));
+   const single=available.find(opt=>opt.value===candidate);
+   const primary=grouped?eligible[0]:single;
+   additional=eligible.slice(1);
+   const notice=$('selection'),box=$('additional');
+   box.replaceChildren();
+   const messages=[];
+   if(grouped?wanted.length!==eligible.length:!single&&candidate){
+     messages.push('Una o más líneas del enlace no están disponibles. Revisa los servicios antes de continuar.');
+   }
+   if(additional.length){
+     messages.push('Solicitud conjunta de '+eligible.length+' líneas. Recibirás una referencia para todas. Indica el lugar principal y, si corresponde, una sede distinta en cada servicio.');
+     for(const opt of additional){
+       const slug=opt.value, [guide,scope,example,spec,reference]=lines[slug];
+       const group=document.createElement('fieldset'), name=document.createElement('legend'), hint=document.createElement('p');
+       name.textContent=opt.textContent;
+       hint.textContent=guide;
+       group.dataset.line=slug;
+       group.append(name,hint);
+       for(const [key,label,placeholder] of [
+           ['alcance',scope,example],['especificacion',spec,reference],
+           ['sede','Otra sede o municipio','Si es diferente del principal'],
+           ['notas','Detalles adicionales',slug==='suministros'?'Pega la lista con referencias, unidades y cantidades':'Fecha, frecuencia u otras condiciones']
+       ]){
+         const row=document.createElement('label'),input=document.createElement(key==='notas'?'textarea':'input');
+         input.dataset.key=key;
+         input.maxLength=key==='notas'?notesLimit(slug):120;
+         input.placeholder=placeholder;
+         row.textContent=label+' (opcional)';
+         row.append(input);
+         group.append(row);
+       }
+       box.append(group);
+     }
+   }
+   notice.textContent=messages.join(' ');
+   notice.hidden=!messages.length;
+   return primary?.value||'asesoria';
+ }
+ function extraValues(){
+   return [...$('additional').children].map(group=>{
+     const record={linea:group.dataset.line};
+     for(const el of group.querySelectorAll('[data-key]'))record[el.dataset.key]=el.value.trim();
+     return record;
+   });
+ }
  const previous=new Map();
  let current='';
  const included=k=>!f[k].closest('[data-cp-lines][hidden]');
@@ -55,13 +110,14 @@
    const line=read('linea');
    if(current===line)return;
    // Al cambiar de línea, conservar su borrador solo en memoria y nunca enviarlo en otra.
-   const scoped=['alcance','especificacion','notas','acceso','modalidad','volumen','frecuencia'];
+   const scoped=['alcance','especificacion','notas','modalidad','volumen'];
    if(current){
      previous.set(current,Object.fromEntries(scoped.map(k=>[k,f[k].value])));
      const draft=previous.get(line);
      for(const k of scoped) f[k].value=draft?.[k]??f[k].options?.[0].value??'';
    }
    current=line;
+   f.notas.maxLength=notesLimit(line);
    const [guide,requirement,example,spec,reference]=lines[line];
    $('scope').textContent=guide;
    $('requirement').textContent=requirement;
@@ -72,18 +128,18 @@
    for(const row of form.querySelectorAll('[data-cp-lines]')){
      row.hidden=!row.dataset.cpLines.split(' ').includes(line);
    }
-   const sheet=$('sheet');
-   if(sheet){
-     const url=new URL(sheet.href);
-     url.search=['asesoria','ingenieria'].includes(line)?'':'?lineas='+line;
-     sheet.href=url.href;
+   const excluded=[];
+   if(!included('frecuencia')&&read('frecuencia')!=='Por definir')excluded.push('frecuencia');
+   if(!included('acceso')&&read('acceso'))excluded.push('acceso');
+   if(excluded.length){
+     $('scope').textContent+=' Esta línea omite los campos de '+excluded.join(' y ')+'. Si necesitas conservarlos en la solicitud, inclúyelos en los detalles o vuelve a la línea anterior.';
    }
    if(step===0)enableStep();
  }
  function enableStep(){
    sections.forEach((s,i)=>{
      s.hidden=i!==step;
-     s.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=i!==step||!included(el.name));
+     s.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=i!==step||!!el.closest('[data-cp-lines][hidden]')||(el===f.linea&&additional.length>0));
    });
  }
  function sync(){
@@ -94,6 +150,13 @@
    $('sites').hidden=!read('variasSedes');
    const hint=(current==='acpm'?hints[read('modalidad')]+' ':'')+'Evita coordenadas, rutas sensibles y datos de terceros. Máximo '+f.notas.maxLength+' caracteres.';
    if($('hint').textContent!==hint)$('hint').textContent=hint;
+   const sheet=$('sheet');
+   if(sheet){
+     const url=new URL(sheet.href);
+     url.search=['asesoria','ingenieria'].includes(current)?'':'?lineas='+[current,...additional.map(el=>el.value)].join(',');
+     if(read('sector')!=='otro')url.searchParams.set('sector',read('sector'));
+     if(sheet.href!==url.href)sheet.href=url.href;
+   }
    const tel=read('telefono');
    f.telefono.setCustomValidity(tel && (!/^\+?[\d ()-]+$/.test(tel)||!/^\d{7,15}$/.test(tel.replace(/\D/g,'')))?'Revisa el teléfono. Incluye entre 7 y 15 dígitos.':'');
    f.email.setCustomValidity(!tel&&!read('email')?'Escribe tu correo o tu teléfono.':read('email')&&!/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(read('email'))?'Incluye el dominio completo del correo.':'');
@@ -171,8 +234,7 @@
      const mode=context.modalidad;
      const legacy=['maquina','tanque','ambas'].includes(mode)?'acpm':mode;
      const candidate=requested??legacy;
-     const line=Object.prototype.hasOwnProperty.call(lines,candidate)&&
-       Array.from(f.linea.options).some(opt=>opt.value===candidate&&!opt.disabled)?candidate:'asesoria';
+     const line=initSelection(candidate);
      const engineering=f.linea.querySelector('[value="ingenieria"]');
      if(engineering)engineering.hidden=line!=='ingenieria';
      set('linea',line);
@@ -188,12 +250,34 @@
    return context;
  }
  const context=init();
- form.addEventListener('input',sync);
+ // Las listas pegadas de una hoja conservan los saltos de fila.
+ form.addEventListener('input',event=>{
+   const el=event.target;
+   if(el.matches('textarea') && el.value.includes('\t')){
+     const {selectionStart,selectionEnd}=el;
+     el.value=el.value.replace(/\t/g,' ');
+     el.setSelectionRange(selectionStart,selectionEnd);
+   }
+   if(el.matches('textarea'))el.setCustomValidity('');
+   sync();
+ });
+ form.addEventListener('paste',event=>{
+   const el=event.target,txt=event.clipboardData?.getData('text/plain');
+   if(!txt || !el.matches('textarea'))return;
+   if(el.value.length-(el.selectionEnd-el.selectionStart)+txt.replace(/\r\n?/g,'\n').length>el.maxLength){
+     event.preventDefault();
+     el.setCustomValidity('La lista supera '+el.maxLength+' caracteres. Acórtala o envía el detalle a Comercial por correo.');
+     el.reportValidity();
+     // El navegador no insertó la lista. Conservar válido el texto anterior.
+     el.setCustomValidity('');
+   }
+ });
  form.addEventListener('change',sync);
  const labels={linea:'Línea de negocio',modalidad:'Modalidad de entrega',alcance:'Alcance',especificacion:'Especificación',sector:'Sector',municipio:'Municipio',departamento:'Departamento',porConfirmar:'Ubicación',volumen:'Galones por entrega',frecuencia:'Frecuencia',acceso:'Acceso',sede:'Sede',fecha:'Fecha deseada',variasSedes:'Varias sedes',notas:'Detalles',empresa:'Empresa',nombre:'Nombre',email:'Correo',telefono:'Teléfono'};
  function payload(){
    const data=Object.fromEntries(Object.keys(labels).filter(included).map(k=>[k,read(k)]));
    if(data.linea!=='acpm')data.modalidad=data.linea;
+   if(additional.length)data.adicionales=extraValues();
    data.interes='';
    data.autorizacion=read('autorizacion');
    return data;
@@ -219,13 +303,45 @@
      summary+=dt.textContent+': '+dd.textContent+'\n';
    }
    $('summary').replaceChildren(list);
+   for(const item of extraValues()){
+     const [,scope,,spec]=lines[item.linea];
+     const name=additional.find(opt=>opt.value===item.linea).text;
+     const heading=document.createElement('h3'), extra=document.createElement('dl');
+     heading.textContent=name;
+     summary+='\n'+name+'\n';
+     for(const [key,label] of Object.entries({alcance:scope,especificacion:spec,sede:'Otra sede o municipio',notas:'Detalles'})){
+       if(!item[key])continue;
+       const dt=document.createElement('dt'),dd=document.createElement('dd');
+       dt.textContent=label;dd.textContent=item[key];
+       extra.append(dt,dd);
+       summary+=label+': '+item[key]+'\n';
+     }
+     $('summary').append(heading);
+     if(extra.children.length)$('summary').append(extra);
+   }
    if(!waitUntil)$('status').textContent='';
    $('copy-status').textContent='';
  }
  function copyText(){
    const status=registered?'Referencia de registro: '+registered:'Copia sin referencia de registro';
    return 'Solicitud de cotización · C.I. Centro\n'+status+'\n\n'+summary+
-          '\nContacto comercial: comercial@cicentro.com.co\n';
+          '\nContacto comercial: lidercomercial@cicentro.com.co\n';
+ }
+ // Si se pierde la respuesta, reutilizar la clave de la misma solicitud aun al recargar.
+ // En la pestaña solo quedan una huella y una clave temporal, sin los datos del cliente.
+ const retryKey='ci.cotizacion.pendiente';
+ async function identify(body){
+   if(last===body&&key)return;
+   let token=crypto.randomUUID();
+   try{
+     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body));
+     const digest=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+     const prior=JSON.parse(sessionStorage.getItem(retryKey));
+     const elapsed=Date.now()-prior?.time;
+     if(prior?.digest===digest && elapsed>=0 && elapsed<86400000 && typeof prior.key==='string')token=prior.key;
+     sessionStorage.setItem(retryKey,JSON.stringify({digest,key:token,time:Date.now()}));
+   }catch{}
+   key=token;last=body;
  }
  form.addEventListener('submit',async ev=>{
    ev.preventDefault();
@@ -257,7 +373,8 @@
    const timeout=setTimeout(()=>active.abort(),20000);
    try{
      const body=JSON.stringify(payload());
-     if(last!==body){key=crypto.randomUUID();last=body}
+     await identify(body);
+     if(active!==controller)return;
      const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body,signal:controller.signal});
      const data=await response.json().catch(()=>null);
      if(active!==controller)return;
@@ -272,6 +389,7 @@
      }
      if(!response.ok){
        const messages={
+         413:'La solicitud es demasiado extensa. Reduce el detalle o comparte el listado con Comercial por correo.',
          400:'Revisa los datos de la operación, el correo o teléfono y la autorización de contacto.',
          403:'El formulario no está disponible en esta sesión. Guarda la solicitud y comunícate con Comercial.',
          409:'Esta referencia corresponde a otra solicitud. Consulta a Comercial antes de enviar una nueva.',
@@ -284,6 +402,7 @@
      if(typeof reference!=='string'||!reference.trim())throw Error();
      $('ref').textContent='Referencia de tu solicitud: '+reference;
      registered=reference;
+     try{sessionStorage.removeItem(retryKey)}catch{}
      $('confirmation').append($('summary'));
      $('receipt').append($('tools'));
      $('copy-status').textContent='';

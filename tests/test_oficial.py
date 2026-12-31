@@ -12,6 +12,7 @@ import re
 import secrets
 import socket
 import subprocess
+import shutil
 import sys
 import tempfile
 import time
@@ -126,11 +127,29 @@ class Oficial(unittest.TestCase):
         self.assertTrue((self.site/'web/.htaccess').is_file())
         for p in self.site.rglob('*'):
             self.assertNotIn(p.name, {'connection.txt','config.php','activation.txt','aviso.php','indexable'})
-            self.assertNotEqual(p.suffix,'.sql')
+            if p!=self.site/'app/seguimiento_comercial.sql':self.assertNotEqual(p.suffix,'.sql')
         self.assertEqual(list((self.site/'web').rglob('*.php')), [self.site/'web/index.php'])
         for location, expected in [(self.site,BASE),(self.temp,ORIGINAL)]:
             catalog=json.loads((location/'app/pages/catalog.json').read_text())
             self.assertEqual(catalog['origin'],expected)
+
+    @unittest.skipUnless(PORT,'Se requiere CI_QA_MYSQL_PORT')
+    def test_independent_site(self):
+        for name in ('config.php','connection.txt'):
+            shutil.copy2(self.temp/name,self.site/name)
+        source=self.temp/'app/db.php'
+        source.rename(source.with_suffix('.disabled'))
+        try:
+            self.assertEqual(self.req('/soluciones/')[0],200)
+            self.assertIn('noindex', self.req('/')[1]['X-Robots-Tag'])
+            for path,redirect in [('/og-image.jpg','/assets/portada.webp'),('/sitemap-index.xml','/sitemap.xml'),('/sitemap-0.xml','/sitemap.xml')]:
+                code,head,_=self.req(path)
+                self.assertIn(code,(301,302))
+                self.assertEqual(head['Location'],BASE+redirect)
+        finally:
+            source.with_suffix('.disabled').rename(source)
+            for name in ('config.php','connection.txt'):
+                (self.site/name).unlink()
 
     def test_alias_and_scheme(self):
         path='/cotizar/?sector=energia&dato=a%20b%23c'

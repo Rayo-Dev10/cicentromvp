@@ -10,7 +10,7 @@ GUIAS = {
             ('Prueba un cambio de programa', 'Pregunta cuánto costaría mover una visita o recibir menos volumen. Revisa también hasta qué fecha rige el precio por galón.'),
         ],
         'ejemplo': 'Una obra necesita 600 galones semanales. Compras pide dos alternativas que Operaciones considera viables, dos visitas de 300 galones o tres de 200. Así puede valorar el costo de la visita adicional.',
-        'pregunta': '¿Cuánto pagaríamos en total por la misma cantidad si la última entrega se divide entre dos frentes?',
+        'pregunta': 'Si recibimos una parte en maquinaria y otra en tanque en la misma visita, ¿cuál es el costo total y cómo se distinguirán ambos destinos en la remisión?',
         'sectores': {
             'mineria': 'Para comparar el costo de atender dos niveles de la mina, pide que se identifiquen las paradas y los galones de cada recorrido autorizado.',
             'infraestructura': 'Cuando la obra avanza por tramos, cotiza el recorrido de esta semana y el del siguiente tramo. Usa el kilometraje de la vía para distinguir los puntos de encuentro.',
@@ -26,8 +26,8 @@ GUIAS = {
             ('Asigna cada trabajo', 'Prepara una lista con la adecuación del sitio, el traslado, el montaje, las conexiones y las pruebas. Identifica el responsable y el costo de cada partida.'),
             ('Define el recibo', 'Acuerda qué debe quedar funcionando al entregar el proyecto, qué documentos recibirá tu sede y quién deberá completar las tareas excluidas.'),
         ],
-        'ejemplo': 'Una planta conserva su punto de descarga y cambia el tanque. Al revisar el trazado, Compras identifica que debe cotizar también la conexión entre ambos.',
-        'pregunta': '¿Qué trabajos y costos quedarían a cargo de nuestra sede para poner en servicio la instalación propuesta?',
+        'ejemplo': 'Una planta conserva su punto de descarga y cambia el tanque. Una oferta incluye la conexión y otra la deja a cargo de la sede. Compras suma esa partida a la segunda oferta antes de comparar los valores.',
+        'pregunta': '¿Qué partidas asume la sede para llegar a la primera puesta en servicio y cuánto debemos reservar aparte para la carga inicial?',
         'sectores': {
             'industria': 'Para ampliar una instalación dentro de una fábrica, identifica las conexiones que deben conservarse y las etapas que coincidirían con una parada de producción.',
             'transporte': 'En un patio de flota, explica cuántos vehículos regresan en cada franja. Pide que la evaluación distinga la capacidad de almacenamiento del ritmo de atención que necesita el patio.',
@@ -44,7 +44,7 @@ GUIAS = {
             ('Compara el tiempo sin servicio', 'Separa las horas de trabajo en sitio del plazo para conseguir piezas. Confirma cuándo recibirás el informe y cómo se atiende una novedad posterior.'),
         ],
         'ejemplo': 'Un taller puede recibir al técnico el viernes, pero necesita el equipo el lunes. Antes de autorizar el trabajo, consulta qué ocurriría si el repuesto solo llega la semana siguiente.',
-        'pregunta': '¿Qué cobrarían por una visita de diagnóstico y qué información recibiríamos para decidir la reparación?',
+        'pregunta': 'Si decidimos aplazar la reparación tras la visita, ¿cuánto debemos pagar por el diagnóstico y qué informe recibimos?',
         'sectores': {
             'mineria': 'Si el equipo trabaja por turnos, registra en cuál aparece la falla y qué actividad interrumpe. Coordina el acceso del técnico con el turno que puede mostrar el problema.',
             'industria': 'Para una parada anual de planta, distingue las tareas con repuestos confirmados de las que dependen de un diagnóstico durante la visita.',
@@ -61,7 +61,7 @@ GUIAS = {
             ('Separa lo programado de lo eventual', 'Solicita el valor de las visitas previstas y las condiciones para pedir atención adicional. Confirma con quién se coordina, en qué horario y con qué anticipación.'),
         ],
         'ejemplo': 'Una sede prueba su planta una vez al mes y prevé una suspensión de red durante una jornada. Solicita dos valores para distinguir el costo recurrente del gasto extraordinario.',
-        'pregunta': '¿Qué apoyo adicional se puede solicitar si la interrupción se prolonga, con qué plazo y a qué costo?',
+        'pregunta': '¿Qué costos corresponden a la prueba programada y cuáles se sumarían si solicitamos una reposición adicional durante el corte?',
         'sectores': {
             'telecomunicaciones': 'Clasifica los sitios por tiempo de acceso y autonomía registrada. Para cada estación remota, confirma quién puede autorizar el ingreso durante una interrupción.',
             'avicola': 'Pide al equipo de la granja que identifique qué sistemas de ventilación y alimentación coinciden en el turno de mayor demanda antes de solicitar la evaluación.',
@@ -77,8 +77,8 @@ GUIAS = {
             ('Distingue producción y uso', 'Solicita por mes la generación estimada en kWh, la parte que se consumiría en el sitio y los posibles excedentes. Pide que se expliquen los supuestos sobre sombras y horarios.'),
             ('Revisa la cuenta del ahorro', 'Compara las propuestas con la misma tarifa de referencia y el mismo plazo. Identifica costos de conexión, mantenimiento y reposición, además de los conceptos de la factura que seguirías pagando.'),
         ],
-        'ejemplo': 'Una bodega opera de lunes a viernes. Para valorar dos proyectos con distinta cantidad de paneles, pide a ambos oferentes que expliquen cómo tratan la energía generada durante el fin de semana.',
-        'pregunta': '¿Qué parte del ahorro estimado proviene de consumir energía en la sede y qué parte depende del valor asignado a los excedentes?',
+        'ejemplo': 'Una bodega opera de lunes a viernes. Si una oferta calcula el ahorro con siete días de consumo, Compras solicita repetir la estimación con los horarios reales y mostrar por separado los excedentes del fin de semana.',
+        'pregunta': 'Para el mismo consumo anual, ¿cuánta energía usaría directamente la sede y qué cambiaría en el cálculo si los excedentes no produjeran ingresos?',
         'sectores': {
             'agro': 'Cruza el calendario de riego y bombeo con la generación solar estimada mes a mes. Señala los meses en que la finca reduce su actividad.',
             'industria': 'Al comparar cubiertas de dos naves, identifica qué medidor corresponde a cada proceso y cuándo opera cada turno. Pide una estimación separada por punto de consumo.',
@@ -87,7 +87,7 @@ GUIAS = {
         },
     },
     'urea': {
-        'titulo': 'Cómo calcular el pedido de urea por presentación',
+        'titulo': 'Cómo comparar presentaciones de urea para una flota',
         'entrada': 'El tamaño del envase determina cuántas unidades debes comprar, cuánto producto queda después del pedido y qué debe recibir cada sede.',
         'pasos': [
             ('Confirma el producto', 'Copia de la ficha del equipo la aplicación y la especificación exigida. Solicita al oferente la referencia exacta para que el responsable técnico pueda revisarla.'),
@@ -95,7 +95,7 @@ GUIAS = {
             ('Calcula el costo recibido', 'Suma los envases completos, el transporte y los cargos de entrega. Divide el total entre los litros recibidos e identifica por separado cualquier depósito reembolsable.'),
         ],
         'ejemplo': 'Un patio necesita 90 litros. Con envases de 10 litros compraría nueve unidades. Con envases de 20 litros necesitaría cinco y le quedarían 10 litros para el siguiente periodo.',
-        'pregunta': '¿Cuántos envases completos facturarían por sede y cuánto costaría cada litro entregado con esa presentación?',
+        'pregunta': '¿Cuántos envases completos debemos comprar por patio y cuánto cuesta cada litro entregado al incluir el transporte?',
         'sectores': {
             'transporte': 'Agrupa los vehículos que requieren la misma especificación de urea y distingue en qué patio se atienden. Así puedes preparar un pedido por base de operación.',
             'infraestructura': 'Si una cuadrilla cambia de campamento, confirma qué envases podrá recibir antes del traslado y qué saldo debe enviarse al siguiente tramo.',
@@ -112,7 +112,7 @@ GUIAS = {
             ('Calcula el costo por servicio', 'Para cada producto aprobado, compara el costo por unidad de medida y la cantidad prevista para una intervención. Anota cuántos envases debes comprar para atender el calendario completo.'),
         ],
         'ejemplo': 'El taller atiende dos modelos de tractor. Antes de unificar la compra, revisa por separado las referencias indicadas para el motor y el sistema hidráulico de cada modelo.',
-        'pregunta': '¿Qué referencia se cotiza para cada componente y en qué parte de la ficha se sustenta la equivalencia propuesta?',
+        'pregunta': 'Si la referencia del fabricante está agotada, ¿qué ficha documenta la alternativa y podemos mantener la referencia original en los demás equipos?',
         'sectores': {
             'agro': 'Organiza el pedido previo a la cosecha por tractor, implemento y labor prevista. Identifica qué referencias se requieren antes de que la maquinaria salga del taller.',
             'transporte': 'Cruza el calendario de mantenimiento con los retornos de la flota a cada patio. Separa las cantidades que recibirá el taller central de las que necesita una base regional.',
@@ -129,7 +129,7 @@ GUIAS = {
             ('Acuerda la comparación', 'Pide al responsable técnico que defina con el proveedor los puntos de verificación, el método y el criterio para aceptar el resultado. Solicita que el informe identifique cada depósito.'),
         ],
         'ejemplo': 'Una sede tiene dos tanques, pero el antecedente que originó la consulta corresponde a uno. Compras pide que se cotice ese depósito por separado y se justifique cualquier ampliación del alcance.',
-        'pregunta': '¿Con qué evidencia podremos comparar la condición inicial y final del mismo depósito y qué ocurriría si se requiere otra intervención?',
+        'pregunta': '¿Qué dato compararemos antes y después en cada tanque y qué costo se aplicaría si hubiera que repetir el tratamiento?',
         'sectores': {
             'energia': 'Si una reserva permanece almacenada entre pruebas de generación, reúne las fechas de reposición y los controles previos para decidir con el equipo técnico qué depósito evaluar.',
             'telecomunicaciones': 'En estaciones dispersas, pide que el traslado y la intervención se coticen por separado. Compara una ruta agrupada con visitas individuales a los sitios que requieren evaluación.',
@@ -146,10 +146,10 @@ GUIAS = {
             ('Verifica el valor entregado', 'Separa los renglones disponibles de los que tendrían un despacho posterior. Incluye el costo de cada envío y confirma si una entrega parcial implica un nuevo flete.'),
         ],
         'ejemplo': 'Tres estaciones necesitan ocho unidades cada una. Una caja de 24 cubre la cantidad conjunta. Compras consulta si puede repartir el contenido entre las estaciones o si el proveedor despacha cajas completas por destino.',
-        'pregunta': '¿Qué cantidad recibirá cada punto, en qué fecha y con qué costo total si hay referencias que llegan por separado?',
+        'pregunta': 'Si una referencia llega una semana más tarde, ¿qué sedes se afectan y cuánto cambia el flete total por recibir dos despachos?',
         'sectores': {
             'transporte': 'Para los consumibles de las estaciones de servicio de una ruta, compara el despacho consolidado al centro de distribución con la entrega directa a cada punto.',
-            'obra-civil': 'Divide los materiales entre las etapas de cimentación y acabados. Pide fechas de entrega por etapa para evitar que la obra reciba toda la lista al inicio.',
+            'obra-civil': 'Para una obra con equipos en varios frentes, agrupa los filtros y acoples por modelo y fecha de mantenimiento. Una entrega parcial puede dejar un equipo sin el juego completo.',
             'comercio': 'En una cadena de locales, registra el código de tienda junto a cada referencia y pide que el empaque permita distinguir los pedidos de sucursales cercanas.',
             'telecomunicaciones': 'Si las cuadrillas retiran materiales en bases regionales, organiza la lista por ruta y fecha de salida. Identifica qué referencias dejarían incompleta una visita programada.',
         },
@@ -162,8 +162,8 @@ GUIAS = {
             ('Relaciona resultado y entrega', 'Acuerda un identificador común entre el soporte y la remisión. Cuando hay varios puntos de recepción, pide que se especifique a cuál corresponde cada verificación.'),
             ('Prepara el cierre', 'Define con tu equipo quién valida el soporte, a quién se comunica una diferencia y qué información se necesita para revisar el caso con el proveedor.'),
         ],
-        'ejemplo': 'Dos sedes reciben producto el mismo día. Para archivar los soportes sin confundirlos, la persona que recibe comprueba la sede, la fecha y el número de remisión de cada entrega.',
-        'pregunta': '¿Qué documento recibiremos para cada control solicitado y cómo podremos vincularlo con la entrega que revisó nuestro equipo?',
+        'ejemplo': 'Una factura reúne tres entregas y dos verificaciones. Compras cruza por número de remisión los dos registros disponibles e identifica la entrega que debe consultar con Logística.',
+        'pregunta': '¿Qué soporte de campo recibiremos con la entrega y qué plazo y costo tendría un informe de laboratorio si el contrato lo exige?',
         'sectores': {
             'infraestructura': 'Si un contrato exige soportes por tramo, acuerda el código de frente que debe acompañar cada verificación para presentar la documentación a la interventoría.',
             'energia': 'Cuando una entrega precede a una prueba de generación, confirma qué soporte necesita el responsable de la prueba y en qué momento debe estar disponible.',
@@ -180,7 +180,7 @@ GUIAS = {
             ('Compara el costo de cubrir los turnos', 'Pide el valor por grupo, el cupo y las condiciones para repetir la actividad. Calcula cuántas sesiones se requieren para que participe todo el personal previsto.'),
         ],
         'ejemplo': 'Dos turnos entregan novedades con criterios distintos. La empresa consulta si es posible trabajar con un caso ficticio y verificar que ambos equipos registren la misma información al cerrar el turno.',
-        'pregunta': '¿Cómo se comprobaría que cada participante puede realizar la tarea y qué recomendaciones recibiría al terminar?',
+        'pregunta': '¿El valor cubre dos sesiones con el mismo ejercicio y qué evidencia recibirá la empresa del desempeño de cada grupo?',
         'sectores': {
             'obra-civil': 'Cuando ingresan nuevos contratistas, plantea un ejercicio para identificar el frente de trabajo, la persona autorizada para recibir y el documento que debe conservarse.',
             'agro': 'Antes de la temporada alta, consulta una actividad para que el personal temporal aprenda a distinguir los pedidos de distintos predios y comunicar diferencias al administrador.',

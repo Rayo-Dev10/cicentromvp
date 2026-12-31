@@ -2,6 +2,16 @@
 import unittest,secrets,subprocess
 from unittest.mock import patch
 import access as base
+class Delivery(unittest.TestCase):
+    def test_route(self):
+        import json
+        for origin in ('https://cicentro.com.co','https://portalci.rayogestion.com'):
+            for old in ([],['anterior@example.invalid']):
+                result=subprocess.check_output(['php','-r',"""require 'notificar.php';
+                    echo json_encode(leads_delivery(json_decode($argv[1],true)));""",
+                    json.dumps(dict(origin=origin,notify=old))],cwd=base.ROOT,text=True)
+                self.assertEqual(json.loads(result),['https://cicentro.com.co','lidercomercial@cicentro.com.co'])
+
 class Leads(base.Access):
     test_access=None
     def setUp(self):
@@ -20,7 +30,7 @@ class Leads(base.Access):
         $q->execute(['Admin','admin@example.invalid','admin',password_hash('"""+self.pw+"""',PASSWORD_DEFAULT)]);""")
     def login(self,c,email,dest):
         form=self.req(c,'/ingresar')
-        self.assertIn('mailto:comercial@cicentro.com.co',form)
+        self.assertIn('mailto:lidercomercial@cicentro.com.co',form)
         self.assertNotIn('liderlogistica@',form)
         self.post(c,'/ingresar',{'email':email,'password':self.pw},dest='/verificar')
         self.assertIn('Panel web de C.I. Centro',self.mail.read_text())
