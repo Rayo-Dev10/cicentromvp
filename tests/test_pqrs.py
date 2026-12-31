@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -126,11 +127,93 @@ class Frontend(unittest.TestCase):
         p=self.local()
         self.fill(p)
         p.locator('article').wait_for()
-        self.assertIn(RECEIPT['fecha'],p.locator('#stamp').inner_text())
+        self.assertEqual(p.locator('#radicado').inner_text(),RECEIPT['id'])
+        stamp=p.locator('#stamp').inner_text()
+        self.assertIn('30/12/2026',stamp)
+        self.assertRegex(stamp,r'\b0?8:14:00\b')
         self.assertEqual(self.posts[0]['telefono'],'')
         self.assertEqual(self.posts[0]['correo'],'prueba@example.invalid')
         self.assertEqual(self.posts[0]['procesos'],'Comercial')
         self.assertFalse(self.unknown or self.errors)
+
+    def test_ticket_mobile_and_print_button(self):
+        for width in (320,390):
+            with self.subTest(width=width):
+                p=self.local(width=width)
+                self.fill(p)
+                p.locator('article').wait_for()
+                self.assertFalse(p.evaluate('document.documentElement.scrollWidth>innerWidth'))
+                for part in [p.locator('article'),p.locator('#radicado'),p.locator('#stamp'),
+                             p.locator('#print-ticket'),p.locator('#save-ticket'),p.locator('#ticket-sheet')]:
+                    self.assertTrue(part.is_visible())
+                    box=part.bounding_box()
+                    self.assertIsNotNone(box)
+                    self.assertGreaterEqual(box['x'],-1)
+                    self.assertLessEqual(box['x']+box['width'],width+1)
+                    self.assertTrue(part.evaluate('e=>e.scrollWidth<=e.clientWidth+1 || !e.clientWidth'))
+                p.evaluate('window.print=()=>{window.printRequested=true}')
+                p.locator('#print-ticket').click()
+                p.wait_for_function('window.printRequested===true')
+                self.assertEqual(len(self.posts),1)
+                self.assertFalse(self.unknown or self.errors)
+
+    def test_ticket_without_server_time(self):
+        # Una versión anterior del servidor devuelve únicamente el radicado.
+        p=self.local(responses=[{'id':RECEIPT['id']}])
+        self.fill(p)
+        p.locator('article').wait_for()
+        text=p.locator('article').inner_text()
+        self.assertIn(RECEIPT['id'],text)
+        self.assertNotRegex(text,r'\b\d{1,2}:\d\d\b|01/01/2020|2020-01-01')
+        self.assertTrue(p.locator('#print-ticket').is_visible())
+        self.assertFalse(self.unknown or self.errors)
+
+    def assert_ticket_pdf(self,pdf,reference,date,clock):
+        self.assertTrue(pdf.startswith(b'%PDF-'))
+        raw=subprocess.check_output(['pdftotext','-enc','UTF-8','-','-'],input=pdf).decode()
+        self.assertEqual(raw.count('\f'),1)
+        text=' '.join(raw.split())
+        self.assertIn('Solicitud recibida',text)
+        self.assertEqual(re.findall(r'CIC-\d{8}-[\dA-F]{8}',text),[reference])
+        self.assertIn(date,text)
+        if clock:
+            self.assertIn(clock,text)
+            self.assertIn('Hora de Colombia',text)
+        else:
+            self.assertNotRegex(text,r'\b\d{1,2}:\d\d\b')
+            self.assertIn('Fecha de radicación',text)
+        for excluded in ['Texto sintético','Recibir respuesta','prueba@example.invalid',
+                         '55555555',self.posts[0]['clave'],'30/12/26','30/12/2026','10:21:26']:
+            self.assertNotIn(excluded,text)
+        self.assertEqual(len(self.posts),1)
+        self.assertFalse(self.unknown or self.errors)
+
+    @unittest.skipUnless(shutil.which('pdftotext'), 'Requiere pdftotext')
+    def test_ticket_print_one_page_and_privacy(self):
+        for paper,phone,background in [('Letter',False,False),('A4',True,True)]:
+            with self.subTest(paper=paper):
+                result={'id':'CIC-20270115-90ABCDEF','fecha':'2027-01-15 07:06:04'}
+                p=self.local(responses=[result])
+                self.fill(p,phone=phone)
+                p.locator('article').wait_for()
+                pdf=p.pdf(format=paper,print_background=background,display_header_footer=False)
+                self.assert_ticket_pdf(pdf,result['id'],'15/01/2027','07:06:04')
+
+    @unittest.skipUnless(shutil.which('pdftotext'), 'Requiere pdftotext')
+    def test_ticket_download(self):
+        for clock in ('23:59:58',''):
+            with self.subTest(clock=clock):
+                result={'id':'CIC-20261231-ABCDABCD'}
+                if clock:
+                    result['fecha']='2026-12-31 '+clock
+                p=self.local(responses=[result])
+                self.fill(p)
+                with p.expect_download() as pending:
+                    p.locator('#save-ticket').click()
+                download=pending.value
+                self.assertEqual(download.suggested_filename,'Comprobante-'+result['id']+'.pdf')
+                self.assert_ticket_pdf(download.path().read_bytes(),result['id'],'31/12/2026',clock)
+                self.assertTrue(p.locator('#pdf-error').is_hidden())
 
     def test_recovery(self):
         p=self.local(responses=[None,RECEIPT])
@@ -142,6 +225,9 @@ class Frontend(unittest.TestCase):
         p.locator('#check').click()
         p.locator('article').wait_for()
         self.assertEqual(self.posts[1],{'accion':'consultar','clave':self.posts[0]['clave']})
+        self.assertEqual(p.locator('#radicado').inner_text(),RECEIPT['id'])
+        self.assertIn('30/12/2026',p.locator('#stamp').inner_text())
+        self.assertRegex(p.locator('#stamp').inner_text(),r'\b0?8:14:00\b')
         self.assertFalse(p.evaluate('Object.values(sessionStorage)'))
         self.assertFalse(self.unknown or self.errors)
 

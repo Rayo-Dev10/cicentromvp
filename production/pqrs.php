@@ -5,7 +5,7 @@ declare(strict_types=1);
  * La versión 4 ya incorpora el control también en la entrada independiente.
  */
 function pqrs_copy(string $html):string {
-    if(str_contains($html,'data-pqrs="4"'))return $html;
+    if(str_contains($html,'data-pqrs="4"') || str_contains($html,'data-pqrs="3-ticket"'))return $html;
     $privacy='<a href="/privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a>';
     $contact='<a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a>';
     $alternate='<div id="pqrs-alternate" class="pqrs-help"><h2>¿No aparece el formulario?</h2>'.
