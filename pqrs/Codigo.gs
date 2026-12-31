@@ -8,16 +8,34 @@ un intento. No compartirla ni publicarla en la URL. Si cambia el contenido o fal
 caso antiguo, conservar el original y responder con advertencia. La fecha proviene de la columna B.
 Actualizar con INSTALAR_SISTEMA en el proyecto existente. Solo una instalación independiente y vacía
 usa CREAR_SISTEMA_NUEVO. El acceso al registro y los adjuntos sigue restringido en Google Drive.
-El buzón comercial corresponde al destinatario indicado por la empresa. Los demás arreglos quedan sin destinatario adicional
-hasta configurarlos. Los dos responsables centrales reciben las alertas y el seguimiento por defecto.
+La notificación inicial y sus reintentos llegan únicamente a ISO. Desde el día 12 calendario, cada lote se envía solo a los líderes de los procesos seleccionados, con ISO en copia visible (CC). Si no hay líder asignado (Otro), o SOLO_PRUEBAS está activo, el destinatario es únicamente ISO. Las rutas se definen exclusivamente en CONFIG.areas, sin usar propiedades ruta.* antiguas. No enviar datos personales ni adjuntos; el enlace al registro no concede permisos.
 */
 const CONFIG={
- cuenta:'analistadata@cicentro.com.co',
- alertas:['prueba1@cicentro.com.co','prueba2@cicentro.com.co'],
- areas:{
-  'Comercial':['lidercomercial@cicentro.com.co'],
-  'Operaciones':[], 'Logística y transporte':[], 'Inventarios':[],
-  'Facturación y cartera':[], 'Mantenimiento':[], 'Otro':[]
+ "cuenta": "analistadata@cicentro.com.co",
+ "alertas": [
+  "iso@cicentro.com.co"
+ ],
+ "areas": {
+  "Comercial": [
+   "lidercomercial@cicentro.com.co"
+  ],
+  "Operaciones": [
+   "coordinadoradeoperaciones@cicentro.com.co"
+  ],
+  "Logística y transporte": [
+   "liderlogistica@cicentro.com.co"
+  ],
+  "Inventarios": [
+   "coordinadorinventarios@cicentro.com.co"
+  ],
+  "Facturación y cartera": [
+   "contadorgeneral@cicentro.com.co",
+   "cartera@cicentro.com.co"
+  ],
+  "Mantenimiento": [
+   "lidermantenimiento@cicentro.com.co"
+  ],
+  "Otro": []
  }
 };
 const COLUMNAS=['Radicado','Fecha Colombia','Tipo','Solicitante','Nombre o razón social','Documento','Correo','Teléfono','Procesos','Fecha del hecho','Descripción','Respuesta esperada','Medio','Autorización','Evidencia','Estado','Alerta','Clave de envío','Último aviso','Día 15','Huella de solicitud'];
@@ -47,16 +65,16 @@ function configurar_(nuevo){
 }
 function VER_UBICACION(){admin_();ubicacion_()}
 function REVISAR_VENCIMIENTOS(){admin_();seguimiento_()}
-function PROBAR_CORREOS(){admin_();enviar_(destinos_([]),'Prueba interna | C.I. Centro PQRS','Prueba de correo. Verifique recepción en ambos buzones.');}
+function PROBAR_CORREOS(){admin_();enviar_(destinos_([]),'Prueba interna | C.I. Centro PQRS','Prueba de correo. Verifique recepción en el buzón de ISO.');}
 function PROBAR_RUTA_COMERCIAL(){
  admin_();
  if(!activo_())throw Error('Primero confirme la ruta comercial y ejecute ACTIVAR_AREAS.');
- enviar_(destinos_(['Comercial']),'Prueba de ruta comercial | C.I. Centro PQRS','Prueba controlada. No se creó un radicado. Confirme la recepción con el responsable del canal.');
+ enviar_(destinos_(['Comercial']),'Prueba de ruta comercial | C.I. Centro PQRS','Prueba controlada. No se creó un radicado. Confirme la recepción con el responsable del canal.',true);
 }
 function VER_RUTAS(){
  admin_();
  console.log('Áreas activas: '+activo_());
- for(const a of PROCESOS)console.log(a+' => '+destinos_([a]).join(', '));
+ for(const a of PROCESOS)console.log(a+' => Recordatorio: '+destinos_([a]).join(', ')+' | Aviso inicial: '+destinos_([]).join(', '));
 }
 function VERIFICAR_SISTEMA(){
  admin_();
@@ -69,7 +87,7 @@ function VERIFICAR_SISTEMA(){
  }
  console.log('Propietario esperado: '+CONFIG.cuenta+' | Cuota diaria disponible: '+MailApp.getRemainingDailyQuota());
  ubicacion_();VER_RUTAS();
- if(!activo_())console.warn('SOLO_PRUEBAS está activo. Ejecute ACTIVAR_AREAS para habilitar el enrutamiento comercial.');
+ if(!activo_())console.warn('SOLO_PRUEBAS está activo. Ejecute ACTIVAR_AREAS para habilitar los recordatorios por área.');
 }
 function esquema_(h){
  return h.getMaxColumns()>=21 && h.getRange(1,1,1,21).getDisplayValues()[0].every((v,i)=>v===COLUMNAS[i]);
@@ -79,12 +97,7 @@ function SOLO_PRUEBAS(){admin_();PropertiesService.getScriptProperties().setProp
 function activo_(){return PropertiesService.getScriptProperties().getProperty('areasActivas')!=='no'}
 function destinos_(areas=[],activo=activo_()){
  const lista=[...CONFIG.alertas];
- // Las rutas aprobadas residen en las propiedades privadas y sobreviven a los cambios de código.
- const props=PropertiesService.getScriptProperties();
- if(activo)for(const a of areas)if(PROCESOS.includes(a)){
-   const privada=a==='Comercial'?null:props.getProperty('ruta.'+a);
-   lista.push(...(privada!==null?[privada]:CONFIG.areas[a]));
- }
+ if(activo)for(const a of areas)if(PROCESOS.includes(a))lista.push(...CONFIG.areas[a]);
  const unicos=[...new Set(lista.join(',').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean))];
  if(!unicos.length||unicos.length>50||unicos.some(x=>!(/^[^@\s,]+@[^@\s,]+\.[^@\s,]+$/.test(x))))throw Error('Revise CONFIG');
  return unicos;
@@ -92,10 +105,10 @@ function destinos_(areas=[],activo=activo_()){
 function ruta_(texto){
  return String(texto).split(' — ')[0].split(', ').filter(a=>PROCESOS.includes(a));
 }
-function enviar_(lista,asunto,cuerpo){
+function enviar_(lista,asunto,cuerpo,seguimiento=false){
  if(MailApp.getRemainingDailyQuota()<lista.length)throw Error('Cuota insuficiente');
  const mensaje={to:lista[0],subject:asunto,body:cuerpo,name:'C.I. Centro | PQRS'};
- if(lista.length>1)mensaje.bcc=lista.slice(1).join(',');
+ if(seguimiento&&lista.length>1){mensaje.to=lista.slice(1).join(',');mensaje.cc=lista[0]}
  MailApp.sendEmail(mensaje);
 }
 function instalar_(){
@@ -242,7 +255,7 @@ function guardar_(f){
 }
 function avisar_(h,r,id,tipo){
   try{
-    enviar_(destinos_(ruta_(h.getRange(r,9).getDisplayValue())),'Nueva PQRS | '+id+' | '+tipo,
+    enviar_(destinos_([]),'Nueva PQRS | '+id+' | '+tipo,
       'Se registró una solicitud en C.I. Centro Combustibles. Consulte el registro privado:\n'+h.getParent().getUrl()+'#gid='+h.getSheetId()+'&range=A'+r);
     h.getRange(r,17).setValue('Enviada');
     SpreadsheetApp.flush();
@@ -303,7 +316,7 @@ function seguimiento_(){
     const lote=filas.slice(j,j+250);
     try{
      enviar_(ruta.split(','),'C.I. Centro | Seguimiento de '+lote.length+' PQRS',
-      'Plazo interno de 15 días calendario. Marque Resuelto tras responder.\n'+h.getParent().getUrl()+'\n'+lote.map(a=>a.texto).join('\n'));
+      'Plazo interno de 15 días calendario. Marque Resuelto tras responder.\n'+h.getParent().getUrl()+'\n'+lote.map(a=>a.texto).join('\n'),true);
      h.getRangeList(lote.map(a=>'S'+a.r)).setValue(hoy);SpreadsheetApp.flush();
     }catch(e){fallos++}
    }

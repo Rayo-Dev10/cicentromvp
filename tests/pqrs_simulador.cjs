@@ -60,23 +60,24 @@ assert.throws(m.INSTALAR_SISTEMA,/columnas/);
 assert.equal(rows[0][20],'Reservada');rows[0].pop();
 m.INSTALAR_SISTEMA();m.INSTALAR_SISTEMA();m.VERIFICAR_SISTEMA();
 assert.equal(triggers.length,2);assert.equal(rows[0].length,21);
-const correo='lidercomercial@cicentro.com.co',centrales=['prueba1@cicentro.com.co','prueba2@cicentro.com.co'];
-for(let mask=1;mask<128;mask++){
+const iso='iso@cicentro.com.co',correo='lidercomercial@cicentro.com.co',operaciones='coordinadoradeoperaciones@cicentro.com.co',centrales=[iso];
+const rutas={'Comercial':[correo],'Operaciones':[operaciones],'Logística y transporte':['liderlogistica@cicentro.com.co'],'Inventarios':['coordinadorinventarios@cicentro.com.co'],'Facturación y cartera':['contadorgeneral@cicentro.com.co','cartera@cicentro.com.co'],'Mantenimiento':['lidermantenimiento@cicentro.com.co'],'Otro':[]};
+for(let mask=0;mask<128;mask++){
  const a=m.PROCESOS.filter((_,i)=>mask&(1<<i)),resultado=Array.from(m.destinos_(m.ruta_(a.join(', ')+' — otro, Comercial')));
- assert.deepEqual(resultado,a.includes('Comercial')?[...centrales,correo]:centrales);
+ assert.deepEqual(resultado,[iso,...a.flatMap(x=>rutas[x])]);
 }
 props['ruta.Comercial']='antiguo@example.invalid';
 props['ruta.Operaciones']='operaciones@example.invalid';
-assert.deepEqual(Array.from(m.destinos_(['Comercial','Operaciones'])),[...centrales,correo,'operaciones@example.invalid']);
-delete props['ruta.Comercial'];delete props['ruta.Operaciones'];
+assert.deepEqual(Array.from(m.destinos_(['Comercial','Operaciones'])),[iso,correo,operaciones]);
 m.SOLO_PRUEBAS();assert.throws(m.PROBAR_RUTA_COMERCIAL);assert.deepEqual(Array.from(m.destinos_(['Comercial'])),centrales);
-m.ACTIVAR_AREAS();m.PROBAR_RUTA_COMERCIAL();assert.equal(mails.pop().bcc,centrales[1]+','+correo);admin=false;
+m.ACTIVAR_AREAS();m.PROBAR_RUTA_COMERCIAL();
+const control=mails.pop();assert.equal(control.to,correo);assert.equal(control.cc,iso);assert(!control.bcc);admin=false;
 const input={clave:crypto.randomUUID(),tipo:'Petición',procesos:'Comercial|Operaciones',descripcion:'Caso sintético',respuesta:'Confirmación',fecha:today,solicitante:'Prueba',correo:'cliente@example.invalid',medio:'Correo electrónico',acepto:'si',archivo:Buffer.from('%PDF-simulado').toString('base64'),conArchivo:'si'};
 const alta=(overrides={})=>m.radicar({...input,clave:crypto.randomUUID(),...overrides});
 const consultar=clave=>m.radicar({accion:'consultar',clave});
 assert.equal(consultar(input.clave).estado,'ausente');
 const saved=m.radicar(input);assert.match(saved.id,/^CIC-/);assert.equal(saved.fecha,'2026-12-30 08:14:00');
-assert.equal(mails.length,1);assert.equal(mails[0].bcc,centrales[1]+','+correo);assert(!mails[0].body.includes(input.descripcion));
+assert.equal(mails.length,1);assert.equal(mails[0].to,iso);assert(!mails[0].cc&&!mails[0].bcc);assert(!mails[0].body.includes(input.descripcion));
 clock='20:15:00';
 assert.deepEqual(consultar(input.clave),saved);
 assert.deepEqual(m.radicar(input),saved);
@@ -93,10 +94,10 @@ const phone=alta({medio:'Llamada telefónica',correo:'',telefono:'5551234567',pr
 assert(phone.id);assert.equal(rows[2][16],'Pendiente');
 const other=alta({medio:'Otro',otroMedio:'Canal solicitado',correo:'',representa:'si',razon:'Ejemplo'});
 assert(other.id);rows[3][15]=' Resuelto ';
-errorMail=false;m.reintentar_();assert.equal(mails.length,2);assert.equal(mails[1].bcc,centrales[1]);assert.equal(rows[3][16],'Cerrada');
+errorMail=false;m.reintentar_();assert.equal(mails.length,2);assert.equal(mails[1].to,iso);assert(!mails[1].cc&&!mails[1].bcc);assert.equal(rows[3][16],'Cerrada');
 today='2027-01-10';m.seguimiento_();assert.equal(mails.length,2);
 today='2027-01-11';m.seguimiento_();m.seguimiento_();assert.equal(mails.length,4);
-assert(mails[2].bcc.includes(correo));assert(!mails[3].bcc.includes(correo));
+assert.equal(mails[2].to,correo+','+operaciones);assert.equal(mails[3].to,operaciones);assert(mails.slice(2).every(x=>x.cc===iso&&!x.bcc));
 assert(!mails.slice(2).some(x=>x.body.includes(other.id)));assert.equal(rows[1][19],'2027-01-14');
 rows[1][15]='Resuelto';today='2027-01-14';m.seguimiento_();assert.equal(mails.length,5);assert(!mails[4].body.includes(saved.id));
-console.log('PQRS OK · actualización, 127 rutas, confirmación, reintentos, tres medios, seguimiento y cierre');
+console.log('PQRS OK · actualización, 128 rutas, confirmación, reintentos, tres medios, seguimiento y cierre');
