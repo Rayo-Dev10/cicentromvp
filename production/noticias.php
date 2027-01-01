@@ -546,7 +546,7 @@ function noticias_publicas(string $path,array $notes,array $catalog,array $state
     $coverSize=$catalog['pages']['/']['newsCoverSize']??null;
     $coverAlt='Carrotanques en el patio de C.I. Centro';
     $data=['@context'=>'https://schema.org','@type'=>$row?'NewsArticle':'CollectionPage','url'=>$url,
-        'name'=>$title,'description'=>$description,'inLanguage'=>'es-CO','publisher'=>$publisher,'image'=>$origin.'/assets/portada.webp'];
+        'name'=>$title,'description'=>$description,'inLanguage'=>'es-CO','publisher'=>$publisher,'image'=>$origin.($catalog['pages']['/']['newsCover']??'/assets/portada.webp')];
     if ($row) {
         $data+=['headline'=>$title,'datePublished'=>date('c',(int)$row['published']),'dateModified'=>date('c',(int)$row['updated']),
             'mainEntityOfPage'=>$url,'author'=>$publisher,'citation'=>array_values(array_filter(explode("\n",$row['sources'])))];

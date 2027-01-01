@@ -1,7 +1,7 @@
 """Sitio C.I. Centro. Genera páginas completas con Python 3.10+, sin dependencias."""
 from pathlib import Path
 from html import escape as esc, unescape
-import re, json, shutil, argparse
+import re, json, shutil, argparse, hashlib
 from urllib.parse import urlsplit
 ROOT=Path(__file__).resolve().parent
 SRC=ROOT/'src'
@@ -43,6 +43,18 @@ OUT.mkdir(exist_ok=True,parents=True)
 ASSETS=ROOT/'dist/assets'
 FOTOS=json.loads((SRC/'fotografias.json').read_text(encoding='utf-8'))
 ALT_FOTO={Path(r['ruta']).stem:r['alt'] for r in FOTOS}
+# El CDN puede conservar una foto anterior bajo la misma ruta. El identificador
+# depende del archivo, por lo que las imágenes sin cambios siguen en caché.
+PHOTO_REV={}
+if opt.tienda_cms:
+ for name in ALT_FOTO:
+  key='/assets/'+name+'.webp'
+  digest=hashlib.sha256((ASSETS/(name+'.webp')).read_bytes()).hexdigest()[:12]
+  PHOTO_REV[key]=key+'?v='+digest
+def versioned_photos(markup):
+ if not PHOTO_REV:return markup
+ return re.sub(r'/assets/[a-zA-Z0-9_-]+\.webp(?=")',lambda m:PHOTO_REV.get(m[0],m[0]),markup)
+
 if (OUT/'assets').resolve()!=ASSETS.resolve():
  (OUT/'assets').mkdir(exist_ok=True)
  for f in ASSETS.iterdir():
@@ -817,18 +829,21 @@ for i,p in pages.items():
  target=OUT/paths[i].lstrip('/')
  if i:target=target/'index.html'
  target.parent.mkdir(parents=True,exist_ok=True)
- document=html(i,*p)
+ document=versioned_photos(html(i,*p))
  target.write_text(document)
  if LIVE and i:
   fields={k:unescape(v) for k,v in re.findall(r'<span data-edit="p[0-9]+\.(title|lead)">([^<]+)</span>',document)}
   catalog[paths[i]]={'id':i,'service':BY_PAGE.get(i,''),'name':titles[i],'description':p[0],
                      'module':modules.get(i,''),'fields':fields,'indexable':indexable(i),
                      'images':ImagenesPublicas(p[1]).images if indexable(i) else []}
+  for image in catalog[paths[i]]['images']:
+   image['src']=PHOTO_REV.get(image['src'],image['src'])
 robots=robots_publico(HOST) if LIVE else 'User-agent: *\nDisallow: /\n'
 manifest=OUT/'catalog.json'
 if LIVE:
  # Medidas reales para la portada de Noticias, también al cambiar la fotografía.
  catalog['/']['newsCoverSize']=dimensiones_webp(ASSETS/'portada.webp')
+ if PHOTO_REV:catalog['/']['newsCover']=PHOTO_REV['/assets/portada.webp']
  manifest.write_text(json.dumps({'origin':HOST,'robots':robots,'modules':{'pqr':'Radicación de PQRS','sectores':'Sectores','casos':'Experiencias y marcas','guias':'Guías técnicas','universidad':'Universidad','pulso':'CI Pulso',**({'tienda':'Tienda de suministros'} if opt.tienda_cms else {})},'pages':catalog,'marcas':[m['nombre'] for m in MARCAS] if CASE else []},ensure_ascii=False,indent=2))
 else:manifest.unlink(missing_ok=True)
 (OUT/'robots.txt').write_text(robots)

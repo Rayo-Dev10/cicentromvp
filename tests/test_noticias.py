@@ -256,6 +256,8 @@ class Noticias(unittest.TestCase):
                 save=page.get_by_role('button',name='Guardar destacadas')
                 save.click()
                 self.assertEqual(page.locator('.n-picks input:checked').count(),2)
+                page.wait_for_load_state('load')
+                page.evaluate('document.fonts.ready.then(()=>true)')
                 self.assertFalse(page.evaluate('document.documentElement.scrollWidth > innerWidth'))
                 page.get_by_role('link',name='Ver en el inicio').click()
                 for w in [320,390,768,801,1440]:

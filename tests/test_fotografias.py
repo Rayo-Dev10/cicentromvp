@@ -2,6 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from html import unescape
+import hashlib
 import json
 import subprocess
 import sys
@@ -22,11 +23,18 @@ class Fotografias(unittest.TestCase):
             legal=unescape((root/'legal/index.html').read_text())
             self.assertIn('id="fotografias"',legal)
             self.assertIn('/legal/#fotografias',(root/'index.html').read_text())
+            pages=''.join(p.read_text() for p in root.rglob('*.html'))
+            catalog=json.loads((root/'catalog.json').read_text())
+            self.assertIn(catalog['pages']['/']['newsCover'],pages)
             for row in data:
                 with self.subTest(ruta=row['ruta']):
                     self.assertTrue(all(row[k] for k in ['autor','titulo','fuente','licencia','alt','ajustes']))
                     pic=(root/'assets'/Path(row['ruta']).name)
                     self.assertEqual(pic.read_bytes()[8:12],b'WEBP')
+                    src='/assets/'+pic.name
+                    if src in pages:
+                        self.assertNotIn(src+'"',pages)
+                        self.assertIn(src+'?v='+hashlib.sha256(pic.read_bytes()).hexdigest()[:12],pages)
                     if row['licencia']=='Archivo institucional':continue
                     for key in ['fuente','licencia_url']:
                         self.assertTrue(row[key].startswith('https://'))
