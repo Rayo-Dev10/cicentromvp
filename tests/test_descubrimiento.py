@@ -134,12 +134,25 @@ class Descubrimiento(unittest.TestCase):
                 page = graph['WebPage']
                 org = graph['Organization']
                 self.assertEqual(org['contactPoint']['email'],'lidercomercial@cicentro.com.co')
+                self.assertEqual(org['name'], doc.meta('og:site_name'))
+                self.assertEqual(org['legalName'],'Comercializadora Industrial Centro S.A.S.')
+                for key in ('name','alternateName'):
+                    self.assertEqual(org[key], graph['WebSite'][key])
+                if 'BreadcrumbList' in graph:
+                    trail=graph['BreadcrumbList']['itemListElement']
+                    nav=doc.main.find('.//nav[@aria-label="Ruta de navegación"]')
+                    self.assertEqual([e['name'] for e in trail],
+                                     [visible(x) for x in nav if x.tag in ('a','b')])
                 self.assertEqual(page['publisher']['@id'], org['@id'])
                 self.assertEqual(page['isPartOf']['@id'], graph['WebSite']['@id'])
                 self.assertEqual(page['description'], doc.meta('description'))
                 if 'Service' in graph:
                     self.assertEqual(page['mainEntity']['@id'], graph['Service']['@id'])
                     self.assertEqual(graph['Service']['provider']['@id'], org['@id'])
+                    self.assertEqual(graph['Service']['mainEntityOfPage']['@id'],page['@id'])
+                    self.assertEqual(graph['Service']['name'],visible(doc.main.find('.//h1')))
+                    if path.startswith('/sectores/'):
+                        self.assertIn(graph['Service']['audience']['name'],visible(doc.main))
                 if 'FAQPage' in graph:
                     self.assertEqual(page['hasPart']['@id'], graph['FAQPage']['@id'])
                     self.assertIsNotNone(doc.main.find('.//*[@id="preguntas"]'))

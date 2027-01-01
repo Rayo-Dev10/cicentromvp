@@ -302,11 +302,28 @@ function cms_public(string $path): void {
     $mode=$db?cms_preview():'';
     header('Cache-Control: private, no-store');
     header('Vary: Cookie');
-    if ($mode!=='' || !$db || empty($cfg['indexed'])) header('X-Robots-Tag: noindex, nofollow');
+    $index=!empty($cfg['indexed']) && $mode==='';
+    if (!$index) header('X-Robots-Tag: noindex, nofollow');
+    // Las reglas de rastreo proceden del catálogo. Un corte de MySQL no debe
+    // convertirlas en una prohibición global que los buscadores puedan guardar.
+    if ($path==='/robots.txt') {
+        header('Content-Type: text/plain; charset=utf-8');
+        $public=$catalog['robots']??"User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ".$catalog['origin']."/sitemap.xml\n";
+        echo $index?$public:"User-agent: *\nDisallow: /\n";
+        exit;
+    }
+    if (!$db) {
+        // Sin acceso a la versión pública, evitar anunciar un mapa vacío o
+        // dar por retirado un artículo. El manejador 503 envía Retry-After.
+        if ($index && (in_array($path,['/sitemap.xml','/llms.txt','/noticias'],true)
+            || str_starts_with($path,'/noticias/'))) abort_http(503);
+        header('X-Robots-Tag: noindex, nofollow');
+    }
     $state=cms_get_public_state($catalog,$mode);
     $news=function_exists('noticias_activas') ? noticias_activas() : [];
     if ($path==='/noticias' || str_starts_with($path,'/noticias/')) {
         if (!$news) abort_http(404);
+        if ($path==='/noticias/rss.xml') noticias_rss($news,$catalog['origin']);
         noticias_publicas($path,$news,$catalog,$state,$mode);
     }
     if ($path==='/pqr'||$path==='/pqr/') {
@@ -324,52 +341,68 @@ function cms_public(string $path): void {
         if (empty($cfg['indexed']) || !$db || $mode!=='') abort_http(404);
         header('Content-Type: text/plain; charset=utf-8');
         $origin=$catalog['origin'];
-        echo "# C.I. Centro Combustibles\n\n> Comercializadora Industrial Centro S.A.S. Combustibles, energía y servicios industriales en Colombia.\n\n## Información pública\n\n";
+        echo "# C.I. Centro Combustibles\n\n> Comercializadora Industrial Centro S.A.S. Combustibles, energía y servicios industriales en Colombia.\n";
         // Cada línea describe una página publicada. El texto editable no puede
         // abrir enlaces Markdown ni introducir encabezados adicionales.
         $plain=static fn(string $text): string=>trim(preg_replace('/[\p{C}\s\[\]<>\x{005c}]+/u',' ',$text)??'');
+        // Se agrupan las páginas indexables por decisión de compra, sin
+        // repetir URL ni dejar títulos de categorías completamente ocultas.
+        $groups=['Empresa y contacto'=>[],'Compras, cobertura y cotización'=>[],
+            'Productos y servicios'=>[],'Aplicaciones por sector'=>[],'Guías técnicas'=>[]];
         foreach ($catalog['pages'] as $route=>$meta) {
             if (!cms_indexable($route,$catalog,$state)) continue;
             $fields=$state['pages'][$route]['fields']??[];
             $name=$plain($fields['title']??$meta['name']);
             $summary=$plain($fields['lead']??$meta['description']??'');
-            echo '- ['.$name.']('.$origin.$route.')'.($summary!==''?' — '.$summary:'')."\n";
+            $group=match(true) {
+                str_starts_with($route,'/soluciones/')=>'Productos y servicios',
+                str_starts_with($route,'/sectores/')=>'Aplicaciones por sector',
+                str_starts_with($route,'/guias/')=>'Guías técnicas',
+                str_starts_with($route,'/compras/'),
+                in_array($route,['/cotizar/','/cobertura/','/como-entregamos/'],true)=>'Compras, cobertura y cotización',
+                default=>'Empresa y contacto',
+            };
+            $groups[$group][]='- ['.$name.']('.$origin.$route.')'.($summary!==''?' — '.$summary:'');
+        }
+        foreach ($groups as $heading=>$lines) {
+            if ($lines) echo "\n## ".$heading."\n\n".implode("\n",$lines)."\n";
         }
         if ($news) {
-            echo "\n## Noticias del sector\n\n[Noticias](".$origin."/noticias/)\n";
-            foreach ($news as $slug=>$note) echo '- ['.$plain($note['title']).']('.$origin.'/noticias/'.$slug.'/) '.$plain($note['summary'])."\n";
+            echo "\n## Noticias del sector\n\n- [Noticias](".$origin."/noticias/)\n";
+            echo '- [Suscripción RSS]('.$origin."/noticias/rss.xml)\n";
+            foreach ($news as $slug=>$note) {
+                $stamp=(int)($note['published']??0);
+                $date=$stamp>0?date('Y-m-d',$stamp).' · ':'';
+                echo '- ['.$plain($note['title']).']('.$origin.'/noticias/'.$slug.'/) — '.$date.$plain($note['summary'])."\n";
+            }
         }
         if (!empty($catalog['marcas']) && cms_active(CMS_EXPERIENCE,$catalog,$state)) {
             echo "\n## Referencias comerciales\n\n[Empresas y marcas](".$origin."/#referencias)\n\n";
             echo "Las experiencias describen situaciones de suministro sin atribuirlas a empresas específicas.\n\n";
-            foreach ($catalog['marcas'] as $brand) echo '- '.$brand."\n";
+            foreach ($catalog['marcas'] as $brand) echo '- '.$plain($brand)."\n";
         }
         exit;
     }
-    if ($path==='/robots.txt'||$path==='/sitemap.xml') {
-        $index=!empty($cfg['indexed']) && $db && $mode==='';
-        if ($path==='/robots.txt') {
-            header('Content-Type: text/plain; charset=utf-8');
-            $public=$catalog['robots']??"User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ".$catalog['origin']."/sitemap.xml\n";
-            echo $index?$public:"User-agent: *\nDisallow: /\n";
-        } else {
-            header('Content-Type: application/xml; charset=utf-8');
-            echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
-            echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
-            if ($index) {
-                $pages=$catalog['pages'];
-                ksort($pages,SORT_STRING);
-                foreach ($pages as $route=>$meta) {
-                    if (!cms_indexable($route,$catalog,$state)) continue;
-                    echo cms_sitemap_entry($catalog['origin'].$route,cms_sitemap_images($meta,$catalog,$state));
+    if ($path==='/sitemap.xml') {
+        header('Content-Type: application/xml; charset=utf-8');
+        echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+        echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
+        if ($index) {
+            $pages=$catalog['pages'];
+            ksort($pages,SORT_STRING);
+            foreach ($pages as $route=>$meta) {
+                if (!cms_indexable($route,$catalog,$state)) continue;
+                echo cms_sitemap_entry($catalog['origin'].$route,cms_sitemap_images($meta,$catalog,$state));
+            }
+            if ($news) {
+                echo cms_sitemap_entry($catalog['origin'].'/noticias/');
+                foreach ($news as $slug=>$note) {
+                    $stamp=(int)($note['updated']??$note['published']??0);
+                    echo cms_sitemap_entry($catalog['origin'].'/noticias/'.$slug.'/', [], $stamp>0?date('c',$stamp):null);
                 }
             }
-            if ($index && $news) {
-                echo cms_sitemap_entry($catalog['origin'].'/noticias/');
-                foreach ($news as $slug=>$note) echo cms_sitemap_entry($catalog['origin'].'/noticias/'.$slug.'/', [], date('c',(int)$note['updated']));
-            }
-            echo '</urlset>';
         }
+        echo '</urlset>';
         exit;
     }
     // Los enlaces históricos desembocan en la colección general sin reenviar
@@ -397,6 +430,7 @@ function cms_public(string $path): void {
     header('Content-Type: text/html; charset=utf-8');
     $html=cms_html($path,file_get_contents($source),$catalog,$state,$mode);
     if ($news) $html=noticias_menu($html);
+    if ($news && $path==='/' && function_exists('noticias_inicio')) $html=noticias_inicio($html,$news);
     echo function_exists('analitica_inyectar') ? analitica_inyectar($html,$path,$mode) : $html;
     exit;
 }

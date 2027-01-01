@@ -107,11 +107,15 @@ def ct(i,s,kind='',q=''):return a(i,s,'btn '+kind,q)
 def links(*btns):return '<div class="actions">'+''.join(btns)+'</div>'
 def kicker(t):return f'<div class="kicker">{t}</div>'
 def page(i,desc,body):
- if enabled(i):pages[i]=(desc,body)
-def photo(pic,alt='',cl='',early=False):
+ if enabled(i):pages[i]=(DESCRIPCIONES.get(i,desc),body)
+def photo(pic,alt='',cl='',early=False,visible=False):
  if not alt and not cl:
   alt={'viaducto':'Viaducto en una zona montañosa de Colombia','maquina':'Entrega de combustible a una excavadora','tanque':'Tanques de almacenamiento','operador':'Operario en el equipo de suministro','tirilla':'Comprobante de una entrega de combustible','flota':'Carrotanques en la base de C.I. Centro','equipo':'Equipo de C.I. Centro','ruta':'Carrotanque en una vía de montaña','campo-energia':'Equipo de generación eléctrica'}.get(pic,'')
- return f'<img class="{cl}" src="/assets/{pic}.webp" alt="{esc(alt)}" '+('fetchpriority="high"' if early else 'loading="lazy"')+' decoding="async">'
+ # Reserva el espacio antes de descargar. El logo y las tarjetas vecinas
+ # se solicitan de inmediato sin competir por la prioridad de la portada.
+ width,height=dimensiones_webp(ASSETS/(pic+'.webp'))
+ load='fetchpriority="high"' if early else ('loading="eager"' if visible else 'loading="lazy"')
+ return f'<img data-photo class="{cl}" src="/assets/{pic}.webp" alt="{esc(alt)}" width="{width}" height="{height}" {load} decoding="async">'
 def mast(label,title,desc,actions='',image='',style=''):
  return f'<section class="mast {style} {"withpic" if image else ""}"><div class="wrap"><div>{kicker(label)}<h1>{title}</h1><p>{desc}</p>{actions}</div>{photo(image,early=True) if image else ""}</div></section>'
 def morecases(i):
@@ -138,7 +142,7 @@ def nav(pageid):
   on='active' if i==pageid or pageid in dict(sub) else ''
   body+=f'<div{mod(i)} class="navgroup {on}">'+a(i,n)+exp+'</div>'
  return f'''<a class="skip" href="#main">Saltar al contenido</a>
-<header class="bar"><div class="wrap navrow"><a class="logo" href="/" aria-label="C.I. Centro Combustibles · Inicio">{photo('marca','C.I. Centro Combustibles',early=True)}</a>
+<header class="bar"><div class="wrap navrow"><a class="logo" href="/" aria-label="C.I. Centro Combustibles · Inicio">{photo('marca','C.I. Centro Combustibles',visible=True)}</a>
 <nav aria-label="Principal" id="nav">{body}<div class="onlymob">{a(13,'Cobertura')}{a(15,'Atención')}{a(PQR,'Radicar PQRS')}{a(16,'Ficha para Compras')}{a(24,'Guías técnicas')}</div></nav>
 <div class="userlinks">{a(15,ic('headset')+'Atención','att')}{ct(14,'Cotizar','navbtn',('?linea='+BY_PAGE[pageid]) if pageid in BY_PAGE else sector_params(pageid))}<button id="burger" aria-label="Menú principal" aria-expanded="false" aria-controls="nav">{ic('menu')}{ic('close')}</button></div></div></header>'''
 def footer():
@@ -149,12 +153,13 @@ def footer():
 {col('Empresa',[(12,'Quiénes somos'),(23,'Experiencias'),(16,'Ficha para Compras'),(24,'Guías técnicas'),(26,'Calidad y seguridad')])}
 {col('Canales',[(15,'Atención'),(PQR,'Radicar PQRS'),(10,'CI Pulso'),(SUMINISTROS,'Suministros industriales'),(UNIVERSIDAD,'Universidad para colaboradores'),('https://instagram.com/ci_centro','Instagram')])}</div>
 <div class="footlow"><span>© 2027 {RAZON} · NIT {NIT}</span>{a(18,'Privacidad')}{a(19,'Información legal')}</div></div></footer>'''
+def trail_label(i):
+ return {1:'Inicio',2:'Soluciones'}.get(i,titles[i])
 def trail(i):
  parent={3:2,4:2,21:2,**dict.fromkeys(LINE_IDS.values(),2),**dict.fromkeys(SECTOR_IDS[1:],5),16:12,26:12,20:24,25:24}
  if i in (1,0):return '',[]
  ls=[1]+([parent[i]] if i in parent else [])+[i]
- k={1:'Inicio',2:'Soluciones',5:'Sectores',12:'Empresa'}
- return '<div class="crumb"><nav aria-label="Ruta de navegación" class="wrap">'+''.join(a(z,k.get(z,titles[z]))+'<span>/</span>' for z in ls[:-1])+f'<b aria-current="page">{titles[i]}</b></nav></div>',ls
+ return '<div class="crumb"><nav aria-label="Ruta de navegación" class="wrap">'+''.join(a(z,trail_label(z))+'<span>/</span>' for z in ls[:-1])+f'<b aria-current="page">{titles[i]}</b></nav></div>',ls
 
 from src.industrias import SECTORES
 from src.experiencias import EXPERIENCIAS
@@ -189,7 +194,7 @@ def directory(homepage=False):
   slug=sector_slug(i)
   copy=SECTORES[slug]
   tag='h3' if homepage else 'h2'
-  pic=photo('sector-'+slug,alt,early=not homepage and len(rows)<2)
+  pic=photo('sector-'+slug,alt,early=not homepage and not rows,visible=not homepage and len(rows)<2)
   content=f'<div class="si-visual">{pic}</div><div class="si-copy"><{tag}>{label}</{tag}>'+ic('arr')+f'<p>{esc(copy["resumen"])}</p></div>'
   if not homepage:
    uses=''.join(f'<p hidden data-guide="{key}" data-service="{paths[LINE_IDS[key]]}">{esc(g["sectores"][slug])}</p>' for key,g in GUIAS.items() if slug in g["sectores"])
@@ -273,13 +278,13 @@ def field_experience():
     rows+=f'''<details id="ejemplo-{key}" data-service="{paths[LINE_IDS[key]]}"><summary>{esc(item['titulo'])}{ic('plus')}</summary>
     <div><p class="field-example"><strong>Ejemplo de compra</strong>{esc(item['ejemplo'])}</p><p class="outcome">{esc(item['pregunta'])}</p>
     {links(a(LINE_IDS[key],esc(PORTAFOLIO[key]['nombre']),'line'),a(24,'Comparar propuestas','line','#guia-'+key))}</div></details>'''
-  groups+=f'''<section class="field-set" data-has-services data-group="{n}"><div>{photo(pic,'','field-photo',n==1)}{kicker(family)}
+  groups+=f'''<section class="field-set" data-has-services data-group="{n}"><div>{photo(pic,'','field-photo')}{kicker(family)}
   <h2>{question}</h2></div><div class="field-rows">{rows}</div></section>'''
  return body+f'''<div class="wrap experience"><div class="field-tabs" role="group" aria-label="Filtrar por necesidad" hidden>{filters}</div>
  <div role="status" class="field-count"></div>{groups}</div>'''+quote('¿Cómo es tu operación?','','Indica la sede y el servicio que buscas. Te ayudamos a preparar una solicitud para una o varias áreas.')
 
 from src.proveedor import LINEAS
-from src.descubrimiento import (DECISIONES, TITULOS, ImagenesPublicas, dimensiones_webp,
+from src.descubrimiento import (DECISIONES, TITULOS, DESCRIPCIONES, ImagenesPublicas, dimensiones_webp,
                                 mapa_publico, robots_publico, zonas_publicas)
 from src.portafolio import PORTAFOLIO
 from src.guias_areas import GUIAS
@@ -321,7 +326,7 @@ def catalogue():
   tabs+=f'<button type="button" data-topic="{group}" aria-pressed="false">{title}</button>'
   for slug in slugs:
    line=PORTAFOLIO[slug]
-   pic=photo(line['imagen'],line['alt'],early=slug in ORDER[:3])
+   pic=photo(line['imagen'],line['alt'],early=not tiles,visible=slug in ORDER[:3])
    info=f"""<div class="pf-ctitle"><h2>{esc(line['nombre'])}</h2>{ic('arr')}</div><p>{esc(line['resumen'])}</p>"""
    tiles+=f'<article data-service="{paths[LINE_IDS[slug]]}" data-family="{group}">'+a(LINE_IDS[slug],pic+info)+'</article>'
  return f'''<section class="wrap pf-catalog"><div class="pf-head"><div>{kicker("Portafolio")}<h1>Soluciones para tu operación</h1></div>
@@ -341,8 +346,10 @@ def service_detail(slug):
  choices=links(*(a(j[0],j[1],'line',j[3] if len(j)>3 else '') for j in sub[i])) if i in sub else ''
  scope=f'<section class="wrap pf-scope"><h2>Alcance del servicio</h2><div class="pf-parts">{parts}</div>{choices}</section>'
  facts=''.join(f'<div><dt>{esc(name)}</dt><dd>{esc(t)}</dd></div>' for name,t in line['datos'])
+ example=(a(20,'Cómo pedir ACPM para una obra','line') if slug=='acpm' else
+          a(23,'Ver un ejemplo de compra','line','#ejemplo-'+slug))
  ask=f'''<section class="pale"><div class="wrap pf-request"><div>{kicker("Para cotizar")}<h2>Qué datos compartir</h2>
- {links(request_line(slug),a(24,'Guía para comparar ofertas','line','#guia-'+slug))}</div><dl>{facts}</dl></div></section>'''
+ {links(request_line(slug),a(24,'Guía para comparar ofertas','line','#guia-'+slug),example)}</div><dl>{facts}</dl></div></section>'''
  examples=''.join(a(SECTOR_PAGES[s],'<h3>'+esc(SECTOR_VIEW[SECTOR_PAGES[s]][0])+ic('arr')+'</h3><p>'+esc(t)+'</p>','', '#aplicacion-'+slug) for s,t in guide['sectores'].items())
  uses=f'<section class="wrap pf-use" data-module="sectores" data-has-services><h2>Aplicaciones por sector</h2><div>{examples}</div></section>'
  answers=''.join(f'<details><summary>{esc(t)}{ic("plus")}</summary><p>{esc(p)}</p></details>' for t,p in line['faq'])
@@ -369,7 +376,7 @@ def buying_guides():
  for key in ORDER:
   info=GUIAS[key]
   steps=''.join(f'<li><h3>{esc(h)}</h3><p>{esc(t)}</p></li>' for h,t in info['pasos'])
-  go=links(a(LINE_IDS[key],'Ver servicio','line'),a(16,'Ficha de esta línea','line','?lineas='+key),request_line(key))
+  go=links(a(LINE_IDS[key],esc(PORTAFOLIO[key]['nombre']),'line'),a(16,'Ficha de esta línea','line','?lineas='+key),request_line(key))
   blocks+=f'''<details id="guia-{key}" data-service="{paths[LINE_IDS[key]]}">
   <summary>{photo(PORTAFOLIO[key]['imagen'],PORTAFOLIO[key]['alt'])}<span><small>{esc(PORTAFOLIO[key]['nombre'])}</small>{esc(info['titulo'])}</span>{ic('plus')}</summary>
   <div class="pf-reader"><div><p class="big">{esc(info['entrada'])}</p><ol>{steps}</ol></div>
@@ -452,10 +459,11 @@ def sector(i):
  if i in (17,31):modes.append(21)
  elif i in (29,32,33):modes.append(4)
  options=''.join(a(s,MODES[s][1]+ic('arr'),'si-service','?sector='+slug) for s in dict.fromkeys(modes))
+ guide=a(20,'Cómo solicitar ACPM para una obra'+ic('arr'),'si-service') if i in (7,27) else ''
  planning=f"""<section class="wrap si-plan">{photo(second,alt2)}
  <div>{kicker('Antes de cotizar')}<h2>{PREGUNTAS_SECTOR[i][0]}</h2>
  <p>{PREGUNTAS_SECTOR[i][1]}</p>
- <div class="si-options">{a(16,'Preparar ficha de compra'+ic('arr'),'si-service','?sector='+slug)}</div></div></section>"""
+ <div class="si-options">{a(16,'Preparar ficha de compra'+ic('arr'),'si-service','?sector='+slug)}{guide}</div></div></section>"""
  checks=''.join('<li>'+ic('check')+esc(t)+'</li>' for t in data['confirmar'])
  offer_q='?sector='+slug+'&modalidad=asesoria&ambas=1' if i==30 else q
  checklist=f"""<section class="si-list wrap" data-service="{paths[34]}"><div><h2>Para cotizar el suministro de ACPM</h2>
@@ -563,14 +571,14 @@ def supplier():
  options=''.join(f'<label data-service="{paths[LINE_IDS[slug]]}"><input type="checkbox" name="linea" value="{slug}" aria-controls="linea-{slug}"> <span>{esc(line.etiqueta)}</span></label>' for slug,line in LINEAS.items())
  sections=''.join(supplier_line(slug,line) for slug,line in LINEAS.items())
  request_offer=commercial_mail('Consulta de compra para C.I. Centro','Buenos días. Quisiera consultar la disponibilidad y las condiciones de compra para mi empresa. ¿Qué información adicional necesitan para preparar la propuesta? Gracias.')
- more=''.join(a(i,label+ic('arr')) for i,label in [(12,'Nuestra empresa'),(13,'Cobertura'),(26,'Calidad y seguridad'),(23,'Experiencia'),(15,'Directorio completo'),(PQR,'Radicar PQRS')])
+ more=''.join(a(i,label+ic('arr')) for i,label in [(12,'Nuestra empresa'),(13,'Cobertura'),(26,'Calidad y seguridad'),(24,'Guías para comparar ofertas'),(23,'Experiencia'),(15,'Directorio completo'),(PQR,'Radicar PQRS')])
  quote=ct(14,'Cotizar en línea','ink') if LIVE else ''
  offer=f'<a data-sup-mail class="line" href="{esc(request_offer)}">{ic("mail")}Solicitar por correo</a>'
  return f'''<article class="wrap supplier" data-supplier>
  <p class="sup-paper-heading" aria-hidden="true">C.I. Centro · Ficha de proveedor · <span data-sup-scope>Portafolio completo</span></p>
  <p class="sup-warning" data-sup-warning role="status">Esta es la ficha global con todas las líneas disponibles. Activa JavaScript para elegir servicios antes de imprimir o compartir.</p>
  <header class="sup-tools">
-  <div>{photo('marca','','printmark',True)}{kicker('C.I. Centro')}<h1>Ficha de proveedor</h1><p data-sup-title>Portafolio completo</p></div>
+  <div>{photo('marca','','printmark',visible=True)}{kicker('C.I. Centro')}<h1>Ficha de proveedor</h1><p data-sup-title>Portafolio completo</p></div>
   {printbar()}
  </header>
  <fieldset class="sup-filter" aria-describedby="sup-help" hidden>
@@ -669,29 +677,36 @@ def html(i,desc,body):
  if i==12:metatitle=esc(name)
  elif i==10:metatitle='CI Pulso | Control de entregas de combustible'
  else:metatitle=esc(name+(' | C.I. Centro' if i in TITULOS or i in SECTOR_VIEW else ' | C.I. Centro Combustibles'))
- ld=[{'@type':'Organization','@id':HOST+'/#empresa','name':RAZON,'legalName':RAZON,'taxID':NIT,'alternateName':'C.I. Centro Combustibles','url':HOST+'/','logo':HOST+'/assets/marca.webp','telephone':'+573128711065','email':'lidercomercial@cicentro.com.co','address':{'@type':'PostalAddress','addressLocality':'Manizales','addressRegion':'Caldas','addressCountry':'CO','streetAddress':'Km 11, vía al Magdalena'}}]
+ brand={'name':'C.I. Centro Combustibles','alternateName':'C.I. Centro'}
+ ld=[{'@type':'Organization','@id':HOST+'/#empresa',**brand,'legalName':RAZON,'taxID':NIT,'url':HOST+'/','logo':HOST+'/assets/marca.webp','telephone':'+573128711065','email':'lidercomercial@cicentro.com.co','address':{'@type':'PostalAddress','addressLocality':'Manizales','addressRegion':'Caldas','addressCountry':'CO','streetAddress':'Km 11, vía al Magdalena'}}]
  # Vincular la identidad comercial y los recursos públicos sin crear sucursales,
  # coberturas, tarifas, reseñas, fechas ni acreditaciones que no figuren en el sitio.
  empresa={'@id':HOST+'/#empresa'}
  ld[0].update({'sameAs':['https://instagram.com/ci_centro'],
                'contactPoint':{'@type':'ContactPoint','contactType':'Ventas','availableLanguage':'es',
                                'telephone':ld[0]['telephone'],'email':ld[0]['email']}})
- ld.append({'@type':'WebSite','@id':HOST+'/#sitio','name':'C.I. Centro Combustibles',
+ ld.append({'@type':'WebSite','@id':HOST+'/#sitio',**brand,
             'url':HOST+'/','publisher':empresa,'inLanguage':'es-CO'})
  foto={'@type':'ImageObject','@id':url+'#imagen','contentUrl':image,'url':image,'width':width,'height':height,'caption':image_alt}
  web={'@type':'WebPage','@id':url+'#pagina','url':url,'name':name,'description':desc,'inLanguage':'es-CO',
       'isPartOf':{'@id':HOST+'/#sitio'},'publisher':empresa,'primaryImageOfPage':foto}
  ld.append(web)
- if i in (1,12):web['about']=empresa
+ if i in (1,12,15,16,19):web['about']=empresa
+ if i in (1,12,16):web['mainEntity']=empresa
  if i==1 and CASE:ld.append(brand_graph())
  if trailids:
   web['breadcrumb']={'@id':url+'#ruta'}
   ld.append({'@type':'BreadcrumbList','@id':url+'#ruta','itemListElement':[
-   {'@type':'ListItem','position':k+1,'name':titles[j] if j!=1 else 'Inicio','item':HOST+paths[j]} for k,j in enumerate(trailids)]})
+   {'@type':'ListItem','position':k+1,'name':trail_label(j) if j!=i else titles[i],'item':HOST+paths[j]} for k,j in enumerate(trailids)]})
  if i in (3,4,21) or i in BY_PAGE or i in SECTOR_VIEW:
   web['mainEntity']={'@id':url+'#servicio'}
-  ld.append({'@type':'Service','@id':url+'#servicio','name':titles[i],'provider':empresa,
-             'url':url,'description':desc,'image':image,'serviceType':PORTAFOLIO[BY_PAGE[i]]['nombre'] if i in BY_PAGE else titles[i]})
+  # El servicio conserva el nombre que ve Compras y distingue el sector al que va dirigido.
+  service={'@type':'Service','@id':url+'#servicio','name':unescape(re.search(r'<h1>([^<]+)</h1>',body)[1]),
+           'provider':empresa,'mainEntityOfPage':{'@id':web['@id']},'url':url,'description':desc,
+           'image':image,'serviceType':PORTAFOLIO[BY_PAGE[i]]['nombre'] if i in BY_PAGE else titles[i]}
+  if i in SECTOR_VIEW:
+   service['audience']={'@type':'BusinessAudience','name':SECTOR_VIEW[i][0]}
+  ld.append(service)
  if article:
   web['mainEntity']={'@id':url+'#articulo'}
   headline=unescape(re.search(r'<h1>([^<]+)</h1>',body)[1])
@@ -734,11 +749,13 @@ def html(i,desc,body):
 <meta property="og:image:alt" content="{esc(image_alt)}"><meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{metatitle}"><meta name="twitter:description" content="{esc(desc)}">
 <meta name="twitter:image" content="{image}"><meta name="twitter:image:alt" content="{esc(image_alt)}">
+{'<link rel="preload" as="image" type="image/webp" href="/assets/portada.webp" fetchpriority="high">' if i==1 else ''}
 <link rel="icon" type="image/webp" href="/assets/marca.webp"><link rel="preload" href="/assets/bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/assets/base.css"><noscript><style>#burger,.expand{{display:none!important}}@media(max-width:995px){{.bar{{position:static}}.navrow{{height:auto;flex-wrap:wrap}}#nav{{display:grid;grid-template-columns:1fr 1fr;position:static;order:3;width:100%;padding:8px 0;box-shadow:none}}.onlymob{{grid-column:1/-1}}.onlymob a{{display:inline-block;margin-right:12px}}.navgroup>a{{white-space:normal}}}}</style></noscript><script src="/assets/site.js" defer></script>{head}
 <script type="application/ld+json">{data}</script>
 </head><body data-mode="{'live' if LIVE else 'contact'}" data-page="{i}"{mod(i)}>{content}</body></html>'''
  if not opt.offline:
+  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101img"')
   markup=markup.replace('/assets/compra.js"', '/assets/compra.js?v=270101b"')
   markup=markup.replace('/assets/portafolio.css"', '/assets/portafolio.css?v=261231f1"')
   markup=re.sub(r'(/assets/proveedor\.(?:js|css))"',r'\1?v=261230v4"',markup)
@@ -770,6 +787,8 @@ for i,p in pages.items():
 robots=robots_publico(HOST) if LIVE else 'User-agent: *\nDisallow: /\n'
 manifest=OUT/'catalog.json'
 if LIVE:
+ # Medidas reales para la portada de Noticias, también al cambiar la fotografía.
+ catalog['/']['newsCoverSize']=dimensiones_webp(ASSETS/'portada.webp')
  manifest.write_text(json.dumps({'origin':HOST,'robots':robots,'modules':{'pqr':'Radicación de PQRS','sectores':'Sectores','casos':'Experiencias y marcas','guias':'Guías técnicas','universidad':'Universidad','pulso':'CI Pulso','suministros':'Tienda externa de suministros'},'pages':catalog,'marcas':[m['nombre'] for m in MARCAS] if CASE else []},ensure_ascii=False,indent=2))
 else:manifest.unlink(missing_ok=True)
 (OUT/'robots.txt').write_text(robots)

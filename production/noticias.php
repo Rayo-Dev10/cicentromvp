@@ -29,7 +29,7 @@ function noticias_activas(): array {
         $rows=q('SELECT i.slug,i.published,i.updated,r.title,r.summary
           FROM news_settings s JOIN news_items i ON i.enabled=1
           JOIN news_revisions r ON r.slug=i.slug AND r.version=i.live
-          WHERE s.id=1 AND s.enabled=1 AND s.initialized=1 ORDER BY i.updated DESC,i.slug');
+          WHERE s.id=1 AND s.enabled=1 AND s.initialized=1 ORDER BY i.published DESC,i.slug');
         return array_column($rows->fetchAll(),null,'slug');
     } catch (PDOException $e) {
         if ($e->getCode()!=='42S02') throw $e;
@@ -95,6 +95,88 @@ function noticias_preparar(): void {
         throw $e;
     }
 }
+// La selección es independiente de la visibilidad y siempre apunta a la versión
+// aprobada. En instalaciones anteriores, la ausencia de la tabla significa auto.
+function noticias_elegidas(): array {
+    try {return q('SELECT slug FROM news_home ORDER BY slug')->fetchAll(PDO::FETCH_COLUMN);}
+    catch (PDOException $e) {
+        if ($e->getCode()!=='42S02') throw $e;
+        return [];
+    }
+}
+function noticias_instalar_inicio(): void {
+    global $db;
+    // MySQL realiza un commit implícito con DDL. Nunca migrar dentro del cambio.
+    try {q('SELECT slug FROM news_home LIMIT 0');return;}
+    catch (PDOException $e) {if ($e->getCode()!=='42S02') throw $e;}
+    foreach (explode(';',file_get_contents(__DIR__.'/noticias.sql')) as $sql)
+        if (str_starts_with(trim($sql),'CREATE TABLE IF NOT EXISTS news_home (')) {
+            $db->exec($sql);return;
+        }
+    throw new DomainException('La configuración de Inicio aún no está disponible.');
+}
+function noticias_guardar_inicio(bool $auto): string {
+    $slugs=$auto?[]:($_POST['destacadas']??[]);
+    if (!is_array($slugs) || (!$auto && (!$slugs || field('completa')!=='1')))
+        throw new DomainException('Marca al menos una noticia o elige la opción automática.');
+    $allowed=q('SELECT slug FROM news_items WHERE enabled=1 AND live IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN);
+    $selected=[];
+    foreach ($slugs as $slug) {
+        if (!is_string($slug) || !in_array($slug,$allowed,true) || isset($selected[$slug]))
+            throw new DomainException('La selección cambió. Revisa las noticias encendidas.');
+        $selected[$slug]=true;
+    }
+    q('DELETE FROM news_home');
+    foreach ($slugs as $slug) q('INSERT INTO news_home(slug) VALUES (?)',[$slug]);
+    return $auto?'Inicio mostrará la noticia más reciente.':'Selección guardada. Las demás noticias siguen en Noticias del sector.';
+}
+function noticias_panel_inicio(array $head,array $rows): void {
+    $eligible=array_values(array_filter($rows,fn($r)=>$r['enabled'] && $r['live']));
+    if (!$eligible) return;
+    $pins=noticias_elegidas();
+    usort($eligible,fn($a,$b)=>($b['published']<=>$a['published'])?:strcmp($a['slug'],$b['slug']));
+    ?><section class="panel n-picks" aria-labelledby="inicio-titulo" id="destacadas">
+      <h2 id="inicio-titulo">Noticias en el inicio</h2>
+      <?php if (!$head['enabled']): ?><p class="notice">La selección se verá cuando enciendas la sección.</p><?php endif; ?>
+      <?php if ($pins): ?><p><strong>Selección manual.</strong> Las nuevas publicaciones aparecerán en Noticias. Agrégalas aquí si quieres destacarlas.</p>
+      <?php else: ?><p><strong>Automático.</strong> El inicio muestra la noticia de publicación más reciente<?php if ($head['enabled']): ?>, «<?=h($eligible[0]['approved_title'])?>»<?php endif; ?>.</p><?php endif; ?>
+      <?=noticias_form('home',$head)?>
+      <fieldset><legend>Elige una o varias noticias para destacar</legend>
+      <p>Las demás seguirán en Noticias del sector. Solo se muestran versiones aprobadas, de la más reciente a la más antigua.</p>
+      <?php foreach ($eligible as $r): ?>
+        <label><input type="checkbox" name="destacadas[]" value="<?=h($r['slug'])?>" <?=in_array($r['slug'],$pins,true)?'checked':''?>>
+        <span><?=h($r['approved_title'])?><?php if ($r['published']): ?><small><?=date('d/m/Y',(int)$r['published'])?></small><?php endif; ?></span></label>
+      <?php endforeach; ?></fieldset>
+      <input type="hidden" name="completa" value="1">
+      <button>Guardar destacadas</button></form>
+      <?php if ($pins): ?><?=noticias_form('automatic',$head)?><button class="secondary">Volver a la más reciente</button></form><?php endif; ?>
+      <?php if ($head['enabled']): ?><a href="/#noticias-inicio">Ver en el inicio</a><?php endif; ?>
+    </section><?php
+}
+function noticias_inicio(string $html,array $news): string {
+    if (!$news) return $html;
+    $selected=array_intersect_key($news,array_flip(noticias_elegidas()));
+    $manual=(bool)$selected;
+    if (!$manual) $selected=array_slice($news,0,1,true);
+    ob_start();
+    ?><section class="wrap n-front" id="noticias-inicio" aria-labelledby="titular-inicio" data-track="noticias-inicio">
+      <div class="n-front-label"><h2 id="titular-inicio"><?=$manual?(count($selected)===1?'Noticia destacada':'Noticias destacadas'):'Última noticia'?></h2>
+        <a href="/noticias/">Ver todas las noticias <span aria-hidden="true">→</span></a></div>
+      <div class="n-front-list"><?php foreach ($selected as $slug=>$n): ?>
+        <article><time datetime="<?=date('c',(int)$n['published'])?>"><?=date('d/m/Y',(int)$n['published'])?></time>
+          <h3><a href="/noticias/<?=h((string)$slug)?>/"><?=h($n['title'])?>&nbsp;<svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="#b41530" stroke-width="1.8"><path d="M3 10h14m-7-7 7 7-7 7"/></svg></a></h3>
+          <p><?=h($n['summary'])?></p></article>
+      <?php endforeach; ?></div>
+    </section><?php
+    $block=ob_get_clean();
+    $start=strpos($html,'<main');
+    $hero=$start!==false?strpos($html,'</section>',$start):false;
+    $pos=$hero!==false?$hero+strlen('</section>'):strpos($html,'</main>');
+    if ($pos===false) return $html;
+    $html=substr_replace($html,$block,$pos,0);
+    return str_replace('</head>','<link rel="stylesheet" href="/assets/noticias.css?v=270101c"></head>',$html);
+}
+
 function noticias_cambiar(): void {
     global $db,$user;
     $action=field('action');
@@ -107,6 +189,8 @@ function noticias_cambiar(): void {
         redirect_to(NEWS_BASE);
     }
     if (in_array($action,['save','restore'],true) ? !$edit : !$publish) abort_http(403);
+    $home=in_array($action,['home','automatic'],true);
+    if ($home) noticias_instalar_inicio();
     $db->beginTransaction();
     $head=noticias_estado(true);
     $slug=in_array($action,['open','close'],true)?'':trim(field('slug'));
@@ -118,7 +202,11 @@ function noticias_cambiar(): void {
     // otra noticia no deben invalidar una edición de texto en curso.
     if (!$head['initialized'] || (!in_array($action,['save','restore'],true) && field('head')!==(string)$head['revision']))
         throw new DomainException($stale);
-    if ($action==='open' || $action==='close') {
+    if ($home) {
+        $msg=noticias_guardar_inicio($action==='automatic');
+        $slug='inicio';
+        q('UPDATE news_settings SET revision=revision+1 WHERE id=1');
+    } elseif ($action==='open' || $action==='close') {
         $on=$action==='open';
         if ($on && !q('SELECT COUNT(*) FROM news_items WHERE enabled=1 AND live IS NOT NULL')->fetchColumn())
             throw new DomainException('Primero enciende al menos una noticia. La sección sigue apagada.');
@@ -164,6 +252,7 @@ function noticias_cambiar(): void {
             if (!$item['enabled']) throw new DomainException($stale);
             $version=$item['live'];
             q('UPDATE news_items SET enabled=0, revision=revision+1 WHERE slug=?',[$slug]);
+            if (in_array($slug,noticias_elegidas(),true)) q('DELETE FROM news_home WHERE slug=?',[$slug]);
             $msg='Noticia apagada. Las demás conservan su estado.';
         } elseif ($item && $action==='restore' && $edit) {
             if (!preg_match('/\A[1-9][0-9]*\z/',field('version')) || (int)field('version')>=(int)$item['draft'])
@@ -340,7 +429,7 @@ function noticias_admin(): void {
     <p class="muted">Publicación automática desactivada. Apagar la sección conserva la selección de noticias.</p></div>
     <?php if ($publish && ($count || $head['enabled'])): ?><?=noticias_form($head['enabled']?'close':'open',$head)?><button><?=$head['enabled']?'Apagar sección':'Encender sección'?></button></form>
     <?php elseif ($publish && $rows): ?><a href="#elegir-noticia" class="button">Elegir noticia</a><?php endif; ?>
-    </section><div class="n-actions"><?php if ($edit): ?><a class="button" href="<?=$base?>?edit=">Nueva noticia</a><?php endif; ?>
+    </section><?php if ($publish) noticias_panel_inicio($head,$rows); ?><div class="n-actions"><?php if ($edit): ?><a class="button" href="<?=$base?>?edit=">Nueva noticia</a><?php endif; ?>
     <?php if ($head['enabled']&&$count): ?><a href="/noticias/">Ver portada pública</a><?php endif; ?></div>
     <?php if (!$count && $publish && $rows): ?><h2 id="elegir-noticia" tabindex="-1">Elige la noticia que quieres mostrar</h2><?php endif; ?>
     <?php foreach ($rows as $r): $slug=h($r['slug']); $pending=$r['draft']!=$r['live']; ?>
@@ -357,12 +446,13 @@ function noticias_admin(): void {
       <?php if ($pending): ?><small>El borrador <?=$r['draft']?> seguirá privado.</small><?php endif; ?></form><?php endif; ?></section>
     <?php endforeach;
 }
+const NEWS_FEED_LINK='<link rel="alternate" type="application/rss+xml" title="Noticias del sector | C.I. Centro Combustibles" href="/noticias/rss.xml">';
 function noticias_menu(string $html): string {
     $link='<a href="/noticias/">Noticias del sector</a>';
     $html=str_replace('<h3>Empresa</h3>','<h3>Empresa</h3>'.$link,$html);
     $html=preg_replace('~(<div [^>]*id="drop12"[^>]*>)~','$1'.$link,$html,1,$count);
     if (!$count) $html=str_replace('<div class="onlymob">','<div class="navgroup"><a href="/noticias/">Noticias</a></div><div class="onlymob">',$html);
-    return $html;
+    return str_replace('</head>',NEWS_FEED_LINK.'</head>',$html);
 }
 function noticias_calculo(): void {
     ?><section class="n-calc" data-track="calculadora-precios"><h2>Compare las referencias de la CREG</h2>
@@ -403,6 +493,39 @@ function noticias_articulo(array $row,bool $preview=false): void {
     }
     echo '</article>';
 }
+// noticias_activas() ya filtra las versiones públicas y ordena por fecha de
+// publicación descendente. La selección de Inicio nunca limita el canal.
+function noticias_rss(array $notes,string $origin): never {
+    $archive=rtrim($origin,'/').'/noticias/';
+    $xml=static fn(string $s):string=>htmlspecialchars($s,
+        ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE|ENT_DISALLOWED,'UTF-8');
+    $items=[];
+    foreach ($notes as $slug=>$note) {
+        $slug=(string)$slug;
+        $when=(int)$note['published'];
+        if ($when<=0 || !preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/',$slug)) continue;
+        $url=$xml($archive.$slug.'/');
+        // Los lectores RSS interpretan description como HTML después de
+        // decodificar el XML. El resumen editorial solo admite texto plano.
+        $summary=htmlspecialchars($note['summary'],ENT_NOQUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $items[]='<item><title>'.$xml($note['title']).'</title><link>'.$url.'</link>'.
+            '<guid isPermaLink="true">'.$url.'</guid><pubDate>'.gmdate(DATE_RSS,$when).'</pubDate>'.
+            '<description>'.$xml($summary).'</description></item>';
+        if (count($items)===30) break;
+    }
+    if (!$items) abort_http(404);
+    header('Content-Type: application/rss+xml; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
+    echo '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>',
+        '<title>Noticias del sector | C.I. Centro Combustibles</title>',
+        '<link>',$xml($archive),'</link>',
+        '<atom:link href="',$xml($archive.'rss.xml'),'" rel="self" type="application/rss+xml"/>',
+        '<description>Actualidad de combustibles y energía para empresas en Colombia.</description>',
+        '<language>es-CO</language>',implode("\n",$items),'</channel></rss>';
+    exit;
+}
+
 function noticias_publicas(string $path,array $notes,array $catalog,array $state,string $mode): never {
     global $cfg;
     if (!preg_match('~^/noticias(?:/([a-z0-9-]+))?/?$~D',$path,$match)) abort_http(404);
@@ -419,7 +542,9 @@ function noticias_publicas(string $path,array $notes,array $catalog,array $state
     $title=$row['title']??'Noticias del sector';
     $description=$row['summary']??'Actualidad del sector energético en Colombia y guías para planear el abastecimiento de su operación.';
     $url=$origin.$path;
-    $publisher=['@type'=>'Organization','name'=>'C.I. Centro Combustibles','url'=>$origin.'/','logo'=>$origin.'/assets/marca.webp'];
+    $publisher=['@type'=>'Organization','@id'=>$origin.'/#empresa','name'=>'C.I. Centro Combustibles','url'=>$origin.'/','logo'=>$origin.'/assets/marca.webp'];
+    $coverSize=$catalog['pages']['/']['newsCoverSize']??null;
+    $coverAlt='Carrotanque en una carretera de montaña';
     $data=['@context'=>'https://schema.org','@type'=>$row?'NewsArticle':'CollectionPage','url'=>$url,
         'name'=>$title,'description'=>$description,'inLanguage'=>'es-CO','publisher'=>$publisher,'image'=>$origin.'/assets/portada.webp'];
     if ($row) {
@@ -433,13 +558,21 @@ function noticias_publicas(string $path,array $notes,array $catalog,array $state
     preg_match('~<footer[^>]*>.*?</footer>~s',$chrome,$foot);
     ob_start();
     ?><!doctype html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <?=NEWS_FEED_LINK?>
     <title><?=h($title)?> | C.I. Centro</title><meta name="description" content="<?=h($description)?>">
     <meta name="robots" content="<?=!empty($cfg['indexed'])&&$mode===''?'index,follow,max-image-preview:large':'noindex,nofollow'?>">
     <link rel="canonical" href="<?=h($url)?>"><meta property="og:title" content="<?=h($title)?>"><meta property="og:locale" content="es_CO">
     <meta property="og:description" content="<?=h($description)?>"><meta property="og:url" content="<?=h($url)?>">
     <meta property="og:type" content="<?=$row?'article':'website'?>"><meta property="og:image" content="<?=h($data['image'])?>">
+    <meta property="og:site_name" content="<?=h($publisher['name'])?>">
+    <meta property="og:image:type" content="image/webp"><meta property="og:image:alt" content="<?=h($coverAlt)?>">
+    <?php if ($coverSize): ?><meta property="og:image:width" content="<?=(int)$coverSize[0]?>"><meta property="og:image:height" content="<?=(int)$coverSize[1]?>"><?php endif; ?>
+    <?php if ($row): ?><meta property="article:published_time" content="<?=h($data['datePublished'])?>">
+    <meta property="article:modified_time" content="<?=h($data['dateModified'])?>"><meta property="article:section" content="Noticias del sector"><?php endif; ?>
+    <meta name="twitter:title" content="<?=h($title)?>"><meta name="twitter:description" content="<?=h($description)?>">
+    <meta name="twitter:image" content="<?=h($data['image'])?>"><meta name="twitter:image:alt" content="<?=h($coverAlt)?>">
     <meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/assets/marca.webp">
-    <link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/noticias.css?v=270101b">
+    <link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/noticias.css?v=270101c">
     <script type="application/ld+json"><?=json_encode($data,JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)?></script>
     <script defer src="/assets/site.js"></script></head><body data-mode="live">
     <?=isset($top[1])?$top[1].'</header>':'<a href="/">C.I. Centro</a>'?>
@@ -450,7 +583,7 @@ function noticias_publicas(string $path,array $notes,array $catalog,array $state
         echo '<p><a href="/noticias/">Volver a Noticias</a></p>';
     } else { ?>
         <p class="n-eyebrow">C.I. Centro Combustibles</p><h1>Noticias del sector</h1>
-        <p class="n-deck"><?=h($description)?></p><div data-track="portada-noticias">
+        <p class="n-deck"><?=h($description)?></p><p><a href="/noticias/rss.xml" type="application/rss+xml">Suscribirse por RSS</a></p><div data-track="portada-noticias">
         <?php foreach ($notes as $key=>$n): ?><article class="n-card">
         <time datetime="<?=date('c',(int)$n['published'])?>"><?=date('d/m/Y',(int)$n['published'])?></time>
         <h2><a href="/noticias/<?=h($key)?>/"><?=h($n['title'])?></a></h2><p><?=h($n['summary'])?></p></article><?php endforeach; ?></div>

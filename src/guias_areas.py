@@ -3,10 +3,10 @@
 GUIAS = {
     'acpm': {
         'titulo': 'Cómo comparar el costo del ACPM puesto en obra',
-        'entrada': 'Dos ofertas con el mismo precio por galón pueden tener costos distintos si cambia el número de visitas o de puntos de entrega.',
+        'entrada': 'Para calcular el costo por galón de ACPM puesto en obra, divide el total semanal con transporte y paradas entre los galones que recibirás. Compara las ofertas con el mismo calendario de entregas.',
         'pasos': [
-            ('Fija una semana de referencia', 'Anota cuánto recibirías cada día, en qué frente y cuántos equipos estarían disponibles. Envía el mismo calendario a quienes cotizan.'),
-            ('Pide el total de la semana', 'Confirma si el transporte, las paradas adicionales y los mínimos por visita ya están incluidos. Divide el total cotizado entre los galones previstos.'),
+            ('Separa las entregas por destino', 'Para cada frente, indica los galones a boca de máquina y los que irán a tanque. Anota cuántos equipos estarán disponibles y en qué horario.'),
+            ('Pide el total de la semana', 'Comprueba si la propuesta incluye transporte y paradas adicionales. Si hay un mínimo por visita, pregunta cómo se factura una entrega de menor volumen.'),
             ('Prueba un cambio de programa', 'Pregunta cuánto costaría mover una visita o recibir menos volumen. Revisa también hasta qué fecha rige el precio por galón.'),
         ],
         'ejemplo': 'Una obra necesita 600 galones semanales. Puede recibir dos visitas de 300 galones o tres de 200. Compras compara el costo total de cada opción y pide que le indiquen cuánto cuesta la visita adicional.',
@@ -19,12 +19,12 @@ GUIAS = {
         },
     },
     'almacenamiento': {
-        'titulo': 'Qué incluye el presupuesto de un tanque instalado',
-        'entrada': 'Antes de comparar precios, dibuja el recorrido entre el punto de recepción y el equipo que usará el producto. Marca dónde empieza y termina cada contrato.',
+        'titulo': 'Qué debe incluir la cotización de un tanque de combustible instalado',
+        'entrada': 'Pide que la propuesta distinga la capacidad nominal del tanque y el volumen útil para tu operación. Identifica quién se hará cargo de las conexiones entre la descarga, el tanque y los equipos.',
         'pasos': [
             ('Describe dos jornadas', 'Comparte con el equipo técnico el consumo de un día habitual y el de un día de alta demanda, junto con el intervalo entre reposiciones. Pide que explique la capacidad útil planteada.'),
             ('Asigna cada trabajo', 'Prepara una lista con la adecuación del sitio, el traslado, el montaje, las conexiones y las pruebas. Identifica el responsable y el costo de cada partida.'),
-            ('Define el recibo', 'Acuerda qué debe quedar funcionando al entregar el proyecto, qué documentos recibirá tu sede y quién deberá completar las tareas excluidas.'),
+            ('Acuerda la puesta en servicio', 'Define qué pruebas quedarán registradas en el acta de entrega, qué documentos recibirá tu sede y quién deberá completar los trabajos excluidos.'),
         ],
         'ejemplo': 'Una planta conserva su punto de descarga y cambia el tanque. Una oferta incluye la conexión y otra la deja a cargo de la sede. Compras suma esa partida a la segunda oferta antes de comparar los valores.',
         'pregunta': '¿Qué trabajos nos corresponden antes de poner en servicio el tanque y cuánto debemos reservar para la primera carga?',
@@ -36,8 +36,8 @@ GUIAS = {
         },
     },
     'mantenimiento': {
-        'titulo': 'Cómo contratar una intervención sin dejar costos abiertos',
-        'entrada': 'Un diagnóstico puede revelar una reparación que todavía no tiene precio. Decide quién podrá aprobarla y qué información necesitará para hacerlo.',
+        'titulo': 'Cómo cotizar mantenimiento industrial y reparaciones',
+        'entrada': 'Indica el equipo, el modelo y el tiempo disponible para la parada. Si buscas mantenimiento preventivo, adjunta el plan de tareas. Si hay una falla, describe cuándo aparece y qué proceso detiene.',
         'pasos': [
             ('Distingue visita y reparación', 'Pide el valor del desplazamiento y el diagnóstico. Pregunta si ese valor se descuenta al aprobar la reparación y si se prevé otra visita.'),
             ('Acuerda el punto de aprobación', 'Define quién recibe el diagnóstico, qué debe detallar la oferta de repuestos y cuándo se requiere una nueva orden de compra.'),
@@ -53,14 +53,14 @@ GUIAS = {
         },
     },
     'respaldo': {
-        'titulo': 'Cómo cotizar el respaldo eléctrico por escenario',
-        'entrada': 'Una prueba de planta y un corte de varias horas pueden exigir reservas distintas. Identifica qué equipos estarán conectados y durante cuánto tiempo en cada caso.',
+        'titulo': 'Cómo estimar el consumo de ACPM de una planta eléctrica',
+        'entrada': 'Multiplica el consumo en galones por hora, medido con una carga comparable, por las horas previstas de funcionamiento. Si cambia la carga, pide al equipo técnico una estimación para cada franja.',
         'pasos': [
             ('Elige los escenarios', 'Prepara una fila para la prueba programada y otra para el corte que deseas cubrir. Registra la duración y los procesos que deben permanecer activos en cada caso.'),
             ('Documenta lo que ya tienes', 'Pide al responsable de la planta los datos de una prueba reciente y las condiciones en que se realizó. Diferencia las mediciones de las estimaciones que requieren revisión técnica.'),
             ('Separa lo programado de lo eventual', 'Solicita el valor de las visitas previstas y las condiciones para pedir atención adicional. Confirma con quién se coordina, en qué horario y con qué anticipación.'),
         ],
-        'ejemplo': 'Una sede prueba su planta una vez al mes y prevé una suspensión de red durante una jornada. Solicita dos valores para distinguir el costo recurrente del gasto extraordinario.',
+        'ejemplo': 'Una planta consumió 12 galones en una prueba de dos horas. A la misma carga, el consumo promedio de 6 galones por hora equivale a 30 galones en cinco horas. Para planear la reposición, revisa con el responsable técnico la reserva disponible y el plazo de entrega.',
         'pregunta': '¿Qué costos corresponden a la prueba programada y cuáles se sumarían si solicitamos una reposición adicional durante el corte?',
         'sectores': {
             'telecomunicaciones': 'Clasifica los sitios por tiempo de acceso y autonomía registrada. Para cada estación remota, confirma quién puede autorizar el ingreso durante una interrupción.',
@@ -71,10 +71,10 @@ GUIAS = {
     },
     'solar': {
         'titulo': 'Cómo comparar propuestas de paneles solares',
-        'entrada': 'La propuesta debe explicar cuánta electricidad produciría el sistema y qué parte podría aprovechar tu sede durante las horas de generación.',
+        'entrada': 'Pide la potencia instalada de los paneles en kilovatios pico (kWp) y una estimación mensual de la energía en kilovatios hora (kWh). Para comparar el ahorro, revisa cuánto puede consumir la sede mientras genera el sistema.',
         'pasos': [
             ('Usa el mismo periodo de consumo', 'Reúne las facturas de un año, si las tienes, y señala vacaciones, temporadas altas y cambios de turno. Si hay mediciones horarias, compártelas por sede.'),
-            ('Distingue producción y uso', 'Solicita por mes la generación estimada en kWh, la parte que se consumiría en el sitio y los posibles excedentes. Pide que se expliquen los supuestos sobre sombras y horarios.'),
+            ('Separa autoconsumo y excedentes', 'Pide al proveedor que cruce las horas de generación fotovoltaica con los turnos de la sede y explique cómo afectan las sombras a su estimación.'),
             ('Revisa la cuenta del ahorro', 'Compara las propuestas con la misma tarifa de referencia y el mismo plazo. Identifica costos de conexión, mantenimiento y reposición, además de los conceptos de la factura que seguirías pagando.'),
         ],
         'ejemplo': 'Una bodega opera de lunes a viernes. Si una oferta calcula el ahorro con siete días de consumo, Compras solicita repetir la estimación con los horarios reales y mostrar por separado los excedentes del fin de semana.',
@@ -87,8 +87,8 @@ GUIAS = {
         },
     },
     'urea': {
-        'titulo': 'Cómo comparar presentaciones de urea para una flota',
-        'entrada': 'El tamaño del envase determina cuántas unidades debes comprar, cuánto producto queda después del pedido y qué debe recibir cada sede.',
+        'titulo': 'Cómo comparar presentaciones de urea automotriz para una flota',
+        'entrada': 'Agrupa los vehículos que usan la misma especificación de urea automotriz. Divide los litros que necesita cada patio por el contenido de un envase y redondea hacia arriba si solo venden unidades completas.',
         'pasos': [
             ('Confirma el producto', 'Copia de la ficha del equipo la aplicación y la especificación exigida. Solicita al oferente la referencia exacta para que el responsable técnico pueda revisarla.'),
             ('Convierte envases a litros', 'Para presentaciones líquidas, multiplica el contenido de cada envase por el número de unidades. Compara ese volumen con el que necesitas y registra el sobrante por sede.'),
@@ -105,7 +105,7 @@ GUIAS = {
     },
     'lubricantes': {
         'titulo': 'Cómo comparar referencias de lubricantes para una flota',
-        'entrada': 'Una lista por marca puede ocultar diferencias entre los componentes que se van a atender. Prepara el pedido desde el plan de mantenimiento de cada equipo.',
+        'entrada': 'Separa los lubricantes por modelo de equipo y componente. Para comparar aceites, verifica el grado de viscosidad y las especificaciones que exige el fabricante antes de aceptar una referencia alternativa.',
         'pasos': [
             ('Identifica la aplicación', 'Arma una fila por modelo y componente. Transcribe del manual la referencia o especificación requerida y la cantidad que prevé utilizar el taller.'),
             ('Revisa las alternativas', 'Si recibes una referencia distinta, solicita la ficha que respalda la propuesta. Pide a Mantenimiento que documente su aprobación antes de consolidar cantidades.'),
@@ -121,8 +121,8 @@ GUIAS = {
         },
     },
     'microfiltracion': {
-        'titulo': 'Cómo comparar el alcance de una microfiltración',
-        'entrada': 'Para evaluar una propuesta necesitas saber qué volumen se trataría, qué resultado se busca y cómo se podría comprobar al finalizar.',
+        'titulo': 'Qué pedir al cotizar la microfiltración de combustible',
+        'entrada': 'Para cada tanque, indica el volumen de combustible almacenado y la novedad observada. Acuerda qué indicador se comparará antes y después de la microfiltración y quién validará el resultado.',
         'pasos': [
             ('Delimita la intervención', 'Enumera los depósitos y el volumen estimado en cada uno. Indica qué motivó la consulta y comparte los antecedentes disponibles para que el proveedor evalúe si el servicio es pertinente.'),
             ('Aclara la unidad de cobro', 'Pregunta si el valor corresponde a una jornada, a un volumen o a una intervención completa. Confirma cómo se cobra un trabajo adicional si el volumen real cambia.'),
@@ -138,7 +138,7 @@ GUIAS = {
         },
     },
     'suministros': {
-        'titulo': 'Cómo comparar una lista de suministros por sede',
+        'titulo': 'Cómo comparar ofertas de suministros industriales por sede',
         'entrada': '¿Un proveedor cotiza por caja y otro por unidad? Compara cuántas piezas recibirá cada sede y cuánto pagarás por cada una con el despacho incluido.',
         'pasos': [
             ('Numera los renglones', 'Asigna un código de compra a cada referencia y pide que se conserve en la respuesta. Así podrás identificar artículos omitidos, sustituidos o pendientes de cotizar.'),
@@ -155,8 +155,8 @@ GUIAS = {
         },
     },
     'calidad': {
-        'titulo': 'Qué evidencia pedir al recibir combustible',
-        'entrada': 'Antes del despacho, acuerda qué comprobará quien reciba el producto y con qué número de remisión se identificará el resultado.',
+        'titulo': 'Qué soportes de calidad pedir al recibir combustible',
+        'entrada': 'Pregunta qué controles de campo se harán al recibir el combustible, por ejemplo, la revisión de transparencia o la verificación de presencia de agua. Acuerda cómo se relacionará cada resultado con el número de remisión.',
         'pasos': [
             ('Escribe el requisito', 'Transcribe el control que pide tu empresa. Si el procedimiento exige un ensayo o documento concreto, solicita confirmación de su disponibilidad y costo antes de emitir la orden.'),
             ('Relaciona resultado y entrega', 'Acuerda un identificador común entre el soporte y la remisión. Cuando hay varios puntos de recepción, pide que se especifique a cuál corresponde cada verificación.'),
@@ -172,8 +172,8 @@ GUIAS = {
         },
     },
     'formacion': {
-        'titulo': 'Cómo pedir una capacitación orientada a una tarea',
-        'entrada': '¿Cómo sabrás si la capacitación le sirvió al equipo? Elige una tarea del turno y pide a cada proveedor que explique cómo comprobará el aprendizaje.',
+        'titulo': 'Cómo evaluar una capacitación en recepción de combustible',
+        'entrada': 'Pide un ejercicio con una remisión de ejemplo. Al terminar, cada turno debería poder identificar el destino, comparar los galones registrados con los recibidos y explicar a quién informar una diferencia.',
         'pasos': [
             ('Describe la situación', 'Indica quién realiza la tarea, en qué momento y qué resultado esperas. Prepara un ejemplo sin datos personales ni información reservada de la empresa.'),
             ('Define el ejercicio', 'Pregunta si el programa permite practicar con una situación similar y recibir comentarios. Distingue el tiempo de explicación del tiempo que tendrá cada grupo para practicar.'),

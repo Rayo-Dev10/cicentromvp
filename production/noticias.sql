@@ -16,6 +16,10 @@ CREATE TABLE IF NOT EXISTS news_items (
     widget VARCHAR(32) NOT NULL DEFAULT '',
     INDEX catalogue (enabled, updated)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS news_home (
+    slug VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    FOREIGN KEY (slug) REFERENCES news_items(slug) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS news_revisions (
     slug VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     version INT UNSIGNED NOT NULL,

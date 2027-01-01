@@ -26,7 +26,7 @@ PORTAFOLIO = {
         'sectores': ['mineria', 'infraestructura', 'obra-civil', 'agro'],
         'imagen': 'maquina',
         'alt': 'Operario junto a una excavadora durante el abastecimiento en obra',
-        'meta': 'Cotiza ACPM a boca de máquina o a tanque con C.I. Centro. Consulta condiciones de acceso, galones por visita, programación y remisiones por destino.',
+        'meta': 'Compara el suministro de ACPM a boca de máquina y a tanque. Puedes combinar ambas modalidades en una cotización y revisar los galones por destino.',
     },
     'almacenamiento': {
         'nombre': 'Almacenamiento de combustible',
@@ -53,7 +53,7 @@ PORTAFOLIO = {
         'sectores': ['industria', 'transporte', 'energia', 'infraestructura'],
         'imagen': 'tanque',
         'alt': 'Tanques horizontales con plataformas de acceso en una instalación industrial',
-        'meta': 'Consulta ingeniería, montaje o adecuación de tanques y estaciones industriales con C.I. Centro. Define capacidad, equipos, obra y criterios de recibo.',
+        'meta': 'Consulta el diseño y montaje de tanques de combustible o la adecuación de una estación industrial. Evalúa la capacidad según el consumo y la reposición.',
     },
     'mantenimiento': {
         'nombre': 'Mantenimiento industrial',
@@ -80,7 +80,7 @@ PORTAFOLIO = {
         'sectores': ['mineria', 'industria', 'avicola', 'comercio'],
         'imagen': 'linea-mantenimiento',
         'alt': 'Técnico revisando un manómetro en una instalación industrial',
-        'meta': 'Consulta con C.I. Centro mantenimiento industrial preventivo y correctivo. Prepara los datos de tus equipos y acuerda visitas, repuestos y controles de entrega.',
+        'meta': 'Programa una revisión preventiva o consulta una reparación industrial. Describe la falla, el equipo afectado y el tiempo disponible para intervenirlo.',
     },
     'respaldo': {
         'nombre': 'Respaldo energético',
@@ -107,7 +107,7 @@ PORTAFOLIO = {
         'sectores': ['telecomunicaciones', 'avicola', 'comercio', 'energia'],
         'imagen': 'campo-energia',
         'alt': 'Grupo electrógeno instalado en el cuarto de equipos de una planta',
-        'meta': 'Evalúa con C.I. Centro el respaldo eléctrico de tu sede y consulta la reserva para generadores durante pruebas, cortes y paradas programadas.',
+        'meta': 'Prepara el respaldo eléctrico de tu sede ante cortes, pruebas o paradas de planta. Consulta opciones de generador o reposición de ACPM para tu equipo.',
     },
     'solar': {
         'nombre': 'Energía solar',
@@ -134,7 +134,7 @@ PORTAFOLIO = {
         'sectores': ['agro', 'industria', 'comercio', 'avicola'],
         'imagen': 'linea-solar',
         'alt': 'Paneles fotovoltaicos sobre la cubierta de una planta industrial',
-        'meta': 'Consulta paneles solares para empresas con C.I. Centro. Prepara el consumo mensual, los horarios y el área disponible para evaluar el alcance por sede.',
+        'meta': 'Solicita una evaluación fotovoltaica para tu empresa. Reúne el consumo mensual en kWh, los horarios de operación y el área disponible en cada sede.',
     },
     'urea': {
         'nombre': 'Urea',
@@ -161,7 +161,7 @@ PORTAFOLIO = {
         'sectores': ['transporte', 'infraestructura', 'obra-civil', 'mineria'],
         'imagen': 'linea-urea',
         'alt': 'Envases de producto listos para su distribución en un patio de carga',
-        'meta': 'Consulta urea de uso automotor para vehículos y maquinaria con C.I. Centro. Compara especificación, cantidad por envase y entrega por taller.',
+        'meta': 'Cotiza urea automotriz por litros y presentación. Agrupa los vehículos según la especificación del fabricante y define las cantidades por taller.',
     },
     'lubricantes': {
         'nombre': 'Lubricantes',
@@ -188,7 +188,7 @@ PORTAFOLIO = {
         'sectores': ['agro', 'transporte', 'mineria', 'industria'],
         'imagen': 'linea-lubricantes',
         'alt': 'Aceite sobre los engranajes de un equipo industrial',
-        'meta': 'Cotiza lubricantes para tus equipos con C.I. Centro. Consulta referencias por componente, especificaciones, presentación y disponibilidad para el taller.',
+        'meta': 'Solicita una cotización de lubricantes para maquinaria y flotas. Indica el modelo, el componente y la especificación de cada referencia del taller.',
     },
     'microfiltracion': {
         'nombre': 'Microfiltración',
@@ -215,7 +215,7 @@ PORTAFOLIO = {
         'sectores': ['energia', 'telecomunicaciones', 'industria', 'comercio'],
         'imagen': 'linea-microfiltracion',
         'alt': 'Cartucho filtrante y carcasa de un filtro industrial',
-        'meta': 'Consulta con C.I. Centro el alcance de la microfiltración de combustible almacenado. Identifica el producto, el volumen y la verificación por tanque.',
+        'meta': 'Consulta si conviene microfiltrar el combustible de tu tanque. Indica el volumen almacenado y los controles previos para acordar cómo revisar el resultado.',
     },
     'suministros': {
         'nombre': 'Suministros industriales',
@@ -242,7 +242,7 @@ PORTAFOLIO = {
         'sectores': ['transporte', 'obra-civil', 'comercio', 'telecomunicaciones'],
         'imagen': 'linea-suministros',
         'alt': 'Manguera, acoples y pistola para una estación de servicio',
-        'meta': 'Cotiza suministros industriales y consumibles para estaciones de servicio con C.I. Centro. Consulta referencias, empaques y entregas por sede.',
+        'meta': 'Cotiza insumos y consumibles para estaciones de servicio. Indica referencias, unidades y cantidades para organizar la reposición por punto de entrega.',
     },
     'calidad': {
         'nombre': 'Control de calidad',
@@ -268,7 +268,7 @@ PORTAFOLIO = {
         'sectores': ['infraestructura', 'energia', 'avicola', 'mineria'],
         'imagen': 'linea-calidad',
         'alt': 'Inspección visual de una muestra de combustible',
-        'meta': 'Consulta los controles de transparencia y presencia de agua en entregas de combustible con C.I. Centro. Define verificaciones y soportes por remisión.',
+        'meta': 'Consulta cómo se revisan la transparencia y la presencia de agua al recibir combustible. Acuerda con Comercial qué soporte necesitas por remisión.',
     },
     'formacion': {
         'nombre': 'Formación y capacitación',
@@ -295,6 +295,6 @@ PORTAFOLIO = {
         'sectores': ['obra-civil', 'agro', 'telecomunicaciones', 'avicola'],
         'imagen': 'linea-formacion',
         'alt': 'Grupo de trabajo en una capacitación sobre equipos de bombeo',
-        'meta': 'Consulta opciones de capacitación para empresas con C.I. Centro. Describe las tareas del personal, los turnos y los soportes de aprendizaje requeridos.',
+        'meta': 'Consulta capacitación por turnos para recibir combustible, revisar remisiones e informar diferencias. Define actividades para Operaciones y Almacén.',
     },
 }

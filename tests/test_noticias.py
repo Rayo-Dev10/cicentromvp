@@ -114,7 +114,7 @@ class Noticias(unittest.TestCase):
         raise RuntimeError('No se pudo abrir el servidor de prueba')
 
     def setUp(self):
-        self.sql(HELPERS+"""$pdo->exec("DROP TABLE IF EXISTS news_revisions,news_items,news_inbox,news_settings");""")
+        self.sql(HELPERS+"""$pdo->exec("DROP TABLE IF EXISTS news_home,news_revisions,news_items,news_inbox,news_settings");""")
 
     def req(self, path, role='admin', data=None, expected=200):
         conn=HTTPConnection('127.0.0.1',self.port,timeout=10)
@@ -175,6 +175,144 @@ class Noticias(unittest.TestCase):
                 graph=json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',item,re.S)[1])
                 self.assertEqual(graph['@type'],'NewsArticle')
                 self.assertEqual(graph['url'],ORIGIN+path)
+                self.assertNotIn('article:published_time',page)
+                self.assertIn('content="'+graph['datePublished']+'"',item)
+                self.assertIn('content="'+graph['dateModified']+'"',item)
+                for document in (page,item):
+                    for field in ['og:site_name','og:image:width','og:image:height','og:image:type',
+                                  'og:image:alt','twitter:title','twitter:description','twitter:image','twitter:image:alt']:
+                        self.assertEqual(document.count('"'+field+'"'),1,field)
+                    self.assertIn('name="twitter:image" content="'+graph['image']+'"',document)
+
+    def test_rss_solo_versiones_publicas(self):
+        from email.utils import parsedate_to_datetime
+        feed=NEWS+'rss.xml'
+        self.req(feed,'',expected=404)
+        self.change('prepare')
+        self.change('save',OTHER,title='Gasolina & ACPM <Colombia>',summary='A & B <em>texto</em>',
+                    body='Cuerpo fuera del RSS',sources='https://fuente.invalid/informe')
+        self.change('publish',OTHER,checked='yes')
+        self.req(feed,'',expected=404)
+        self.change('open')
+        body=self.req(feed,'')
+        root=ET.fromstring(body)
+        self.assertEqual((root.tag,root.get('version')),('rss','2.0'))
+        channel=root.find('channel')
+        self.assertEqual(channel.findtext('link'),ORIGIN+NEWS)
+        atom=channel.find('{http://www.w3.org/2005/Atom}link')
+        self.assertEqual((atom.get('rel'),atom.get('href')),('self',ORIGIN+feed))
+        item,=channel.findall('item')
+        self.assertEqual(item.findtext('link'),ORIGIN+NEWS+OTHER+'/')
+        self.assertEqual(item.findtext('guid'),item.findtext('link'))
+        self.assertEqual(item.findtext('title'),'Gasolina & ACPM <Colombia>')
+        self.assertEqual(item.findtext('description'),'A &amp; B &lt;em&gt;texto&lt;/em&gt;')
+        self.assertIsNotNone(parsedate_to_datetime(item.findtext('pubDate')).tzinfo)
+        self.assertNotIn('Cuerpo fuera del RSS',body)
+        self.assertNotIn(PRICE,body)
+        self.change('save',OTHER,title='Versión privada',summary='Resumen reservado',
+                    body='Borrador',sources='')
+        self.assertEqual(self.req(feed,''),body)
+        self.change('publish',PRICE,checked='yes')
+        self.change('home',**{'destacadas[]':OTHER})
+        self.assertEqual(len(ET.fromstring(self.req(feed,'')).findall('channel/item')),2)
+        self.change('off',PRICE)
+        self.assertEqual(self.req(feed,''),body)
+        self.change('close')
+        self.req(feed,'',expected=404)
+        self.change('open')
+        self.change('off',OTHER)
+        self.req(feed,'',expected=404)
+        self.sql(HELPERS+"""
+        for ($n=1;$n<=32;$n++) {
+            $pdo->exec("INSERT INTO news_items (slug,live,enabled,published,updated)
+                VALUES ('art-$n',1,1,1600000000+$n,1600001000-$n)");
+            $pdo->exec("INSERT INTO news_revisions (slug,version,title,summary,body,sources,author)
+                VALUES ('art-$n',1,'Titular $n','Resumen','Detalle','',1)");
+        }""")
+        items=ET.fromstring(self.req(feed,'')).findall('channel/item')
+        self.assertEqual([i.findtext('title') for i in items],
+                         [f'Titular {n}' for n in range(32,2,-1)])
+
+
+    @unittest.skipUnless(sync_playwright and os.getenv('CI_QA_CHROMIUM'), 'Requiere Chromium local')
+    def test_varias_destacadas_sin_apagar_otras(self):
+        self.change('prepare')
+        self.change('publish',PRICE,checked='yes')
+        self.change('publish',OTHER,checked='yes',original='yes')
+        self.change('open')
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('CI_QA_CHROMIUM'))
+            try:
+                page=browser.new_page(viewport={'width':320,'height':800},locale='es-CO',
+                                      extra_http_headers={'X-QA':self.token,'X-Role':'admin'},
+                                      reduced_motion='reduce',service_workers='block')
+                page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(self.local+'/') else r.abort())
+                page.set_default_timeout(6000)
+                page.goto(self.local+PANEL)
+                boxes=page.locator('.n-picks input[type=checkbox]')
+                self.assertEqual(boxes.count(),2)
+                boxes.first.check()
+                boxes.last.check()
+                save=page.get_by_role('button',name='Guardar destacadas')
+                save.click()
+                self.assertEqual(page.locator('.n-picks input:checked').count(),2)
+                self.assertFalse(page.evaluate('document.documentElement.scrollWidth > innerWidth'))
+                page.get_by_role('link',name='Ver en el inicio').click()
+                for w in [320,390,768,801,1440]:
+                    page.set_viewport_size({'width':w,'height':830})
+                    self.assertEqual(page.locator('#noticias-inicio article').count(),2)
+                    self.assertFalse(page.evaluate('document.documentElement.scrollWidth > innerWidth'))
+                page.goto(self.local+PANEL)
+                boxes.last.uncheck()
+                save.click()
+                self.assertEqual(page.locator('.n-picks input:checked').count(),1)
+                self.visible(PRICE,OTHER)
+                self.assertIn('Noticia destacada',self.req('/'))
+                page.get_by_role('button',name='Volver a la más reciente').click()
+                self.assertIn('Última noticia',self.req('/'))
+                self.assertEqual(page.locator('.n-picks input:checked').count(),0)
+                self.visible(PRICE,OTHER)
+            finally:
+                browser.close()
+
+    def test_inicio_seleccion_y_migracion(self):
+        self.change('prepare')
+        self.sql(HELPERS+'$pdo->exec("DROP TABLE news_home");')
+        self.change('publish',PRICE,checked='yes')
+        self.change('open')
+        def destacados(*slugs):
+            home=self.req('/')
+            self.assertEqual('id="noticias-inicio"' in home, bool(slugs))
+            for slug in (PRICE,OTHER):
+                self.assertEqual('href="'+NEWS+slug+'/"' in home,slug in slugs)
+            return home
+        self.assertIn('Última noticia',destacados(PRICE))
+        form=self.form('home')
+        self.req(PANEL,'editor',dict(form,**{'destacadas[]':PRICE}),403)
+        self.req(PANEL,'admin',dict(form,**{'destacadas[]':OTHER}),409)
+        self.req(PANEL,'admin',dict(form,completa='0',**{'destacadas[]':PRICE}),409)
+        self.req(PANEL,'publicador',dict(form,**{'destacadas[]':PRICE}),303)
+        self.change('publish',OTHER,checked='yes',original='yes')
+        self.req(PANEL,'admin',dict(form,**{'destacadas[]':OTHER}),409)
+        self.assertIn('Noticia destacada',destacados(PRICE))
+        self.visible(PRICE,OTHER)
+        self.assertNotIn('name="destacadas[]"',self.req(PANEL,'editor'))
+        self.change('save',PRICE,role='editor',title='Texto en revisión',body='Cuerpo privado',
+                    summary='Resumen privado',sources='https://fuente.invalid/')
+        self.assertNotIn('Texto en revisión',destacados(PRICE))
+        self.change('close')
+        destacados()
+        self.change('open')
+        destacados(PRICE)
+        self.change('off',PRICE)
+        self.assertIn('Última noticia',destacados(OTHER))
+        self.change('resume',PRICE,version=1)
+        self.sql(HELPERS+f"""$pdo->exec("UPDATE news_items SET published=published-120 WHERE slug='{PRICE}'");""")
+        destacados(OTHER)
+        self.change('home',**{'destacadas[]':PRICE})
+        destacados(PRICE)
+        self.change('automatic')
+        destacados(OTHER)
 
     def test_interruptores_y_mapa(self):
         self.visible()
