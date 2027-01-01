@@ -31,13 +31,13 @@
   },
   {
     "ruta": "dist/assets/sector-obra-civil.webp",
-    "titulo": "Cat Excavator",
-    "autor": "Bill Jacobus",
-    "fuente": "https://commons.wikimedia.org/wiki/File:Cat_Excavator.jpg",
-    "licencia": "CC BY 2.0",
-    "licencia_url": "https://creativecommons.org/licenses/by/2.0/",
+    "titulo": "A yellow excavator, a concrete mixer, and a generator on a dusty construction site",
+    "autor": "Desmond Charles Mushi",
+    "fuente": "https://unsplash.com/photos/excavator-and-concrete-mixer-on-site-aL0WReQQPyU",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
     "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
-    "alt": "Excavadora de orugas durante un movimiento de tierras"
+    "alt": "Excavadora, mezcladora de concreto y generador en una obra civil"
   },
   {
     "ruta": "dist/assets/sector-agro.webp",
@@ -71,13 +71,13 @@
   },
   {
     "ruta": "dist/assets/sector-energia.webp",
-    "titulo": "Electrical transformer in power substation",
-    "autor": "American Public Power Association",
-    "fuente": "https://unsplash.com/photos/electrical-transformer-in-power-substation-VuR4oHZ3ucc",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
+    "titulo": "Seewasserwerk Frasnacht Notstrom.jpg",
+    "autor": "1-Byte",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Seewasserwerk_Frasnacht_Notstrom.jpg",
+    "licencia": "CC BY 4.0",
+    "licencia_url": "https://creativecommons.org/licenses/by/4.0/",
     "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
-    "alt": "Transformador de potencia en una subestación eléctrica"
+    "alt": "Grupo electrógeno de emergencia en la sala de máquinas de una planta de tratamiento de agua"
   },
   {
     "ruta": "dist/assets/sector-telecomunicaciones.webp",
@@ -101,13 +101,13 @@
   },
   {
     "ruta": "dist/assets/campo-industria.webp",
-    "titulo": "Industrial storage tanks near forested hillside",
-    "autor": "Red Shuheart",
-    "fuente": "https://unsplash.com/photos/industrial-storage-tanks-near-forested-hillside-pPMXq52Tqgc",
+    "titulo": "Industrial warehouse with solar roof panels",
+    "autor": "Bernd 📷 Dittrich",
+    "fuente": "https://unsplash.com/photos/industrial-warehouse-with-solar-roof-panels-G73Y_MLPmuI",
     "licencia": "Unsplash",
     "licencia_url": "https://unsplash.com/license",
     "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
-    "alt": "Tanques de almacenamiento de una instalación industrial junto a una ladera"
+    "alt": "Paneles solares sobre las cubiertas de una nave industrial"
   },
   {
     "ruta": "dist/assets/campo-obra-civil.webp",
@@ -131,13 +131,13 @@
   },
   {
     "ruta": "dist/assets/campo-avicola.webp",
-    "titulo": "Flock of chickens",
-    "autor": "Sophie Mikat",
-    "fuente": "https://unsplash.com/photos/flock-of-chickens-xD-d18uQwUI",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
+    "titulo": "Chickens in a Coop",
+    "autor": "Ramdas Aswale",
+    "fuente": "https://www.pexels.com/photo/chickens-in-a-coop-12995535/",
+    "licencia": "Pexels",
+    "licencia_url": "https://www.pexels.com/license/",
     "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
-    "alt": "Aves en el interior de un galpón con cubierta curva"
+    "alt": "Líneas de comederos suspendidos en un galpón avícola abierto por los costados"
   },
   {
     "ruta": "dist/assets/campo-transporte.webp",
@@ -157,7 +157,7 @@
     "licencia": "CC0 1.0",
     "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
-    "alt": "Grupo electrógeno diésel para el respaldo de un centro de datos"
+    "alt": "Grupo electrógeno diésel en una sala de respaldo"
   },
   {
     "ruta": "dist/assets/campo-telecomunicaciones.webp",
@@ -171,13 +171,13 @@
   },
   {
     "ruta": "dist/assets/campo-comercio.webp",
-    "titulo": "A semi truck is parked in front of a warehouse",
-    "autor": "Mitchell Orr",
-    "fuente": "https://unsplash.com/photos/a-semi-truck-is-parked-in-front-of-a-warehouse-D33wtHMIIjc",
+    "titulo": "Industrial cooling towers on a rooftop",
+    "autor": "Kayven",
+    "fuente": "https://unsplash.com/photos/industrial-cooling-towers-on-a-rooftop-XoU0NEvH7wU",
     "licencia": "Unsplash",
     "licencia_url": "https://unsplash.com/license",
     "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
-    "alt": "Semirremolque en la zona de carga de una bodega"
+    "alt": "Torres de enfriamiento con ventiladores en la cubierta de un edificio"
   },
   {
     "ruta": "dist/assets/excavacion.webp",
@@ -231,23 +231,23 @@
   },
   {
     "ruta": "dist/assets/familia-equipo.webp",
-    "autor": "Julia Koblitz",
-    "fuente": "https://unsplash.com/photos/scientist-using-pipette-with-test-tubes-in-lab-RlOAwXt2fEA",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 800 × 400 px.",
-    "alt": "Profesional con guantes que utiliza una micropipeta en el laboratorio",
-    "titulo": "Scientist using pipette with test tubes in lab"
+    "autor": "Brigitte N. Brantley",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Fuels_test_120904-F-GO396-395.jpg",
+    "licencia": "Dominio público en Estados Unidos",
+    "licencia_url": "https://www.dvidshub.net/about/copyright",
+    "ajustes": "Recorte y conversión a WebP en tamaños de 800 × 400 y 280 × 140 px.",
+    "alt": "Mano enguantada que vierte una muestra de combustible después de su análisis",
+    "titulo": "Fuels test 120904-F-GO396-395.jpg"
   },
   {
     "ruta": "dist/assets/familia-equipo-movil.webp",
-    "autor": "Julia Koblitz",
-    "fuente": "https://unsplash.com/photos/scientist-using-pipette-with-test-tubes-in-lab-RlOAwXt2fEA",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 280 × 140 px.",
-    "alt": "Profesional con guantes que utiliza una micropipeta en el laboratorio",
-    "titulo": "Scientist using pipette with test tubes in lab"
+    "autor": "Brigitte N. Brantley",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Fuels_test_120904-F-GO396-395.jpg",
+    "licencia": "Dominio público en Estados Unidos",
+    "licencia_url": "https://www.dvidshub.net/about/copyright",
+    "ajustes": "Recorte y conversión a WebP en tamaños de 800 × 400 y 280 × 140 px.",
+    "alt": "Mano enguantada que vierte una muestra de combustible después de su análisis",
+    "titulo": "Fuels test 120904-F-GO396-395.jpg"
   },
   {
     "ruta": "dist/assets/familia-instalaciones.webp",
@@ -271,23 +271,23 @@
   },
   {
     "ruta": "dist/assets/familia-productos.webp",
-    "autor": "Yusuf Onuk",
-    "fuente": "https://unsplash.com/photos/industrial-rubber-hoses-with-metallic-ends-zxT-Pakjddk",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 800 × 400 px.",
-    "alt": "Extremos de mangueras industriales apiladas",
-    "titulo": "Industrial rubber hoses with metallic ends"
+    "autor": "Santeri Viinamäki",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Pouring_engine_oil_to_motor.jpg",
+    "licencia": "CC BY-SA 4.0",
+    "licencia_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "ajustes": "Recorte y conversión a WebP en tamaños de 800 × 400 y 280 × 140 px.",
+    "alt": "Vertido de aceite lubricante en la boca de llenado de un motor",
+    "titulo": "Pouring engine oil to motor.jpg"
   },
   {
     "ruta": "dist/assets/familia-productos-movil.webp",
-    "autor": "Yusuf Onuk",
-    "fuente": "https://unsplash.com/photos/industrial-rubber-hoses-with-metallic-ends-zxT-Pakjddk",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 280 × 140 px.",
-    "alt": "Extremos de mangueras industriales apiladas",
-    "titulo": "Industrial rubber hoses with metallic ends"
+    "autor": "Santeri Viinamäki",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Pouring_engine_oil_to_motor.jpg",
+    "licencia": "CC BY-SA 4.0",
+    "licencia_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "ajustes": "Recorte y conversión a WebP en tamaños de 800 × 400 y 280 × 140 px.",
+    "alt": "Vertido de aceite lubricante en la boca de llenado de un motor",
+    "titulo": "Pouring engine oil to motor.jpg"
   },
   {
     "ruta": "dist/assets/linea-calidad.webp",
@@ -301,13 +301,13 @@
   },
   {
     "ruta": "dist/assets/linea-formacion.webp",
-    "autor": "Haris Illahi",
-    "fuente": "https://unsplash.com/photos/two-workers-in-hard-hats-discuss-plans-near-shipping-containers-V89PqZteK-k",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px.",
-    "alt": "Dos personas con chaleco reflectivo revisan una tarea en una terminal de carga",
-    "titulo": "Two workers in hard hats discuss plans near shipping containers"
+    "autor": "Sergey Sergeev",
+    "fuente": "https://www.pexels.com/photo/industrial-engineers-operating-cnc-machinery-32845679/",
+    "licencia": "Pexels",
+    "licencia_url": "https://www.pexels.com/license/",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Dos técnicos con casco revisan el panel de control de una máquina industrial",
+    "titulo": "Industrial Engineers Operating CNC Machinery"
   },
   {
     "ruta": "dist/assets/linea-lubricantes.webp",
@@ -321,23 +321,23 @@
   },
   {
     "ruta": "dist/assets/linea-mantenimiento.webp",
-    "autor": "xing bowen",
-    "fuente": "https://unsplash.com/photos/worker-inspects-large-metal-pipes-in-factory-XZVHCe9B2wY",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px.",
-    "alt": "Inspección de tuberías de gran diámetro en una planta industrial",
-    "titulo": "Worker inspects large metal pipes in factory"
+    "autor": "Artem Podrez",
+    "fuente": "https://www.pexels.com/photo/man-repairing-an-engine-8986047/",
+    "licencia": "Pexels",
+    "licencia_url": "https://www.pexels.com/license/",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Técnico con guantes que revisa la culata de un motor en el taller",
+    "titulo": "Man Repairing an Engine"
   },
   {
     "ruta": "dist/assets/linea-microfiltracion.webp",
-    "autor": "Hans Westbeek",
-    "fuente": "https://unsplash.com/photos/close-up-of-industrial-machinery-with-gauges-and-filters-GRDX1pKv6ns",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px. Corrección de luminosidad y contraste.",
-    "alt": "Conjunto de filtros y manómetro en un equipo industrial",
-    "titulo": "Close-up of industrial machinery with gauges and filters"
+    "autor": "Liberty Kuhn, 436th Airlift Wing, vía DVIDS",
+    "fuente": "https://www.dvidshub.net/image/9563705/dover-duties-436th-ces-water-and-fuels-systems-maintenance",
+    "licencia": "Dominio público en Estados Unidos",
+    "licencia_url": "https://www.dvidshub.net/about/copyright",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Inspección de un filtro coalescente para un separador de combustible",
+    "titulo": "Dover Duties · 436th CES water and fuels systems maintenance"
   },
   {
     "ruta": "dist/assets/linea-solar.webp",
@@ -351,23 +351,23 @@
   },
   {
     "ruta": "dist/assets/linea-suministros.webp",
-    "autor": "Marek Studzinski",
-    "fuente": "https://unsplash.com/photos/a-man-pumping-gas-into-a-car-at-a-gas-station-OkDuyuQAPv4",
+    "autor": "David Birozy",
+    "fuente": "https://unsplash.com/photos/a-close-up-of-a-valve-on-a-machine-8IbaIKwE5vk",
     "licencia": "Unsplash",
     "licencia_url": "https://unsplash.com/license",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px.",
-    "alt": "Pistola y manguera para el suministro de combustible",
-    "titulo": "A man pumping gas into a car at a gas station"
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Acople de una manguera a un codo metálico en una máquina industrial",
+    "titulo": "A close up of a valve on a machine"
   },
   {
     "ruta": "dist/assets/linea-urea.webp",
-    "autor": "Cjp24",
-    "fuente": "https://commons.wikimedia.org/wiki/File:Intermediate_bulk_containers.jpg",
-    "licencia": "CC BY-SA 3.0",
-    "licencia_url": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px. Esta adaptación conserva la licencia CC BY-SA 3.0.",
-    "alt": "Contenedores industriales con jaula metálica sobre estibas para el manejo de líquidos",
-    "titulo": "Intermediate bulk containers"
+    "autor": "KaiBorgeest",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Truck_AdBlue_tank.jpg",
+    "licencia": "CC BY-SA 4.0",
+    "licencia_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Tapa azul del depósito de urea automotriz de un camión",
+    "titulo": "Truck AdBlue tank.jpg"
   },
   {
     "ruta": "dist/assets/maquina.webp",
@@ -391,13 +391,13 @@
   },
   {
     "ruta": "dist/assets/operador.webp",
-    "autor": "Erik Mclean",
-    "fuente": "https://unsplash.com/photos/person-fueling-car-at-gas-station-VtHK0R6sARg",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 1254 × 627 px.",
-    "alt": "Suministro de combustible en el tanque de un vehículo",
-    "titulo": "Person fueling car at gas station"
+    "autor": "Grendelkhan",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Hoses_used_to_refill_underground_tanks_at_Rotten_Robbie.jpg",
+    "licencia": "CC BY-SA 4.0",
+    "licencia_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Mangueras conectadas entre un carrotanque y las bocas de llenado de tanques subterráneos",
+    "titulo": "Hoses used to refill underground tanks at Rotten Robbie"
   },
   {
     "ruta": "dist/assets/portada.webp",
@@ -421,13 +421,13 @@
   },
   {
     "ruta": "dist/assets/tanque.webp",
-    "autor": "Johan Putter",
-    "fuente": "https://unsplash.com/photos/industrial-storage-tanks-with-pipes-O2K1sfAtxBo",
-    "licencia": "Unsplash",
-    "licencia_url": "https://unsplash.com/license",
-    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 623 × 623 px.",
-    "alt": "Tanques de almacenamiento y tuberías en una instalación industrial",
-    "titulo": "Industrial storage tanks with pipes"
+    "autor": "U.S. Department of Energy",
+    "fuente": "https://commons.wikimedia.org/wiki/File:AL-OP_14_019_(26230651790).jpg",
+    "licencia": "Dominio público en Estados Unidos · U.S. Department of Energy",
+    "licencia_url": "https://commons.wikimedia.org/wiki/File:AL-OP_14_019_(26230651790).jpg#Licensing",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Depósito horizontal de diésel de doble pared junto a una escalera de acceso",
+    "titulo": "AL-OP 14 019"
   },
   {
     "ruta": "dist/assets/tirilla.webp",
@@ -438,5 +438,25 @@
     "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 623 × 623 px.",
     "alt": "Mano que recoge un comprobante impreso",
     "titulo": "A person is holding a piece of paper in front of a tablet"
+  },
+  {
+    "ruta": "dist/assets/apoyo-agro.webp",
+    "autor": "Bob Brewer",
+    "titulo": "A tractor plowing a field",
+    "fuente": "https://unsplash.com/photos/a-tractor-plowing-a-field-oZsBYNOTqec",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "alt": "Vista aérea de un tractor recorriendo los surcos de un campo cultivado",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP."
+  },
+  {
+    "ruta": "dist/assets/apoyo-energia.webp",
+    "autor": "Falk2",
+    "titulo": "J31 865 Dieselkraftwerk.jpg",
+    "fuente": "https://commons.wikimedia.org/wiki/File:J31_865_Dieselkraftwerk.jpg",
+    "licencia": "CC BY-SA 4.0",
+    "licencia_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": "Sala de generación diésel con dos equipos, tuberías y tableros eléctricos",
+    "ajustes": "Recorte, ajuste de luminosidad y conversión a WebP."
   }
 ]

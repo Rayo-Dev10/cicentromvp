@@ -184,6 +184,7 @@ def trail(i):
 from src.industrias import SECTORES
 from src.experiencias import EXPERIENCIAS
 from src.referencias import MARCAS
+from src.entregas import ejemplo_entrega
 
 # Orden, contextos de servicio, material visual y subtítulos del catálogo.
 SECTOR_VIEW={
@@ -236,7 +237,7 @@ SCENES={
  'Flotas y recorridos':('campo-transporte','¿Qué cambia cuando los vehículos salen del patio?'),
  'Tanques y reservas':('tanque','¿Cuándo conviene reponer el inventario?'),
  'Energía de respaldo':('campo-energia','¿Qué reserva necesita la planta eléctrica?'),
- 'Instalaciones':('operador','¿Qué revisar antes de intervenir un sistema?'),
+ 'Instalaciones':('familia-instalaciones','¿Qué revisar antes de intervenir un sistema?'),
  'Control de entregas':('tirilla','¿Cómo cruzar cada entrega con su soporte?'),
  'Decisiones de compra':('linea-solar','¿Qué conviene comparar antes de contratar?')
 }
@@ -275,8 +276,11 @@ def customer_marks():
 def case_links(i):
  rows={6:[0,1,23],7:[3,5,22],27:[2,8,20]}.get(i,[0,8,12,20])
  def link(row):
-  pic=SCENES[row['familia']][0]
-  if i==6 and row is EXPERIENCIAS[1]:pic='campo-obra-civil'
+  # El tipo de trabajo determina la foto, independientemente del orden editorial.
+  pic={'cargue-y-acarreo':'sector-mineria','compactacion':'sector-infraestructura',
+       'mezcla-de-concreto':'campo-obra-civil','paradas-en-ruta':'viaducto',
+       'equipos-de-contratistas':'obra','compras-centralizadas':'flota'}.get(
+       row['slug'],SCENES[row['familia']][0])
   return a(23,photo(pic,'','case-view')+'<strong>'+esc(row['titulo'])+'</strong><span>'+row['familia']+'</span>'+ic('plus'),'','#'+row['slug'])
  return '<div class="case-index">'+''.join(link(EXPERIENCIAS[n]) for n in rows)+'</div>'+links(a(23,'Explorar todas las experiencias','line'))
 def field_experience():
@@ -302,7 +306,8 @@ def field_experience():
     rows+=f'''<details id="ejemplo-{key}" data-service="{paths[LINE_IDS[key]]}"><summary>{esc(item['titulo'])}{ic('plus')}</summary>
     <div><p class="field-example"><strong>Ejemplo de compra</strong>{esc(item['ejemplo'])}</p><p class="outcome">{esc(item['pregunta'])}</p>
     {links(a(LINE_IDS[key],esc(PORTAFOLIO[key]['nombre']),'line'),a(24,'Comparar propuestas','line','#guia-'+key))}</div></details>'''
-  groups+=f'''<section class="field-set" data-has-services data-group="{n}"><div>{photo(pic,'','field-photo')}{kicker(family)}
+  visual=ejemplo_entrega('remision') if family=='Control de entregas' else photo(pic,'','field-photo')
+  groups+=f'''<section class="field-set" data-has-services data-group="{n}"><div>{visual}{kicker(family)}
   <h2>{question}</h2></div><div class="field-rows">{rows}</div></section>'''
  return body+f'''<div class="wrap experience"><div class="field-tabs" role="group" aria-label="Filtrar por necesidad" hidden>{filters}</div>
  <div role="status" class="field-count"></div>{groups}</div>'''+quote('¿Cómo es tu operación?','','Indica la sede y el servicio que buscas. Te ayudamos a preparar una solicitud para una o varias áreas.')
@@ -392,8 +397,10 @@ def sector_services(i):
   if slug not in GUIAS[key]['sectores']:continue
   line=PORTAFOLIO[key]
   label=esc(line['nombre'])
+  # Cuando una línea cubre varios sectores, elegir el equipo que necesita el comprador.
+  visual={(28,'acpm'):'apoyo-agro',(7,'acpm'):'ruta',(31,'respaldo'):'apoyo-energia'}.get((i,key),line['imagen'])
   rows+=f'''<article id="aplicacion-{key}" data-service="{paths[LINE_IDS[key]]}">
-  {photo('flota') if i==31 and key=='respaldo' else photo(line['imagen'],line['alt'])}<div><h3>{a(LINE_IDS[key],label+ic("arr"),'','?sector='+slug)}</h3><p>{esc(GUIAS[key]['sectores'][slug])}</p>
+  {photo(visual,line['alt'] if visual==line['imagen'] else '')}<div><h3>{a(LINE_IDS[key],label+ic("arr"),'','?sector='+slug)}</h3><p>{esc(GUIAS[key]['sectores'][slug])}</p>
   {a(14,'Solicitar cotización','line','?linea='+key+'&sector='+slug) if LIVE else a(16,'Ficha para Compras','line','?lineas='+key)}</div></article>'''
  return f'<section id="compras-sector" class="wrap pf-sector" data-has-services><h2>Decisiones de compra en {esc(SECTOR_VIEW[i][0].lower())}</h2><div>{rows}</div></section>'
 
@@ -502,13 +509,14 @@ def sector(i):
 for sid in SECTOR_VIEW:sector(sid)
 def journey():
  steps=[
-  ('maquina','Destino','¿Qué equipo recibirá el ACPM?','Antes del despacho acordamos el frente de trabajo y cómo reconocer la máquina. Si hay varios contratistas, la referencia de la empresa ayuda a distinguir equipos con el mismo código.','Equipo','Placa o código de la máquina',a(3,'Suministro a boca de máquina','line')),
-  ('operador','Medición','¿Cuántos galones recibió?','Al abastecer el equipo registramos el volumen entregado. Si quieres saber cuánto combustible usó durante el turno, necesitas además las mediciones y los registros de la máquina.','Galones','Volumen entregado al equipo',a(26,'Qué verificamos en la entrega','line')),
-  ('tirilla','Tirilla','Cómo leer el comprobante','Busca la referencia del equipo en la tirilla. Compara la fecha, la hora y los galones con el registro de tu jornada. Si necesitas una copia, indica a Logística el proyecto y la fecha de la entrega.','Tirilla','Detalle de una entrega',a(15,'Pedir una copia a Logística','line','#logistica')),
-  ('obra','Remisión','Dos entregas en una remisión','Por ejemplo, si una máquina recibe 90 galones y otra recibe 145, las dos tirillas suman 235 galones. Si la remisión agrupa esas entregas, su total también debe ser 235. Cuenta ese volumen una sola vez.','Remisión','Entregas agrupadas',ct(25,'Cómo revisar una diferencia','ink'))]
+  ('obra','Destino','¿Qué equipo recibirá el ACPM?','Antes del despacho acordamos el frente de trabajo y cómo reconocer la máquina. Si hay varios contratistas, la referencia de la empresa ayuda a distinguir equipos con el mismo código.',a(3,'Suministro a boca de máquina','line')),
+  ('medicion','Medición','¿Cuántos galones recibió?','Al abastecer el equipo registramos el volumen entregado. Si quieres saber cuánto combustible usó durante el turno, necesitas además las mediciones y los registros de la máquina.',a(26,'Qué verificamos en la entrega','line')),
+  ('tirilla','Tirilla','Cómo leer el comprobante','Busca la referencia del equipo en la tirilla. Compara la fecha, la hora y los galones con el registro de tu jornada. Si necesitas una copia, indica a Logística el proyecto y la fecha de la entrega.',a(15,'Pedir una copia a Logística','line','#logistica')),
+  ('remision','Remisión','Dos entregas en una remisión','Por ejemplo, si una máquina recibe 90 galones y otra recibe 145, las dos tirillas suman 235 galones. Si la remisión agrupa esas entregas, su total también debe ser 235. Cuenta ese volumen una sola vez.',ct(25,'Cómo revisar una diferencia','ink'))]
  block='<div class="journey wrap"><nav class="steps" aria-label="Etapas de la entrega">'+''.join(a('#etapa-'+str(j),step) for j,(_,step,*rest) in enumerate(steps))+'</nav>'
- for j,(img,step,h,txt,v,d,action) in enumerate(steps):
-  block+=f'<article id="etapa-{j}" class="stage"><figure>{photo(img)}<figcaption><strong>{v}</strong>{d}</figcaption></figure><div>{kicker(step)}<h2>{h}</h2><p>{txt}</p>{action}</div></article>'
+ for j,(img,step,h,txt,action) in enumerate(steps):
+  visual=ejemplo_entrega(img) if j else f'<figure>{photo(img)}<figcaption><strong>EX-04</strong>Ejemplo de código de equipo</figcaption></figure>'
+  block+=f'<article id="etapa-{j}" class="stage">{visual}<div>{kicker(step)}<h2>{h}</h2><p>{txt}</p>{action}</div></article>'
  return block+'</div>'
 page(8,'Cómo se registra una entrega de ACPM a maquinaria y cómo revisar el volumen de las tirillas frente al total de la remisión.',
  mast('Cómo entregamos','Del equipo a la remisión','En el suministro a boca de máquina puedes revisar cada entrega por equipo. Conoce los datos de la tirilla y cómo comprobar el total de la remisión.',links(ct(25,'Conciliar una remisión','ink'),a(4,'¿Recibes en tanque?','line')))+journey()+
@@ -638,12 +646,18 @@ def supplier():
  </article>'''
 page(16,f'Ficha de proveedor de {RAZON}, NIT {NIT}. Datos de registro, documentos, líneas de servicio y contactos para Compras.',supplier())
 
-page(24,'Guías para comparar ofertas por servicio, preparar una compra y conciliar entregas de combustible.',mast('Guías técnicas','Guías para Compras y Operaciones','Elige una guía para saber qué pedir, qué comparar y qué preguntas hacer antes de aprobar una oferta.')+buying_guides()+'<section class="wrap band compact"><h2>Pedidos y entregas de ACPM</h2>'+cards([(20,'operador','Preparar una cotización de ACPM','Cómo especificar el destino, los galones y la frecuencia de suministro.'),(25,'tirilla','Conciliar una remisión','Cómo comparar tirillas sin duplicar el volumen.')])+'</section>'+nextlinks('Para evaluar proveedores',(16,'Ficha de C.I. Centro'),(26,'Calidad y seguridad')))
+page(24,'Guías para comparar ofertas por servicio, preparar una compra y conciliar entregas de combustible.',mast('Guías técnicas','Guías para Compras y Operaciones','Elige una guía para saber qué pedir, qué comparar y qué preguntas hacer antes de aprobar una oferta.')+buying_guides()+'<section class="wrap band compact"><h2>Pedidos y entregas de ACPM</h2>'+cards([(20,'ruta','Preparar una cotización de ACPM','Cómo especificar el destino, los galones y la frecuencia de suministro.'),(25,'tirilla','Conciliar una remisión','Cómo comparar tirillas sin duplicar el volumen.')])+'</section>'+nextlinks('Para evaluar proveedores',(16,'Ficha de C.I. Centro'),(26,'Calidad y seguridad')))
 
 def article(i,tag,title,desc,pic,rows,cta):
- page(i,desc,'<article class="wrap guide">'+kicker(tag)+'<h1>'+title+'</h1><p class="big">'+desc+'</p>'+printbar()+photo(pic,early=True)+''.join(f'<section><h2>{h}</h2><p>{p}</p></section>' for h,p in rows)+links(*cta)+'</article>')
+ visual=photo(pic,early=True)
+ if i==25:
+  # La máquina representa el primer destino. El comprobante se lee en la tabla.
+  visual=('<div class="eg-pair"><figure class="eg-destination">'+visual+
+          '<figcaption>Primer equipo del ejemplo<br><strong>EX-04</strong></figcaption></figure>'+
+          ejemplo_entrega('remision')+'</div>')
+ page(i,desc,'<article class="wrap guide">'+kicker(tag)+'<h1>'+title+'</h1><p class="big">'+desc+'</p>'+printbar()+visual+''.join(f'<section><h2>{h}</h2><p>{p}</p></section>' for h,p in rows)+links(*cta)+'</article>')
 article(20,'Guía de Compras','Cómo solicitar ACPM para una obra','Una solicitud útil distingue el volumen mensual del volumen por entrega y deja claro quién recibirá el producto.','ruta',[('Define el destino','Indica municipio, departamento y sede. Elige si el producto se entrega a la maquinaria, a un tanque o a ambos. Si todavía estás evaluando ubicaciones, dilo en la solicitud.'),('Aclara la unidad y la frecuencia','Si planeas cuatro entregas de 500 galones, pide una oferta para 500 galones por entrega y 2.000 galones en total. Un promedio mensual por sí solo no describe la operación.'),('Describe el acceso','Resume restricciones de ingreso y horarios. Comparte los detalles sensibles únicamente por el canal acordado con Logística.'),('Pide ofertas comparables','Incluye el mismo punto de entrega, fechas, frecuencia, unidad y alcance de transporte en cada consulta. Solicita el detalle de los soportes disponibles antes de decidir.'),('Ejemplo de solicitud de una obra','«Solicitamos una oferta para abastecer el tanque de nuestra obra en Manizales. Necesitamos cuatro entregas de 500 galones de ACPM, una por semana, los lunes de 8 a 10 a. m. Por favor, detallen el valor con transporte, la vigencia de la oferta y los soportes por despacho».')],[request_line('acpm','Cotizar ACPM para obra'),a(13,'Cobertura','line'),a(34,'Modalidades de entrega','line'),a(16,'Ficha para Compras','line','?lineas=acpm')])
-article(25,'Guía de Operaciones','Cómo conciliar las entregas','Una remisión puede reunir varias tirillas. Compara los dos totales por separado para evitar que una entrega figure dos veces.','tirilla',[('Delimita el corte','Usa el mismo proyecto, frente, fecha de corte y unidad. Distingue el equipo o tanque y verifica que cada identificador de tirilla pertenezca a la entrega revisada.'),('Ejemplo de dos entregas en una remisión','Una máquina recibe 90 galones y otra recibe 145. Si ambas tirillas figuran en una misma remisión, el total que debe leerse en ella es de 235 galones. Para calcular el volumen entregado, suma las dos tirillas o toma una sola vez el total de la remisión.'),('Revisa las diferencias','Si la remisión indicara 240 galones, habría 5 galones por aclarar. Conserva el dato original y solicita la revisión. Una diferencia no determina por sí sola la causa.'),('Si recibiste el ACPM en un tanque','Para comparar la remisión usa los galones que entraron al tanque. Revisa por separado los retiros que hizo cada máquina después de la entrega.')],[ct(PQR,'Radicar una diferencia','ink'),a(8,'Cómo entregamos','line'),a(15,'Solicitar revisión','line'),a(15,'Consultar una factura','line','#facturacion')])
+article(25,'Guía de Operaciones','Cómo conciliar las entregas','Una remisión puede reunir varias tirillas. Compara los dos totales por separado para evitar que una entrega figure dos veces.','obra',[('Delimita el corte','Usa el mismo proyecto, frente, fecha de corte y unidad. Distingue el equipo o tanque y verifica que cada identificador de tirilla pertenezca a la entrega revisada.'),('Ejemplo de dos entregas en una remisión','Una máquina recibe 90 galones y otra recibe 145. Si ambas tirillas figuran en una misma remisión, el total que debe leerse en ella es de 235 galones. Para calcular el volumen entregado, suma las dos tirillas o toma una sola vez el total de la remisión.'),('Revisa las diferencias','Si la remisión indicara 240 galones, habría 5 galones por aclarar. Conserva el dato original y solicita la revisión. Una diferencia no determina por sí sola la causa.'),('Si recibiste el ACPM en un tanque','Para comparar la remisión usa los galones que entraron al tanque. Revisa por separado los retiros que hizo cada máquina después de la entrega.')],[ct(PQR,'Radicar una diferencia','ink'),a(8,'Cómo entregamos','line'),a(15,'Solicitar revisión','line'),a(15,'Consultar una factura','line','#facturacion')])
 article(26,'Calidad y seguridad','Qué se verifica en una entrega','La medición del volumen y la revisión de la calidad del producto responden a preguntas diferentes.','operador',[('Volumen y destino','Compara el registro de entrega con la identificación del equipo o tanque y la referencia del frente. Verifica cómo se agrupan los soportes en el informe.'),('Control de producto','Consulta con el equipo técnico el alcance de las revisiones de transparencia y presencia de agua, el método aplicable y los documentos que pueden acompañar la entrega.'),('Condiciones del sitio','La evaluación incluye las reglas de ingreso de cada operación y las condiciones del punto de entrega. Las obligaciones específicas se acuerdan con el responsable del proyecto.'),('Documentos para tu empresa','Si tu obra exige un soporte de calidad específico, indícanos el nombre del documento y la sede de entrega para acordar el alcance antes del despacho.')],[ct(request_docs,'Solicitar documentos de registro','ink'),a(16,'Ficha de proveedor','line'),a(8,'Ver proceso','line'),a(40,'Control de calidad','line'),a(15,'Consultar con Logística','line','#logistica')])
 
 # El identificador acompaña a cada autorización del formulario que muestra este aviso.
@@ -659,9 +673,14 @@ def creditos_fotos():
   adj=r['ajustes']
   if 'BY-SA' in r['licencia']:adj+=' La adaptación conserva la misma licencia.'
   rows.append(f'<li><strong>{esc(r["alt"])}</strong><br><a href="{esc(r["fuente"])}">{esc(r["titulo"])}</a>, de {esc(r["autor"])}. <a href="{esc(r["licencia_url"])}">{esc(r["licencia"])}</a>. {esc(adj)}</li>')
+ aviso=''
+ if any('dvidshub.net' in (r['fuente']+r.get('licencia_url','')) or 'DoW' in r['licencia'] for r in FOTOS):
+  aviso=('<p>El uso de imágenes del Departamento de Guerra de Estados Unidos no implica su respaldo a C.I. Centro.</p>'
+         '<p lang="en">The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.</p>')
  return ('<section id="fotografias"><h2>Créditos fotográficos</h2>'
          '<p>La portada pertenece al archivo de C.I. Centro. Cada fotografía de referencia tiene su propia licencia y conserva los créditos de su autor.</p>'
-         f'<details class="photo-credits"><summary>Consultar las {len(rows)} fotografías de referencia</summary><ul>{"".join(rows)}</ul></details></section>')
+         '<p>Las escenas ilustran el tipo de trabajo. No identifican a nuestros clientes ni acreditan la participación de C.I. Centro en las obras retratadas.</p>'
+         f'<details class="photo-credits"><summary>Consultar las {len(rows)} fotografías de referencia</summary><ul>{"".join(rows)}</ul></details>{aviso}</section>')
 
 def info(i,title,lead,items):
  if not LIVE:
@@ -709,7 +728,7 @@ def html(i,desc,body):
  url=HOST+routes
  idx=indexable(i)
  og={i:'sector-'+sector_slug(i) for i in SECTOR_VIEW}
- og.update({TIENDA:'linea-suministros',5:'sector-infraestructura',2:'maquina',13:'ruta',14:'portada',15:'equipo',16:'equipo',20:'ruta',21:'tanque',22:'sector-energia',23:'viaducto',24:'operador',25:'tirilla',26:'operador',1:'portada',3:'maquina',4:'tanque',8:'tirilla',12:'equipo'})
+ og.update({TIENDA:'linea-suministros',5:'sector-infraestructura',2:'maquina',13:'ruta',14:'portada',15:'equipo',16:'equipo',20:'ruta',21:'tanque',22:'sector-energia',23:'viaducto',24:'flota',25:'obra',26:'operador',1:'portada',3:'maquina',4:'tanque',8:'obra',12:'equipo'})
  og.update({k:PORTAFOLIO[v]['imagen'] for k,v in BY_PAGE.items()})
  og=og.get(i,'flota')
  image=HOST+'/assets/'+og+'.webp'
@@ -720,8 +739,9 @@ def html(i,desc,body):
       'operador':'Operario en el equipo de suministro','tirilla':'Comprobante de una entrega de combustible',
       'flota':'Carrotanques en la base de C.I. Centro',
       **{'sector-'+sector_slug(k):v[2] for k,v in SECTOR_VIEW.items()}}
- image_alt=PORTAFOLIO[BY_PAGE[i]]['alt'] if i in BY_PAGE else alt[og]
- image_alt=ALT_FOTO.get(og,image_alt)
+ if og in ALT_FOTO:image_alt=ALT_FOTO[og]
+ elif i in BY_PAGE:image_alt=PORTAFOLIO[BY_PAGE[i]]['alt']
+ else:image_alt=alt[og]
  article=i in (20,25,26)
  name=TITULOS.get(i,SECTORES[sector_slug(i)]['titulo'] if i in SECTOR_VIEW else titles[i])
  if i==12:metatitle=esc(name)
@@ -807,7 +827,7 @@ def html(i,desc,body):
 </head><body data-mode="{'live' if LIVE else 'contact'}" data-page="{i}"{mod(i)}>{content}</body></html>'''
  if not opt.offline:
   markup=re.sub(r'(/assets/(?:site\.js|sectores\.css))"',r'\1?v=270101s"',markup)
-  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101shop"')
+  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101f2"')
   markup=markup.replace('/assets/compra.js"', '/assets/compra.js?v=270101lista"')
   markup=markup.replace('/assets/portafolio.css"', '/assets/portafolio.css?v=261231f1"')
   markup=re.sub(r'(/assets/proveedor\.(?:js|css))"',r'\1?v=261230v4"',markup)

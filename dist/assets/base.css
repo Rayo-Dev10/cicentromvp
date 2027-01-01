@@ -371,3 +371,64 @@ h1, .line,.stage h2,.case-index strong{overflow-wrap:anywhere}
 .photo-credits summary{cursor:pointer;font-weight:700;padding:.8em 0}
 .photo-credits li{margin-block:1.2em;overflow-wrap:anywhere}
 .photo-credits a{text-decoration:underline;text-underline-offset:.18em}
+
+/* Ejercicio compartido por la ruta del combustible y la guía de conciliación. */
+.si-plan img[src*="/mina.webp"]{object-position:78% center}
+.si-plan img[src*="/campo-transporte.webp"]{object-position:29% 58%;filter:brightness(1.1)}
+img[src*="/tirilla.webp"]{object-position:center 82%}
+.stage,.stage>*{min-width:0}
+.eg-view{
+  display:grid;justify-items:center;align-content:center;gap:clamp(16px,2vw,28px);
+  margin:0;border-radius:18px;background:var(--soft);padding:clamp(24px,4vw,52px) clamp(12px,2.6vw,42px);
+  font-variant-numeric:tabular-nums;line-height:1.45;break-inside:avoid
+}
+.stage .eg-view{min-height:clamp(348px,33vw,515px)}
+.guide .eg-view{margin-block:36px}
+.eg-view figcaption,.stage .eg-view figcaption{
+  position:static;animation:none;background:none;padding:0;margin:0;color:var(--ink);
+  font-size:clamp(.95rem,1.18vw,1.16rem);font-weight:700;text-align:center
+}
+.eg-view>div{width:100%;max-width:440px;min-width:0;background:#fff;border-radius:14px;box-shadow:0 8px 24px #18164412}
+.eg-view .eg-meter{background:var(--indigo);color:white;padding:clamp(16px,2vw,32px)}
+.eg-head,.eg-tail,.eg-slip dl>div{display:flex;align-items:baseline;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.eg-tail,.eg-head{font-size:clamp(.94rem,1.12vw,1.12rem)}
+.eg-display{text-align:center;margin:20px 0;border-block:1px solid #ffffff42;padding:clamp(14px,2vw,28px) 0}
+.eg-display small{font-size:1rem}
+.eg-display strong{display:block;color:var(--lemon);font-size:clamp(2.5rem,5.2vw,4.75rem);letter-spacing:-.05em;line-height:1.2}
+.eg-display strong span{font-size:.46em;letter-spacing:-.02em}
+.eg-view .eg-slip{max-width:330px;padding:clamp(16px,2vw,30px);border-radius:4px;border-top:4px solid var(--cherry)}
+.eg-slip dl{padding:15px 0;margin:15px 0;border-block:1px dashed #a5acc3}
+.eg-slip dl>div+div{margin-top:6px}
+.eg-slip dt{color:var(--text)}
+.eg-slip dd{margin:0;font-weight:600}
+.eg-slip strong{font-size:1.18em}
+.eg-doc .eg-head{background:var(--indigo);border-radius:14px 14px 0 0;color:white;padding:15px 6%;font-size:1.2rem}
+.eg-doc table{width:100%;border-collapse:collapse;text-align:left;font-size:clamp(.89rem,1.14vw,1.15rem);color:var(--ink)}
+.eg-doc :is(th,td){padding:13px 1%;border-bottom:1px solid var(--line)}
+.eg-doc tr>:first-child{padding-left:6%}
+.eg-doc tr>:last-child{text-align:right;padding-right:6%}
+.eg-doc thead{color:var(--text);font-size:.93em}
+.eg-doc tfoot :is(th,td){border:0;font-weight:800}
+.eg-doc tfoot td{font-size:1.2em}
+@media print{
+ .eg-view,.guide .eg-view,.stage .eg-view{margin:8pt 0;min-height:0;padding:0;gap:4pt;background:none}
+ .eg-view>div,.eg-doc .eg-head,.eg-meter .eg-display strong{color:black!important;background:none!important;box-shadow:none}
+ .eg-view>div{border:1pt solid #888}
+ .eg-doc .eg-head,.eg-doc :is(th,td){padding-block:3pt;font-size:10pt}
+ .eg-doc .eg-head{border-bottom:1pt solid #888}
+ .guide section,.stage{break-inside:avoid}
+}
+.field-set .eg-view{margin-bottom:24px;padding:22px 12px;gap:14px}
+@media (min-width:761px) and (max-width:930px){.field-set .eg-view{padding-inline:4px}.field-set .eg-doc :is(th,td){padding-inline:3px}}
+.guide .eg-pair{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:16px;margin:36px 0}
+.eg-destination{position:relative;margin:0;min-height:180px}
+.guide .eg-destination img{position:absolute;inset:0;height:100%;margin:0;aspect-ratio:auto;border-radius:18px}
+.eg-destination figcaption{position:absolute;inset:auto 0 0;padding:64px 20px 16px;border-radius:0 0 18px 18px;background:linear-gradient(transparent,#100f32e8 55%);color:white;font-size:1rem}
+.eg-destination strong{font-size:1.6em}
+.eg-pair .eg-view{margin:0;padding:26px clamp(12px,2.2vw,24px)}
+@media(max-width:680px){.guide .eg-pair{grid-template-columns:minmax(0,1fr)}}
+@media print{
+ .guide .eg-pair{display:block;margin:8pt 0}
+ .eg-pair .eg-view{padding:0}
+ .eg-destination{display:none}
+}

@@ -52,7 +52,7 @@ PORTAFOLIO = {
         'relacionadas': ['mantenimiento', 'acpm', 'microfiltracion'],
         'sectores': ['industria', 'transporte', 'energia', 'infraestructura'],
         'imagen': 'tanque',
-        'alt': 'Tanques de almacenamiento y tuberías en una instalación industrial',
+        'alt': 'Depósito horizontal de diésel de doble pared junto a una escalera de acceso',
         'meta': 'Consulta el diseño y montaje de tanques de combustible o la adecuación de una estación industrial. Evalúa la capacidad según el consumo y la reposición.',
     },
     'mantenimiento': {
@@ -79,7 +79,7 @@ PORTAFOLIO = {
         'relacionadas': ['suministros', 'lubricantes', 'almacenamiento'],
         'sectores': ['mineria', 'industria', 'avicola', 'comercio'],
         'imagen': 'linea-mantenimiento',
-        'alt': 'Inspección de tuberías de gran diámetro en una planta industrial',
+        'alt': 'Técnico con guantes que revisa la culata de un motor en el taller',
         'meta': 'Programa una revisión preventiva o consulta una reparación industrial. Describe la falla, el equipo afectado y el tiempo disponible para intervenirlo.',
     },
     'respaldo': {
@@ -106,7 +106,7 @@ PORTAFOLIO = {
         'relacionadas': ['almacenamiento', 'mantenimiento', 'calidad'],
         'sectores': ['telecomunicaciones', 'avicola', 'comercio', 'energia'],
         'imagen': 'campo-energia',
-        'alt': 'Grupo electrógeno diésel para el respaldo de un centro de datos',
+        'alt': 'Grupo electrógeno diésel en una sala de respaldo',
         'meta': 'Prepara el respaldo eléctrico de tu sede ante cortes, pruebas o paradas de planta. Consulta opciones de generador o reposición de ACPM para tu equipo.',
     },
     'solar': {
@@ -160,7 +160,7 @@ PORTAFOLIO = {
         'relacionadas': ['lubricantes', 'suministros'],
         'sectores': ['transporte', 'infraestructura', 'obra-civil', 'mineria'],
         'imagen': 'linea-urea',
-        'alt': 'Contenedores industriales con jaula metálica sobre estibas para el manejo de líquidos',
+        'alt': 'Tapa azul del depósito de urea automotriz de un camión',
         'meta': 'Cotiza urea automotriz por litros y presentación. Agrupa los vehículos según la especificación del fabricante y define las cantidades por taller.',
     },
     'lubricantes': {
@@ -214,7 +214,7 @@ PORTAFOLIO = {
         'relacionadas': ['calidad', 'almacenamiento', 'mantenimiento'],
         'sectores': ['energia', 'telecomunicaciones', 'industria', 'comercio'],
         'imagen': 'linea-microfiltracion',
-        'alt': 'Conjunto de filtros y manómetro en un equipo industrial',
+        'alt': 'Inspección de un filtro coalescente para un separador de combustible',
         'meta': 'Consulta si conviene microfiltrar el combustible de tu tanque. Indica el volumen almacenado y los controles previos para acordar cómo revisar el resultado.',
     },
     'suministros': {
@@ -241,7 +241,7 @@ PORTAFOLIO = {
         'relacionadas': ['lubricantes', 'urea', 'mantenimiento'],
         'sectores': ['transporte', 'obra-civil', 'comercio', 'telecomunicaciones'],
         'imagen': 'linea-suministros',
-        'alt': 'Pistola y manguera para el suministro de combustible',
+        'alt': 'Acople de una manguera a un codo metálico en una máquina industrial',
         'meta': 'Cotiza insumos y consumibles para estaciones de servicio. Indica referencias, unidades y cantidades para organizar la reposición por punto de entrega.',
     },
     'calidad': {
@@ -294,7 +294,7 @@ PORTAFOLIO = {
         'relacionadas': ['calidad', 'mantenimiento'],
         'sectores': ['obra-civil', 'agro', 'telecomunicaciones', 'avicola'],
         'imagen': 'linea-formacion',
-        'alt': 'Dos personas con chaleco reflectivo revisan una tarea en una terminal de carga',
+        'alt': 'Dos técnicos con casco revisan el panel de control de una máquina industrial',
         'meta': 'Consulta capacitación por turnos para recibir combustible, revisar remisiones e informar diferencias. Define actividades para Operaciones y Almacén.',
     },
 }
