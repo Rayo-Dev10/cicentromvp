@@ -17,3 +17,9 @@ Revisar con teclado, movimiento reducido y anchos de 320, 390, 768 y 1440 px. Co
 ## Inteligencia comercial
 
 En el sitio oficial, la ruta de administración /admin/inteligencia agrupa seis vistas con enlaces permanentes. Las fechas, la fuente y la cobertura acompañan a las cifras. La búsqueda usa días del Pacífico, las ventas y la medición usan días de Colombia. Un guion indica que falta información. Los colores del área privada y las cifras tabulares de console.css se mantienen. Las tablas tienen encabezados, foco y desplazamiento propio. En pantallas pequeñas, los filtros se apilan y las seis vistas siguen accesibles sin deslizar toda la página. Ninguna recomendación modifica el sitio.
+
+## Sectores y control de contenido
+
+La portada usa las mismas tarjetas que el directorio. Solo la portada baraja sus enlaces visibles por visita. La lista se mueve a la izquierda a 23 px por segundo mientras está en pantalla. El botón de pausa y las flechas miden al menos 44 px. La lectura por teclado, los gestos y la preferencia de reducir movimiento tienen prioridad. El directorio mantiene su orden y sus filtros. Con JavaScript desactivado las tarjetas siguen siendo enlaces navegables.
+
+En Contenido, la publicación, el borrador compartido y la vista previa son estados distintos. Los filtros combinables de la lista de páginas tienen Todos como valor inicial. Descartar requiere confirmación y debe conservar la publicación anterior. La tienda propia en `/tienda/` tiene sección y página independientes del catálogo externo retirado. Requiere que Suministros industriales y Cotizar estén activos. La lista traslada cantidades enteras y referencias a la cotización. Los pagos quedan inhabilitados.

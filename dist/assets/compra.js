@@ -277,6 +277,26 @@
    return context;
  }
  const context=init();
+ // Solo trasladar cantidades e identificadores reconocidos. No hay precios ni datos de contacto en el enlace.
+ if(quote && location.hash.startsWith('#lista=')){
+   const catalog=new Map([...document.querySelectorAll('#ti-articulos option')].map(el=>[el.value,el.textContent]));
+   const chosen=new Map(),parts=location.hash.slice(7).split(',');
+   let valid=read('linea')==='suministros'&&parts.length<=catalog.size;
+   for(const part of parts){
+     const m=/^([a-z0-9-]+):([1-9]\d{0,3})$/.exec(part);
+     if(!m||!catalog.has(m[1])||chosen.has(m[1])){valid=false;break}
+     chosen.set(m[1],Number(m[2]));
+   }
+   $('transfer').hidden=false;
+   if(valid&&!read('notas')&&!read('alcance')&&!read('especificacion')){
+     const units=[...chosen.values()].reduce((a,b)=>a+b,0);
+     set('alcance',chosen.size===1?catalog.get(chosen.keys().next().value):chosen.size+' referencias de suministros');
+     set('especificacion',units+(units===1?' unidad':' unidades')+' en total');
+     f.notas.value=[...chosen].map(([id,n])=>catalog.get(id)+' × '+n).join('\n');
+     $('options').open=true;
+     $('transfer').textContent='Trajimos tu lista de la tienda. Revisa las cantidades y añade las referencias en los detalles.';
+   }else $('transfer').textContent='Revisa la lista antes de enviar. Puedes escribir los artículos y cantidades en los detalles.';
+ }
  // Las listas pegadas de una hoja conservan los saltos de fila.
  form.addEventListener('input',event=>{
    const el=event.target;

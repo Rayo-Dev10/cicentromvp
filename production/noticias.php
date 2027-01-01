@@ -544,7 +544,7 @@ function noticias_publicas(string $path,array $notes,array $catalog,array $state
     $url=$origin.$path;
     $publisher=['@type'=>'Organization','@id'=>$origin.'/#empresa','name'=>'C.I. Centro Combustibles','url'=>$origin.'/','logo'=>$origin.'/assets/marca.webp'];
     $coverSize=$catalog['pages']['/']['newsCoverSize']??null;
-    $coverAlt='Carrotanque en una carretera de montaña';
+    $coverAlt='Carrotanques en el patio de C.I. Centro';
     $data=['@context'=>'https://schema.org','@type'=>$row?'NewsArticle':'CollectionPage','url'=>$url,
         'name'=>$title,'description'=>$description,'inLanguage'=>'es-CO','publisher'=>$publisher,'image'=>$origin.'/assets/portada.webp'];
     if ($row) {

@@ -14,7 +14,9 @@ args.add_argument('--base-path',default='',help='Prefijo de ruta para alojamient
 args.add_argument('--out',type=Path,help='Directorio para publicar, separado de las fuentes')
 args.add_argument('--host',help='Origen HTTPS público sin ruta')
 args.add_argument('--pqr-url',default='https://pqr.rayogestion.com/',help='Enlace HTTPS al formulario de PQRS')
+args.add_argument('--tienda-cms',action='store_true',help='Genera el catálogo privado que controla el CMS')
 opt=args.parse_args()
+if opt.tienda_cms and not opt.live:args.error('La tienda requiere el panel del sitio oficial')
 if opt.live and opt.offline:args.error('La copia offline requiere contacto directo')
 BASE_PATH=opt.base_path.rstrip('/')
 if opt.base_path and (not re.fullmatch(r'(?:/[A-Za-z0-9._~-]+)+',BASE_PATH) or any(part in ('.','..') for part in BASE_PATH.split('/')[1:])):
@@ -34,11 +36,13 @@ def origin(value):
 HOST=origin(opt.host or ('https://rayo-dev10.github.io' if BASE_PATH else 'https://cicentro.com.co'))+BASE_PATH
 PQR=origin(opt.pqr_url)+'/'
 UNIVERSIDAD='https://universidadcicentro.com/'
-SUMINISTROS='https://suministros.cicentro.co/'
+TIENDA=44
 PORTAL=origin(opt.portal or 'https://pulso.cicentro.com.co')+'/ingresar'
 OUT=opt.out or ROOT/('portable' if opt.offline else 'dist')
 OUT.mkdir(exist_ok=True,parents=True)
 ASSETS=ROOT/'dist/assets'
+FOTOS=json.loads((SRC/'fotografias.json').read_text(encoding='utf-8'))
+ALT_FOTO={Path(r['ruta']).stem:r['alt'] for r in FOTOS}
 if (OUT/'assets').resolve()!=ASSETS.resolve():
  (OUT/'assets').mkdir(exist_ok=True)
  for f in ASSETS.iterdir():
@@ -49,17 +53,20 @@ for row in (SRC/'rutas.txt').read_text().splitlines():
  i,url,title=row.split('|')
  paths[int(i)]=url.rstrip('/')+'/'
  titles[int(i)]=title
+paths[TIENDA]='/tienda/'
+titles[TIENDA]='Tienda de suministros'
 LINE_IDS={'acpm':34,'almacenamiento':35,'mantenimiento':36,'respaldo':22,'solar':37,'suministros':38,'formacion':39,'calidad':40,'lubricantes':41,'urea':42,'microfiltracion':43}
 SECTOR_IDS=(5,6,7,17,27,28,29,30,31,32,33)
 CASE_IDS=(23,)
 modules={**dict.fromkeys(SECTOR_IDS,'sectores'),**dict.fromkeys(CASE_IDS,'casos'),**dict.fromkeys((20,24,25),'guias'),
-         10:'pulso',PQR:'pqr',UNIVERSIDAD:'universidad',SUMINISTROS:'suministros'}
+         10:'pulso',PQR:'pqr',UNIVERSIDAD:'universidad',TIENDA:'tienda'}
 def mod(i):
  name=modules.get(i)
  return f' data-module="{name}"' if name else ''
 def enabled(i):
  if i in CASE_IDS:return CASE
- return LIVE or i not in (10,SUMINISTROS)
+ if i==TIENDA:return opt.tienda_cms
+ return LIVE or i!=10
 # En una compilación incremental también se retiran los índices anteriores del generador.
 for outdated in (OUT/'experiencia').glob('*/index.html'):
  if 'data-module="casos"' in outdated.read_text():outdated.unlink()
@@ -111,6 +118,7 @@ def page(i,desc,body):
 def photo(pic,alt='',cl='',early=False,visible=False):
  if not alt and not cl:
   alt={'viaducto':'Viaducto en una zona montañosa de Colombia','maquina':'Entrega de combustible a una excavadora','tanque':'Tanques de almacenamiento','operador':'Operario en el equipo de suministro','tirilla':'Comprobante de una entrega de combustible','flota':'Carrotanques en la base de C.I. Centro','equipo':'Equipo de C.I. Centro','ruta':'Carrotanque en una vía de montaña','campo-energia':'Equipo de generación eléctrica'}.get(pic,'')
+ if alt or not cl:alt=ALT_FOTO.get(pic,alt)
  # Reserva el espacio antes de descargar. El logo y las tarjetas vecinas
  # se solicitan de inmediato sin competir por la prioridad de la portada.
  width,height=dimensiones_webp(ASSETS/(pic+'.webp'))
@@ -133,7 +141,7 @@ def quote(title='Revisemos tu proyecto',query='',s='Cuéntanos dónde necesitas 
 def cards(rows):
  return '<div class="scenes">'+''.join(a(i,photo(pic)+f'<div><h3>{h}</h3><p>{p}</p></div>','scene') for i,pic,h,p in rows)+'</div>'
 def nav(pageid):
- navitems=[(2,'Soluciones',[(2,'Todas las soluciones')]+[(LINE_IDS[key],esc(PORTAFOLIO[key]['nombre'])) for key in ORDER]),(5,'Sectores',sector_menu()),(8,'Cómo entregamos',[]),(10,'CI Pulso',[]),(12,'Empresa',[(16,'Ficha para Compras'),(26,'Calidad y seguridad'),(23,'Experiencias'),(24,'Guías técnicas')])]
+ navitems=[(2,'Soluciones',[(2,'Todas las soluciones'),(TIENDA,'Tienda de suministros')]+[(LINE_IDS[key],esc(PORTAFOLIO[key]['nombre'])) for key in ORDER]),(5,'Sectores',sector_menu()),(8,'Cómo entregamos',[]),(10,'CI Pulso',[]),(12,'Empresa',[(16,'Ficha para Compras'),(26,'Calidad y seguridad'),(23,'Experiencias'),(24,'Guías técnicas')])]
  body=''
  for i,n,sub in navitems:
   if not enabled(i):continue
@@ -151,8 +159,8 @@ def footer():
 <div class="footgrid"><div><h3>C.I. Centro Combustibles</h3><p>Km 11, vía al Magdalena<br>Manizales, Caldas · Colombia</p><a href="tel:+573128711065">+57 312 871 1065</a><a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a></div>
 {col('Soluciones',[(2,'Servicios y productos'),(5,'Sectores'),(8,'Cómo entregamos'),(13,'Cobertura'),(14,'Cotización')])}
 {col('Empresa',[(12,'Quiénes somos'),(23,'Experiencias'),(16,'Ficha para Compras'),(24,'Guías técnicas'),(26,'Calidad y seguridad')])}
-{col('Canales',[(15,'Atención'),(PQR,'Radicar PQRS'),(10,'CI Pulso'),(SUMINISTROS,'Suministros industriales'),(UNIVERSIDAD,'Universidad para colaboradores'),('https://instagram.com/ci_centro','Instagram')])}</div>
-<div class="footlow"><span>© 2027 {RAZON} · NIT {NIT}</span>{a(18,'Privacidad')}{a(19,'Información legal')}</div></div></footer>'''
+{col('Canales',[(15,'Atención'),(PQR,'Radicar PQRS'),(10,'CI Pulso'),(TIENDA,'Tienda de suministros'),(UNIVERSIDAD,'Universidad para colaboradores'),('https://instagram.com/ci_centro','Instagram')])}</div>
+<div class="footlow"><span>© 2027 {RAZON} · NIT {NIT}</span>{a(18,'Privacidad')}{a(19,'Información legal')}{a(19,'Créditos fotográficos','','#fotografias')}</div></div></footer>'''
 def trail_label(i):
  return {1:'Inicio',2:'Soluciones'}.get(i,titles[i])
 def trail(i):
@@ -201,7 +209,11 @@ def directory(homepage=False):
    content=content[:-6]+uses+'</div>'
   rows.append(f'<a{mod(i)} href="{href(i)}" class="si-item" data-use="{filters}">{content}</a>')
  if homepage:
-  return '<div class="si-rail"><div class="si-track" tabindex="0" aria-label="Sectores económicos">'+''.join(rows)+'</div><div class="si-nav" hidden><button aria-label="Sectores anteriores">'+ic('arr')+'</button><button aria-label="Sectores siguientes">'+ic('arr')+'</button></div></div>'
+  return ('<div class="si-rail" role="region" aria-label="Sectores económicos">'
+          '<div class="si-nav" hidden><button type="button" class="si-play" aria-controls="si-cards">Pausar</button>'
+          '<button type="button" aria-label="Sectores anteriores" class="si-prev" aria-controls="si-cards">'+ic('arr')+'</button>'
+          '<button type="button" aria-label="Sectores siguientes" class="si-next" aria-controls="si-cards">'+ic('arr')+'</button></div>'
+          '<div id="si-cards" class="si-track" tabindex="0" role="group" aria-label="Explorar sectores">'+''.join(rows)+'</div></div>')
  filters=''.join(f'<button type="button" data-type="{key}" aria-pressed="{str(not key).lower()}">{text}</button>' for key,text in [('','Todos'),('maquina','Maquinaria y flota'),('tanque','Recepción en tanque'),('respaldo','Respaldo eléctrico')])
  selection=''.join(f'<option data-service="{paths[LINE_IDS[key]]}" value="{key}">{esc(PORTAFOLIO[key]["nombre"])}</option>' for key in ORDER)
  return f'<div class="si-filter" hidden><label>Filtrar por servicio<select id="pf-sector-filter"><option value="">Todos los servicios</option>{selection}</select></label><div role="group" aria-label="Filtrar sectores por necesidad">{filters}</div><span role="status"></span></div><div class="si-grid">'+''.join(rows)+'</div>'
@@ -339,6 +351,8 @@ def service_detail(slug):
  line=PORTAFOLIO[slug]
  guide=GUIAS[slug]
  key_links=links(request_line(slug,LINEAS[slug].accion),a(16,'Ficha para Compras','line','?lineas='+slug))
+ if slug=='suministros' and enabled(TIENDA):
+  key_links+=a(TIENDA,'Explorar la tienda de suministros','line shop-access')
  lead=f'''<section class="wrap pf-hero"><div>{kicker(esc(line['nombre']))}<h1>{esc(line['titulo'])}</h1><p>{esc(line['intro'])}</p>{key_links}</div>
  {photo(line["imagen"],line["alt"],early=True)}</section>'''
  parts=''.join(f'<div><h3>{esc(h)}</h3><p>{esc(t)}</p></div>' for h,t in line['alcance'])
@@ -624,10 +638,24 @@ article(26,'Calidad y seguridad','Qué se verifica en una entrega','La medición
 NOTICE='CI-2027-01-01'
 privacy_email=a('mailto:lidercomercial@cicentro.com.co','lidercomercial@cicentro.com.co')
 logistica_email=a('mailto:liderlogistica@cicentro.com.co','liderlogistica@cicentro.com.co')
+def creditos_fotos():
+ rows=[]
+ seen=set()
+ for r in FOTOS:
+  if r['fuente'] in seen or r['licencia']=='Archivo institucional':continue
+  seen.add(r['fuente'])
+  adj=r['ajustes']
+  if 'BY-SA' in r['licencia']:adj+=' La adaptación conserva la misma licencia.'
+  rows.append(f'<li><strong>{esc(r["alt"])}</strong><br><a href="{esc(r["fuente"])}">{esc(r["titulo"])}</a>, de {esc(r["autor"])}. <a href="{esc(r["licencia_url"])}">{esc(r["licencia"])}</a>. {esc(adj)}</li>')
+ return ('<section id="fotografias"><h2>Créditos fotográficos</h2>'
+         '<p>La portada pertenece al archivo de C.I. Centro. Cada fotografía de referencia tiene su propia licencia y conserva los créditos de su autor.</p>'
+         f'<details class="photo-credits"><summary>Consultar las {len(rows)} fotografías de referencia</summary><ul>{"".join(rows)}</ul></details></section>')
+
 def info(i,title,lead,items):
  if not LIVE:
   items=[(key,label.replace('CI Pulso','portal de clientes'),text.replace('CI Pulso','portal de clientes')) for key,label,text in items]
  sections=''.join(f'<section id="{key}"><h2>{label}</h2><p>{text}</p></section>' for key,label,text in items)
+ if i==19:sections+=creditos_fotos()
  page(i,lead,'<article class="wrap guide legal">'+kicker('C.I. Centro Combustibles')+f'<h1>{title}</h1><p class="big">{lead}</p>'+sections+a(15,'Canales de atención','line')+'</article>')
 info(18,'Privacidad',f'{RAZON} trata tus datos para responder a tus solicitudes, preparar cotizaciones y gestionar el acceso a los proyectos de tu empresa.',[
  ('responsable','Quién responde por tus datos',f'{RAZON} · NIT {NIT}. {SEDE}. '+a('tel:+573128711065','+57 312 871 1065')+'. '+privacy_email+'.'),
@@ -648,11 +676,18 @@ info(19,'Información legal',f'{RAZON} · NIT {NIT}',[
  ('cotizacion','Cómo solicitar una propuesta','Este sitio recibe solicitudes de cotización. Comercial revisa contigo el alcance, la disponibilidad, las condiciones de entrega y la vigencia de la propuesta. Consultar cobertura o enviar una solicitud no confirma un pedido ni un despacho. Las condiciones se acuerdan para cada proyecto. '+a(14,'Solicitar cotización')),
  ('ci-pulso','Condiciones de uso de CI Pulso','C.I. Centro habilita el acceso por invitación para las personas designadas por cada empresa. Crea tu contraseña personal al activar la cuenta. No compartas claves ni códigos. Consulta únicamente los proyectos asignados y protege los informes que descargues. Si cambia la persona encargada, pierdes el acceso o necesitas solicitar una baja, escribe a Logística en '+logistica_email+'.'),
  ('entregas','Alcance del historial','El portal permite consultar los consumos registrados en nuestras entregas. El detalle disponible depende de los registros de la operación, de la información suministrada por el proveedor de medición electrónica y del último corte incorporado. La ausencia de un registro no implica consumo cero. Para revisar una diferencia, informa a Logística el proyecto, la fecha y la remisión.'),
- ('imagenes','Imágenes y ejemplos','El sitio combina fotografías institucionales e ilustraciones generadas con inteligencia artificial. Las ilustraciones representan situaciones de uso y no acreditan lugares, activos, contratos ni resultados de clientes específicos.'),
+ ('imagenes','Imágenes y ejemplos','El sitio combina imágenes del archivo de C.I. Centro con fotografías de referencia. Estas últimas ilustran actividades y sectores. No identifican operaciones, activos ni contratos de nuestros clientes.'),
  ('datos','Tratamiento de datos',a(18,'Consultar el aviso de privacidad')+' · '+a(18,'Ejercer mis derechos',params='#derechos'))
 ])
 
 page(0,'La dirección solicitada no existe.',mast('Página no encontrada','¿Qué necesitas consultar?','Esta dirección pudo haber cambiado. Retoma la búsqueda desde las soluciones o contacta al equipo.',links(ct(2,'Ver soluciones','ink'),a(15,'Atención','line'),a(1,'Inicio','line'))))
+if opt.tienda_cms:
+ from src.tienda import tienda, ARTICULOS
+ # Solo identificadores y nombres públicos. El CMS retira estos datos al apagar la tienda.
+ desc,body=pages[14]
+ options=''.join(f'<option value="{code}">{esc(name)}</option>' for code,_,name,_ in ARTICULOS)
+ pages[14]=(desc,body+f'<datalist id="ti-articulos" data-module="tienda">{options}</datalist>')
+ page(TIENDA,'Arma tu lista de filtros, acoples y suministros industriales para solicitar una cotización a C.I. Centro.',tienda(photo,a,kicker))
 paths[0]='/404.html';titles[0]='Página no encontrada'
 def indexable(i):return LIVE and i not in (0,10,11)
 
@@ -662,18 +697,19 @@ def html(i,desc,body):
  url=HOST+routes
  idx=indexable(i)
  og={i:'sector-'+sector_slug(i) for i in SECTOR_VIEW}
- og.update({5:'sector-infraestructura',2:'maquina',13:'ruta',14:'portada',15:'equipo',16:'equipo',20:'ruta',21:'tanque',22:'sector-energia',23:'viaducto',24:'operador',25:'tirilla',26:'operador',1:'portada',3:'maquina',4:'tanque',8:'tirilla',12:'equipo'})
+ og.update({TIENDA:'linea-suministros',5:'sector-infraestructura',2:'maquina',13:'ruta',14:'portada',15:'equipo',16:'equipo',20:'ruta',21:'tanque',22:'sector-energia',23:'viaducto',24:'operador',25:'tirilla',26:'operador',1:'portada',3:'maquina',4:'tanque',8:'tirilla',12:'equipo'})
  og.update({k:PORTAFOLIO[v]['imagen'] for k,v in BY_PAGE.items()})
  og=og.get(i,'flota')
  image=HOST+'/assets/'+og+'.webp'
  width,height=dimensiones_webp(ASSETS/(og+'.webp'))
- alt={'portada':'Carrotanque en una carretera de montaña','maquina':'Entrega de combustible a una excavadora',
+ alt={'linea-suministros':PORTAFOLIO['suministros']['alt'],'portada':'Carrotanques en el patio de C.I. Centro','maquina':'Entrega de combustible a una excavadora',
       'ruta':'Carrotanque en una vía de montaña','equipo':'Equipo de C.I. Centro en Manizales',
       'tanque':'Tanques de almacenamiento de combustible','viaducto':'Viaducto en una zona montañosa de Colombia',
       'operador':'Operario en el equipo de suministro','tirilla':'Comprobante de una entrega de combustible',
       'flota':'Carrotanques en la base de C.I. Centro',
       **{'sector-'+sector_slug(k):v[2] for k,v in SECTOR_VIEW.items()}}
  image_alt=PORTAFOLIO[BY_PAGE[i]]['alt'] if i in BY_PAGE else alt[og]
+ image_alt=ALT_FOTO.get(og,image_alt)
  article=i in (20,25,26)
  name=TITULOS.get(i,SECTORES[sector_slug(i)]['titulo'] if i in SECTOR_VIEW else titles[i])
  if i==12:metatitle=esc(name)
@@ -716,6 +752,7 @@ def html(i,desc,body):
              'author':empresa,'publisher':empresa,'image':image,'inLanguage':'es-CO','mainEntityOfPage':{'@id':url+'#pagina'}})
  extra='compra' if LIVE and i in (13,14) else ''
  head=f'<link rel="stylesheet" href="/assets/{extra}.css"><script defer src="/assets/{extra}.js"></script>' if extra else ''
+ if i==TIENDA:head+='<link rel="stylesheet" href="/assets/tienda.css?v=270101t"><script defer src="/assets/tienda.js?v=270101t"></script>'
  if LIVE and i==18:head+='<script defer src="/assets/privacidad.js?v=270101m"></script>'
  if i in (1,23) and CASE:head+='<link rel="stylesheet" href="/assets/trayectoria.css"><script defer src="/assets/trayectoria.js"></script>'
  if i==16:head+='<link rel="stylesheet" href="/assets/proveedor.css"><script defer src="/assets/proveedor.js"></script>'
@@ -736,7 +773,7 @@ def html(i,desc,body):
  if i==1:
   body=body.replace('<section class="home">','<section class="home" id="inicio">')
  content=nav(i)+'<main id="main">'+crumbs+'\n'+body+'</main>'+footer()
- if i not in (0,10,13,14,18,19):
+ if i not in (0,10,13,14,18,19,TIENDA):
   content=zonas_publicas(content,{paths[num]:slug for slug,num in LINE_IDS.items()})
  markup=f'''<!doctype html>
 <html lang="es-CO"><head><meta charset="utf-8">
@@ -757,8 +794,9 @@ def html(i,desc,body):
 <script type="application/ld+json">{data}</script>
 </head><body data-mode="{'live' if LIVE else 'contact'}" data-page="{i}"{mod(i)}>{content}</body></html>'''
  if not opt.offline:
-  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101img"')
-  markup=markup.replace('/assets/compra.js"', '/assets/compra.js?v=270101canal"')
+  markup=re.sub(r'(/assets/(?:site\.js|sectores\.css))"',r'\1?v=270101s"',markup)
+  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101shop"')
+  markup=markup.replace('/assets/compra.js"', '/assets/compra.js?v=270101lista"')
   markup=markup.replace('/assets/portafolio.css"', '/assets/portafolio.css?v=261231f1"')
   markup=re.sub(r'(/assets/proveedor\.(?:js|css))"',r'\1?v=261230v4"',markup)
   markup=re.sub(r'(/assets/(?:site|sectores|compra|portafolio|trayectoria)\.(?:js|css))"',r'\1?v=261230v4"',markup)
@@ -791,7 +829,7 @@ manifest=OUT/'catalog.json'
 if LIVE:
  # Medidas reales para la portada de Noticias, también al cambiar la fotografía.
  catalog['/']['newsCoverSize']=dimensiones_webp(ASSETS/'portada.webp')
- manifest.write_text(json.dumps({'origin':HOST,'robots':robots,'modules':{'pqr':'Radicación de PQRS','sectores':'Sectores','casos':'Experiencias y marcas','guias':'Guías técnicas','universidad':'Universidad','pulso':'CI Pulso','suministros':'Tienda externa de suministros'},'pages':catalog,'marcas':[m['nombre'] for m in MARCAS] if CASE else []},ensure_ascii=False,indent=2))
+ manifest.write_text(json.dumps({'origin':HOST,'robots':robots,'modules':{'pqr':'Radicación de PQRS','sectores':'Sectores','casos':'Experiencias y marcas','guias':'Guías técnicas','universidad':'Universidad','pulso':'CI Pulso',**({'tienda':'Tienda de suministros'} if opt.tienda_cms else {})},'pages':catalog,'marcas':[m['nombre'] for m in MARCAS] if CASE else []},ensure_ascii=False,indent=2))
 else:manifest.unlink(missing_ok=True)
 (OUT/'robots.txt').write_text(robots)
 sitemap=OUT/'sitemap.xml'

@@ -56,6 +56,8 @@ function cms_active(string $route,array $catalog,array $state): bool {
     if (empty($state['pages'][$route]['on'])) return false;
     $module=$catalog['pages'][$route]['module'];
     if ($module!=='' && empty($state['modules'][$module])) return false;
+    if ($route==='/tienda/' && (!cms_active('/cotizar/',$catalog,$state) ||
+        !cms_active('/soluciones/suministros-industriales/',$catalog,$state))) return false;
     if ($route==='/cobertura/' && empty($state['pages']['/cotizar/']['on'])) return false;
     // Un directorio vacío se retira también de la navegación y del mapa del sitio.
     if (in_array($route,['/sectores/','/guias/'],true)) {
@@ -100,7 +102,7 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
     $experience=cms_active(CMS_EXPERIENCE,$catalog,$state);
     foreach ($xp->query('//*[@data-module]') as $node) {
         $module=$node->getAttribute('data-module');
-        if (empty($state['modules'][$module]) || ($module==='casos' && !$experience)) $remove($node);
+        if (empty($state['modules'][$module]) || ($module==='tienda' && !cms_active('/tienda/',$catalog,$state)) || ($module==='casos' && !$experience)) $remove($node);
     }
     // Cada servicio tiene un solo interruptor para su página, guía, ficha y formulario.
     foreach ($xp->query('//*[@data-service]') as $node) {
@@ -434,20 +436,62 @@ function cms_public(string $path): void {
     echo function_exists('analitica_inyectar') ? analitica_inyectar($html,$path,$mode) : $html;
     exit;
 }
+function cms_channel_help(string $id): void {
+    if ($id==='tienda') {
+        echo '<p class="muted">Activa la sección y su página para mostrar la tienda en Soluciones y Canales. Requiere Cotizar y Suministros industriales. Los clientes pueden preparar una lista para cotización. Los pagos están deshabilitados.</p>'.
+            '<p><a href="'.h(cms_link(['editar'=>'/tienda/']+cms_filters())).'">Revisar página de tienda</a></p>';
+    } elseif ($id==='pulso') {
+        echo '<p class="muted">Activa también la página CI Pulso en la lista de páginas. En Ver borrador, abre CI Pulso en el menú principal. El acceso de clientes requiere una cuenta del portal.</p>'.
+            '<p><a href="'.h(cms_link(['editar'=>'/pulso/']+cms_filters())).'">Revisar página de CI Pulso</a></p>';
+    }
+}
 function cms_stamp(array $head): string {
-    return $head['draft'].'-'.$head['published'];
+    // Tras descartar, los punteros pueden volver a sus valores iniciales.
+    // La última revisión invalida también las pestañas anteriores al borrador.
+    return $head['draft'].'-'.$head['published'].'-'.(int)q('SELECT MAX(id) FROM cms_versions')->fetchColumn();
+}
+function cms_comparable(array $catalog,array $state): array {
+    // Comparar los valores del catálogo actual evita diferencias por orden, por
+    // campos opcionales o por una página nueva que antes no existía y sigue apagada.
+    $result=['modules'=>[],'pages'=>[]];
+    foreach ($catalog['modules'] as $id=>$label) $result['modules'][$id]=!empty($state['modules'][$id]);
+    foreach ($catalog['pages'] as $path=>$entry) {
+        $current=$state['pages'][$path]??[];
+        $page=['on'=>in_array($path,CMS_FIXED,true)||!empty($current['on'])];
+        foreach ($entry['fields'] as $key=>$default) $page['fields'][$key]=$current['fields'][$key]??$default;
+        $result['pages'][$path]=$page;
+    }
+    return $result;
+}
+function cms_close_draft(array $head,bool $discard): void {
+    // Solo se retira el puntero al borrador compartido. Se conservan tanto las
+    // instantáneas históricas como el identificador de la publicación en curso.
+    q('UPDATE cms_head SET draft=published WHERE id=1');
+    audit($discard?'contenido.discard':'contenido.revert','Borrador '.$head['draft'].' · Versión pública '.$head['published']);
 }
 function cms_mutate(array $catalog,string $action): void {
     global $user,$db;
     $publish=in_array($user['role'],['admin','publicador'],true);
-    if (!in_array($action,['modules','page','publish','rollback'],true)) abort_http(400);
-    if (in_array($action,['publish','rollback'],true) && !$publish) abort_http(403);
+    if (!in_array($action,['modules','page','publish','rollback','discard'],true)) abort_http(400);
+    if (in_array($action,['publish','rollback','discard'],true) && !$publish) abort_http(403);
     if (in_array($action,['modules','page'],true) && !in_array($user['role'],['admin','editor'],true)) abort_http(403);
     $db->beginTransaction();
     try {
         $head=cms_head(true);
         if (($_POST['stamp']??'')!==cms_stamp($head)) throw new DomainException('El contenido cambió en otra sesión. Revisa la versión actual antes de guardar.');
+        $pending=$head['draft']!==$head['published'];
+        if (!$pending && in_array($action,['discard','publish'],true)) throw new DomainException('No hay un borrador pendiente.');
+        if ($action==='discard') {
+            if (($_POST['confirmar']??'')!==(string)$head['draft']) throw new DomainException('Confirma que quieres descartar el borrador compartido.');
+            cms_close_draft($head,true);
+            $db->commit();
+            unset($_SESSION['cms_preview']);
+            $_SESSION['flash']='Se descartó el borrador '.$head['draft'].'. Sigue publicada la versión '.$head['published'].'.';
+            return;
+        }
         $state=cms_snapshot((int)$head['draft'],$catalog);
+        $draft=cms_comparable($catalog,$state);
+        $live=$pending?cms_comparable($catalog,cms_snapshot((int)$head['published'],$catalog)):$draft;
         $kind='borrador';
         if ($action==='modules') {
             $selected=$_POST['modules']??[];
@@ -458,7 +502,6 @@ function cms_mutate(array $catalog,string $action): void {
                 if ($on!==!empty($state['modules'][$key])) $changes[]=$label.($on?' activo':' apagado');
                 $state['modules'][$key]=$on;
             }
-            if (!$changes) throw new DomainException('No hay cambios en las secciones.');
             $summary=implode(' · ',$changes);
         } elseif ($action==='page') {
             $path=$_POST['path']??'';
@@ -475,18 +518,31 @@ function cms_mutate(array $catalog,string $action): void {
             $state['pages'][$path]=$page;
             $summary='Edición de '.$entry['name'].($page['on']?'':' · página apagada');
         } elseif ($action==='publish') {
-            if ($head['draft']===$head['published']) throw new DomainException('No hay un borrador pendiente.');
             $kind='publicada';$summary='Publicación del borrador '.$head['draft'];
         } else {
             $id=(int)($_POST['version']??0);
             $state=cms_snapshot($id,$catalog,true);
             $kind='publicada';$summary='Restauración de la versión '.$id;
         }
+        $next=cms_comparable($catalog,$state);
+        if ($kind==='publicada') {
+            if ($next===$live) throw new DomainException('El contenido coincide con la versión pública. No hay nada que publicar.');
+        } elseif ($next===$draft) {
+            $db->commit();
+            $_SESSION['flash']='Los valores ya estaban guardados. No se creó otra versión.';
+            return;
+        } elseif ($next===$live) {
+            cms_close_draft($head,false);
+            $db->commit();
+            unset($_SESSION['cms_preview']);
+            $_SESSION['flash']='El contenido vuelve a coincidir con la versión pública '.$head['published'].'. Se retiró el borrador sin crear otra versión.';
+            return;
+        }
         q('INSERT INTO cms_versions(kind,author_id,created_at,summary,snapshot) VALUES(?,?,UTC_TIMESTAMP(),?,?)',
           [$kind,(int)$user['id'],mb_substr($summary,0,255,'UTF-8'),json_encode($state,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
         $id=(int)$db->lastInsertId();
         // Restaurar una publicación no debe destruir trabajo pendiente de otros editores.
-        $keepDraft=$action==='rollback' && $head['draft']!==$head['published'];
+        $keepDraft=$action==='rollback' && $pending && $draft!==$next && $draft!==$live;
         q('UPDATE cms_head SET draft=?,published=? WHERE id=1',[$keepDraft?$head['draft']:$id,$kind==='publicada'?$id:$head['published']]);
         audit('contenido.'.$action,$id.' · '.$summary);
         $db->commit();
@@ -497,13 +553,123 @@ function cms_mutate(array $catalog,string $action): void {
         throw $e;
     }
 }
+function cms_filters(): array {
+    $filters=[];
+    foreach (['publica','borrador'] as $key) {
+        $value=$_GET[$key]??'';
+        if (in_array($value,['si','no'],true)) $filters[$key]=$value;
+    }
+    return $filters;
+}
+function cms_link(array $params): string {
+    return CMS_BASE.($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):'');
+}
 function cms_begin(string $action,string $stamp): string {
-    return '<form method="post" action="'.CMS_BASE.'">'.csrf().'<input type="hidden" name="stamp" value="'.$stamp.'"><input type="hidden" name="action" value="'.$action.'">';
+    return '<form method="post" action="'.h(cms_link(cms_filters())).'">'.csrf().'<input type="hidden" name="stamp" value="'.$stamp.'"><input type="hidden" name="action" value="'.$action.'">';
+}
+function cms_page_list(array $catalog,array $live,array $draft,array $filters,bool $pending): void {
+    $matches=[];
+    foreach ($catalog['pages'] as $path=>$entry) {
+        // Estado efectivo, incluidas las dependencias de la sección y otras páginas.
+        $public=cms_active($path,$catalog,$live);
+        $preview=cms_active($path,$catalog,$draft);
+        if (isset($filters['publica']) && $public!==($filters['publica']==='si')) continue;
+        if (isset($filters['borrador']) && $preview!==($filters['borrador']==='si')) continue;
+        $matches[$path]=[$public,$preview];
+    }
+    ?>
+    <section class="panel" id="paginas" aria-labelledby="cms-paginas">
+      <h2 id="cms-paginas">Páginas</h2>
+      <p>«Pública» indica si la página está disponible hoy. «Borrador» muestra cómo quedaría al publicar, teniendo en cuenta si su sección está activa.</p>
+      <?php if (!$pending): ?><p class="muted">Sin cambios pendientes, ambos estados coinciden.</p><?php endif; ?>
+      <form class="row cms-filters" method="get" action="<?=CMS_BASE?>#paginas" aria-label="Filtrar páginas">
+        <?php foreach (['publica'=>'Pública','borrador'=>'Borrador'] as $key=>$label): ?>
+          <label><?=h($label)?>
+            <select name="<?=$key?>">
+              <?php foreach ([''=>'Todos','si'=>'Sí','no'=>'No'] as $value=>$text): ?>
+                <option value="<?=$value?>" <?=($filters[$key]??'')===$value?'selected':''?>><?=$text?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+        <?php endforeach; ?>
+        <button>Filtrar páginas</button><a class="button secondary" href="<?=CMS_BASE?>#paginas">Limpiar filtros</a>
+      </form>
+      <p><strong><?=count($matches)?> de <?=count($catalog['pages'])?> páginas</strong></p>
+      <?php if (!$matches): ?><p>Ninguna página coincide con esta combinación. Prueba otro filtro.</p>
+      <?php else: ?>
+      <p class="muted">Inicio, atención, privacidad y condiciones siguen disponibles. Al apagar la cotización se retira también el formulario de cobertura.</p>
+      <div class="grid cms-pages">
+        <?php foreach ($matches as $path=>[$public,$preview]):
+            $changed=$draft['pages'][$path]!==$live['pages'][$path]; ?>
+          <div>
+            <a href="<?=h(cms_link(['editar'=>$path]+$filters))?>"><?=h($catalog['pages'][$path]['name'])?></a>
+            <p class="cms-status">
+              <span class="<?=$public?'is-on':'is-off'?>">Pública · <?=$public?'Sí':'No'?></span>
+              <span class="<?=$preview?'is-on':'is-off'?>">Borrador · <?=$preview?'Sí':'No'?></span>
+              <?php if ($changed||$public!==$preview): ?><strong><?=$changed?'Editada':'Cambio de visibilidad'?></strong><?php endif;?>
+            </p>
+          </div>
+        <?php endforeach;?>
+      </div>
+      <?php endif; ?>
+    </section>
+    <?php
+}
+function cms_review(array $catalog,array $live,array $draft,array $head,string $stamp,bool $publish): void {
+    $version=(int)$head['draft']; ?>
+    <section class="panel cms-review" id="revision">
+      <h2>Borrador <?=$version?></h2>
+      <?php if ($live===$draft): ?>
+        <p>Este borrador coincide con la versión pública. Puedes descartarlo sin publicar otra versión.</p>
+      <?php else: ?>
+        <ul>
+          <?php foreach ($catalog['modules'] as $id=>$label):
+            if ($draft['modules'][$id]===$live['modules'][$id]) continue; ?>
+            <li><?=h($label)?> · <?=$draft['modules'][$id]?'Activar':'Apagar'?>
+              <?php if ($draft['modules'][$id]):
+                $routes=array_keys(array_filter($catalog['pages'],static fn($entry)=>$entry['module']===$id));
+                if ($routes && !array_filter($routes,static fn($route)=>cms_active($route,$catalog,$draft))): ?>
+                  <p class="notice">La sección quedará activa, pero ninguna de sus páginas estará visible.
+                    <a href="<?=h(cms_link(['editar'=>$routes[0]]+cms_filters()))?>">Revisar página y requisitos</a></p>
+                <?php endif;endif; ?>
+            </li>
+          <?php endforeach; foreach ($catalog['pages'] as $path=>$entry):
+            $was=$live['pages'][$path];$now=$draft['pages'][$path];
+            if ($was===$now) continue; ?>
+            <li><strong><?=h($entry['name'])?></strong>
+              <?php if ($was['on']!==$now['on']): ?> · <?=$now['on']?'Activar':'Apagar'?><?php endif;?>
+              <?php foreach ($entry['fields'] as $key=>$default):
+                $old=$was['fields'][$key];$new=$now['fields'][$key];
+                if ($old===$new) continue; ?>
+                <p><?=$key==='title'?'Título':'Introducción'?> · <del><?=h($old)?></del> → <ins><?=h($new)?></ins></p>
+              <?php endforeach;?>
+            </li>
+          <?php endforeach;?>
+        </ul>
+        <?php if ($publish): ?>
+          <?=cms_begin('publish',$stamp)?>
+            <p>Se publicarán todos los cambios del equipo en una nueva versión.</p>
+            <button>Publicar borrador <?=$version?></button>
+          </form>
+        <?php endif; ?>
+      <?php endif; ?>
+      <?php if ($publish): ?>
+        <?=cms_begin('discard',$stamp)?>
+          <label><input type="checkbox" name="confirmar" value="<?=$version?>" required> Confirmo que quiero descartar el borrador <?=$version?> de todo el equipo.</label>
+          <p class="muted">La versión pública <?=(int)$head['published']?>, el historial de publicaciones y las noticias se conservarán.</p>
+          <button class="cms-discard">Descartar borrador <?=$version?></button>
+        </form>
+      <?php else: ?>
+        <p class="muted">Un administrador o publicador puede publicar o descartar el borrador compartido.</p>
+      <?php endif; ?>
+    </section>
+    <?php
 }
 function cms_admin(): void {
     global $user;
     if (!cms_staff()) abort_http(403);
     $catalog=cms_catalog();
+    $filters=cms_filters();
     $edit=in_array($user['role'],['admin','editor'],true);
     $publish=in_array($user['role'],['admin','publicador'],true);
     if ($_SERVER['REQUEST_METHOD']==='POST') {
@@ -512,17 +678,18 @@ function cms_admin(): void {
         if ($action==='preview') {
             $mode=$_POST['mode']??'';
             if (!in_array($mode,['draft','all','off'],true)) abort_http(400);
-            if ($mode==='off') { unset($_SESSION['cms_preview']);redirect_to(CMS_BASE); }
+            if ($mode==='off') { unset($_SESSION['cms_preview']);redirect_to(cms_link($filters)); }
             $_SESSION['cms_preview']=$mode;
             $path=$_POST['path']??'/';
             redirect_to(is_string($path) && isset($catalog['pages'][$path])?$path:'/');
         }
         cms_mutate($catalog,$action);
-        redirect_to(CMS_BASE);
+        redirect_to(cms_link($filters));
     }
     $head=cms_head();$stamp=cms_stamp($head);
-    $draft=cms_snapshot((int)$head['draft'],$catalog);$live=cms_snapshot((int)$head['published'],$catalog);
+    $live=cms_comparable($catalog,cms_snapshot((int)$head['published'],$catalog));
     $pending=$head['draft']!==$head['published'];
+    $draft=$pending?cms_comparable($catalog,cms_snapshot((int)$head['draft'],$catalog)):$live;
     $history=max(1,(int)($_GET['historial']??1));
     $total=(int)q("SELECT COUNT(*) FROM cms_versions WHERE kind='publicada'")->fetchColumn();
     $last=max(1,(int)ceil($total/20));$history=min($history,$last);$offset=20*($history-1);
@@ -531,22 +698,32 @@ function cms_admin(): void {
     ?>
     <section class="panel">
       <h2>Versión pública <?= (int)$head['published'] ?></h2>
-      <p><?= $pending?'Borrador '.(int)$head['draft'].' pendiente de publicación.':'Sin cambios pendientes.' ?> Los borradores son compartidos por el equipo editorial.</p>
+      <p><?=$pending?'Borrador '.(int)$head['draft'].' compartido por el equipo.':'Sin cambios pendientes.'?> Guardar un borrador permite probar cambios en privado.</p>
       <?php if(cms_preview()!==''): ?><p class="notice">Tu sesión está en vista privada. Usa una ventana de incógnito para comparar con el sitio público.</p><?php endif; ?>
       <?=cms_begin('preview',$stamp)?>
       <input type="hidden" name="path" value="<?=h($selected?:'/')?>">
       <div class="row">
-        <button name="mode" value="draft">Ver borrador</button>
+        <?php if (!$selected||cms_active($selected,$catalog,$draft)): ?><button name="mode" value="draft">Ver borrador</button><?php endif;?>
         <button name="mode" value="all" class="secondary">Explorar también las secciones apagadas</button>
         <?php if(cms_preview()!==''):?><button name="mode" value="off" class="secondary">Salir de vista privada</button><?php endif; ?>
       </div></form>
+      <nav class="row" aria-label="Contenido">
+        <?php if ($pending): ?><a href="<?=h(cms_link($filters))?>#revision">Revisar borrador</a><?php endif; ?>
+        <a href="<?=h(cms_link($filters))?>#secciones">Secciones</a>
+        <a href="<?=h(cms_link($filters))?>#paginas">Filtrar páginas</a>
+        <a href="<?=h(cms_link($filters))?>#historial">Historial</a>
+      </nav>
     </section>
     <?php if ($selected!==''):
         $entry=$catalog['pages'][$selected];$page=$draft['pages'][$selected]??[];
         $module=$entry['module']; ?>
-      <p><a href="<?=CMS_BASE?>">← Volver al catálogo</a></p>
+      <p><a href="<?=h(cms_link($filters))?>#paginas">← Volver al catálogo</a></p>
       <section class="panel"><h2><?=h($entry['name'])?></h2><p class="muted"><?=h($selected)?></p>
-      <?php if ($module!==''&&empty($draft['modules'][$module])): ?><p>La sección está apagada. Actívala desde el catálogo para mostrar esta página.</p><?php endif;?>
+      <?php if ($module!==''&&empty($draft['modules'][$module])): ?>
+        <p>La sección está apagada. Actívala desde <a href="<?=h(cms_link($filters))?>#secciones">Secciones</a> para mostrar esta página.</p>
+      <?php elseif (!empty($page['on'])&&!cms_active($selected,$catalog,$draft)): ?>
+        <p class="notice">La página está activa y faltan otras páginas necesarias para mostrarla. Revisa <a href="<?=h(cms_link($filters))?>#secciones">Secciones</a>.</p>
+      <?php endif;?>
       <?=cms_begin('page',$stamp)?>
       <input type="hidden" name="path" value="<?=h($selected)?>">
       <?php if (!in_array($selected,CMS_FIXED,true)): ?>
@@ -558,42 +735,20 @@ function cms_admin(): void {
       <?php endforeach;if ($edit):?><button>Guardar en borrador</button><?php endif;?>
       </form></section>
     <?php return;endif; ?>
-    <section class="panel"><h2>Secciones</h2>
-    <p>Las secciones y páginas nuevas empiezan apagadas. Comprueba la disponibilidad de cada servicio externo antes de activarlo.</p>
-    <?=cms_begin('modules',$stamp)?><div class="grid">
+    <?php if ($pending) cms_review($catalog,$live,$draft,$head,$stamp,$publish); ?>
+    <section class="panel" id="secciones"><h2>Secciones</h2>
+    <p>Las secciones y páginas nuevas empiezan apagadas. Marca lo que quieres mostrar y guarda el borrador antes de revisar cada página.</p>
+    <?=cms_begin('modules',$stamp)?><div class="cms-modules">
     <?php foreach ($catalog['modules'] as $id=>$label): ?>
-        <label><input type="checkbox" name="modules[]" value="<?=h($id)?>" <?=!empty($draft['modules'][$id])?'checked':''?> <?=$edit?'':'disabled'?>> <?=h($label)?> <span class="muted">· <?=!empty($live['modules'][$id])?'visible':'apagada'?> en producción</span></label>
+        <div class="cms-module">
+          <label><input type="checkbox" name="modules[]" value="<?=h($id)?>" <?=!empty($draft['modules'][$id])?'checked':''?> <?=$edit?'':'disabled'?>> <?=h($label)?> <span class="muted"><?=!empty($live['modules'][$id])?'Activa':'Apagada'?> en el sitio público</span></label>
+          <?php cms_channel_help($id); ?>
+        </div>
     <?php endforeach;?></div>
     <?php if ($edit):?><button>Guardar secciones en borrador</button><?php endif;?></form></section>
-    <section class="panel"><h2>Páginas</h2>
-    <p>Inicio, atención, privacidad y condiciones siguen disponibles. Al apagar la cotización se retira también el formulario de cobertura.</p>
-    <div class="grid">
-    <?php foreach ($catalog['pages'] as $path=>$entry):
-        $changed=($draft['pages'][$path]??null)!==($live['pages'][$path]??null); ?>
-      <div><a href="<?=CMS_BASE?>?editar=<?=rawurlencode($path)?>"><?=h($entry['name'])?></a>
-      <p class="muted">Pública · <?=cms_active($path,$catalog,$live)?'sí':'no'?> · Borrador · <?=cms_active($path,$catalog,$draft)?'sí':'no'?><?=$changed?' · Editada':''?></p></div>
-    <?php endforeach;?></div></section>
-    <?php if($pending&&$publish): ?>
-      <section class="panel"><h2>Publicar el borrador <?= (int)$head['draft'] ?></h2>
-      <ul>
-      <?php foreach ($catalog['modules'] as $id=>$label):
-        if (empty($draft['modules'][$id])===empty($live['modules'][$id])) continue; ?>
-        <li><?=h($label)?> · <?=empty($draft['modules'][$id])?'Apagar':'Activar'?></li>
-      <?php endforeach; foreach ($catalog['pages'] as $path=>$entry):
-        $was=$live['pages'][$path]??[];$now=$draft['pages'][$path]??[];
-        if ($was===$now) continue; ?>
-        <li><strong><?=h($entry['name'])?></strong>
-        <?php if (empty($was['on'])!==empty($now['on'])): ?> · <?=empty($now['on'])?'Apagar':'Activar'?><?php endif;?>
-        <?php foreach ($entry['fields'] as $key=>$default):
-            $old=$was['fields'][$key]??$default;$new=$now['fields'][$key]??$default;
-            if ($old===$new) continue; ?>
-            <p><?=$key==='title'?'Título':'Introducción'?> · <del><?=h($old)?></del> → <ins><?=h($new)?></ins></p>
-        <?php endforeach;?></li>
-      <?php endforeach;?></ul>
-      <?=cms_begin('publish',$stamp)?><p>Se aplicarán todas las ediciones pendientes, incluidas las de otros editores.</p>
-      <button>Publicar versión <?= (int)$head['draft'] ?></button></form></section>
-    <?php endif;?>
-    <section class="panel"><h2>Historial de publicación</h2>
+    <?php cms_page_list($catalog,$live,$draft,$filters,$pending); ?>
+    <section class="panel" id="historial"><h2>Historial de publicación</h2>
+      <p>Aquí se muestran solo las versiones publicadas. Un borrador descartado se registra en Actividad.</p>
       <p>Restaurar publica otra vez los textos y estados de una versión. Los archivos y el diseño se administran desde el repositorio.</p>
       <?php foreach (q("SELECT id,created_at,summary FROM cms_versions WHERE kind='publicada' ORDER BY id DESC LIMIT 20 OFFSET ".$offset)->fetchAll() as $row): ?>
       <div class="row"><p><strong>Versión <?= (int)$row['id']?></strong> · <?=h($row['summary'])?> · <?=h($row['created_at'])?> UTC</p>
@@ -604,9 +759,9 @@ function cms_admin(): void {
       <?php endif;?></div>
       <?php endforeach; ?>
       <?php if($last>1):?><nav class="row" aria-label="Historial">
-      <?php if($history>1):?><a href="?historial=<?=$history-1?>">Más recientes</a><?php endif;?>
+      <?php if($history>1):?><a href="<?=h(cms_link($filters+['historial'=>$history-1]))?>#historial">Más recientes</a><?php endif;?>
       <span><?=$history?> de <?=$last?></span>
-      <?php if($history<$last):?><a href="?historial=<?=$history+1?>">Más antiguas</a><?php endif;?>
+      <?php if($history<$last):?><a href="<?=h(cms_link($filters+['historial'=>$history+1]))?>#historial">Más antiguas</a><?php endif;?>
       </nav><?php endif;?>
     </section>
     <?php

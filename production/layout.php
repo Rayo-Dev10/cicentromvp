@@ -39,7 +39,7 @@ function layout_start($title): void {
     ?><!doctype html><html lang="es-CO"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#231e5c"><title><?=$training?'Pruebas · ':''?><?=h($title)?> | <?=$brand?></title>
-    <link rel="icon" href="/assets/marca.webp"><link rel="stylesheet" href="/assets/console.css?v=270101b">
+    <link rel="icon" href="/assets/marca.webp"><link rel="stylesheet" href="/assets/console.css?v=270101d">
     <?php if($path==='/entregas'): ?><link rel="stylesheet" href="/assets/pulso/dashboard.css?v=261230d"><script src="/assets/pulso/dashboard.js?v=261230d" defer></script><?php endif; ?>
     <?php if($path==='/admin/analitica'): ?><link rel="stylesheet" href="/assets/mapa.css?v=270101m"><?php endif; ?>
     <?php if($path==='/admin/inteligencia'): ?><link rel="stylesheet" href="/assets/inteligencia.css?v=270101o"><?php endif; ?>

@@ -25,7 +25,7 @@ PORTAFOLIO = {
         'relacionadas': ['almacenamiento', 'calidad', 'respaldo'],
         'sectores': ['mineria', 'infraestructura', 'obra-civil', 'agro'],
         'imagen': 'maquina',
-        'alt': 'Operario junto a una excavadora durante el abastecimiento en obra',
+        'alt': 'Excavadora amarilla en un frente de obra',
         'meta': 'Compara el suministro de ACPM a boca de máquina y a tanque. Puedes combinar ambas modalidades en una cotización y revisar los galones por destino.',
     },
     'almacenamiento': {
@@ -52,7 +52,7 @@ PORTAFOLIO = {
         'relacionadas': ['mantenimiento', 'acpm', 'microfiltracion'],
         'sectores': ['industria', 'transporte', 'energia', 'infraestructura'],
         'imagen': 'tanque',
-        'alt': 'Tanques horizontales con plataformas de acceso en una instalación industrial',
+        'alt': 'Tanques de almacenamiento y tuberías en una instalación industrial',
         'meta': 'Consulta el diseño y montaje de tanques de combustible o la adecuación de una estación industrial. Evalúa la capacidad según el consumo y la reposición.',
     },
     'mantenimiento': {
@@ -79,7 +79,7 @@ PORTAFOLIO = {
         'relacionadas': ['suministros', 'lubricantes', 'almacenamiento'],
         'sectores': ['mineria', 'industria', 'avicola', 'comercio'],
         'imagen': 'linea-mantenimiento',
-        'alt': 'Técnico revisando un manómetro en una instalación industrial',
+        'alt': 'Inspección de tuberías de gran diámetro en una planta industrial',
         'meta': 'Programa una revisión preventiva o consulta una reparación industrial. Describe la falla, el equipo afectado y el tiempo disponible para intervenirlo.',
     },
     'respaldo': {
@@ -106,7 +106,7 @@ PORTAFOLIO = {
         'relacionadas': ['almacenamiento', 'mantenimiento', 'calidad'],
         'sectores': ['telecomunicaciones', 'avicola', 'comercio', 'energia'],
         'imagen': 'campo-energia',
-        'alt': 'Grupo electrógeno instalado en el cuarto de equipos de una planta',
+        'alt': 'Grupo electrógeno diésel para el respaldo de un centro de datos',
         'meta': 'Prepara el respaldo eléctrico de tu sede ante cortes, pruebas o paradas de planta. Consulta opciones de generador o reposición de ACPM para tu equipo.',
     },
     'solar': {
@@ -133,7 +133,7 @@ PORTAFOLIO = {
         'relacionadas': ['respaldo', 'mantenimiento'],
         'sectores': ['agro', 'industria', 'comercio', 'avicola'],
         'imagen': 'linea-solar',
-        'alt': 'Paneles fotovoltaicos sobre la cubierta de una planta industrial',
+        'alt': 'Personal de mantenimiento sobre una cubierta de paneles solares',
         'meta': 'Solicita una evaluación fotovoltaica para tu empresa. Reúne el consumo mensual en kWh, los horarios de operación y el área disponible en cada sede.',
     },
     'urea': {
@@ -160,7 +160,7 @@ PORTAFOLIO = {
         'relacionadas': ['lubricantes', 'suministros'],
         'sectores': ['transporte', 'infraestructura', 'obra-civil', 'mineria'],
         'imagen': 'linea-urea',
-        'alt': 'Envases de producto listos para su distribución en un patio de carga',
+        'alt': 'Contenedores industriales con jaula metálica sobre estibas para el manejo de líquidos',
         'meta': 'Cotiza urea automotriz por litros y presentación. Agrupa los vehículos según la especificación del fabricante y define las cantidades por taller.',
     },
     'lubricantes': {
@@ -187,7 +187,7 @@ PORTAFOLIO = {
         'relacionadas': ['mantenimiento', 'suministros', 'urea'],
         'sectores': ['agro', 'transporte', 'mineria', 'industria'],
         'imagen': 'linea-lubricantes',
-        'alt': 'Aceite sobre los engranajes de un equipo industrial',
+        'alt': 'Detalle de dos engranajes industriales lubricados',
         'meta': 'Solicita una cotización de lubricantes para maquinaria y flotas. Indica el modelo, el componente y la especificación de cada referencia del taller.',
     },
     'microfiltracion': {
@@ -214,7 +214,7 @@ PORTAFOLIO = {
         'relacionadas': ['calidad', 'almacenamiento', 'mantenimiento'],
         'sectores': ['energia', 'telecomunicaciones', 'industria', 'comercio'],
         'imagen': 'linea-microfiltracion',
-        'alt': 'Cartucho filtrante y carcasa de un filtro industrial',
+        'alt': 'Conjunto de filtros y manómetro en un equipo industrial',
         'meta': 'Consulta si conviene microfiltrar el combustible de tu tanque. Indica el volumen almacenado y los controles previos para acordar cómo revisar el resultado.',
     },
     'suministros': {
@@ -241,7 +241,7 @@ PORTAFOLIO = {
         'relacionadas': ['lubricantes', 'urea', 'mantenimiento'],
         'sectores': ['transporte', 'obra-civil', 'comercio', 'telecomunicaciones'],
         'imagen': 'linea-suministros',
-        'alt': 'Manguera, acoples y pistola para una estación de servicio',
+        'alt': 'Pistola y manguera para el suministro de combustible',
         'meta': 'Cotiza insumos y consumibles para estaciones de servicio. Indica referencias, unidades y cantidades para organizar la reposición por punto de entrega.',
     },
     'calidad': {
@@ -267,7 +267,7 @@ PORTAFOLIO = {
         'relacionadas': ['acpm', 'microfiltracion', 'almacenamiento'],
         'sectores': ['infraestructura', 'energia', 'avicola', 'mineria'],
         'imagen': 'linea-calidad',
-        'alt': 'Inspección visual de una muestra de combustible',
+        'alt': 'Matraces de laboratorio con muestras de líquido ámbar',
         'meta': 'Consulta cómo se revisan la transparencia y la presencia de agua al recibir combustible. Acuerda con Comercial qué soporte necesitas por remisión.',
     },
     'formacion': {
@@ -294,7 +294,7 @@ PORTAFOLIO = {
         'relacionadas': ['calidad', 'mantenimiento'],
         'sectores': ['obra-civil', 'agro', 'telecomunicaciones', 'avicola'],
         'imagen': 'linea-formacion',
-        'alt': 'Grupo de trabajo en una capacitación sobre equipos de bombeo',
+        'alt': 'Dos personas con chaleco reflectivo revisan una tarea en una terminal de carga',
         'meta': 'Consulta capacitación por turnos para recibir combustible, revisar remisiones e informar diferencias. Define actividades para Operaciones y Almacén.',
     },
 }

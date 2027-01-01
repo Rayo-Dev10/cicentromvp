@@ -59,6 +59,8 @@ function analitica_inyectar(string $html,string $path,string $mode=''): string {
         || an_bot_or_optout() || ($_SERVER['REQUEST_METHOD']??'')!=='GET'
         || http_response_code()>=400 || empty($cfg['key'])) return $html;
     try {
+        // La firma semanal del mapa cambia sin que se modifique el diseño.
+        $plantilla=$html;
         if (function_exists('mapa_inyectar')) $html=mapa_inyectar($html,$path,$mode);
         $cfgAn=an_config();
         if (empty($cfgAn['enabled'])) return $html;
@@ -72,7 +74,7 @@ function analitica_inyectar(string $html,string $path,string $mode=''): string {
             $zones=['principal'];
         }
         if (!$zones || count($zones)>128 || !str_contains($out,'</body>')) return $html;
-        $layout=substr(hash('sha256',AN_VERSION."\n".$out),0,12);
+        $layout=substr(hash('sha256',AN_VERSION."\n".$plantilla),0,12);
         $payload=base64_encode(json_encode([(int)$cfgAn['revision'],time()+3600,bin2hex(random_bytes(16)),
             $path,$layout,$zones],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES));
         $token=$payload.'.'.an_sign($payload);

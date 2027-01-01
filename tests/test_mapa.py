@@ -103,6 +103,22 @@ if($path==='/api/mapa') mapa_api();
                 self.assertTrue(page.locator('.mapa').evaluate('e=>e.scrollWidth<=e.clientWidth+1'))
             browser.close()
 
+    def test_disenio_estable_al_rotar_mapa(self):
+        # La autorización semanal del mapa cambia sin rediseñar la página.
+        self.sql(SQL+"$db->exec('DROP TABLE IF EXISTS web_heat,web_metrics,web_measurement');")
+        self.addCleanup(self.sql,SQL+"$db->exec('DROP TABLE IF EXISTS web_heat,web_metrics,web_measurement');")
+        self.action=base.Analitica.action.__get__(self)
+        base.Analitica.activate(self)
+        def lectura():
+            page=self.req('/')[1]
+            ticket=re.search('data-ticket="([^"]+)"',page)[1]
+            return re.search('data-mapa="([^"]+)"',page)[1],json.loads(base64.b64decode(ticket.split('.')[0]))[4]
+        t1,d1=lectura()
+        self.sql(SQL+'q("UPDATE mapa_control SET revision=revision+1");')
+        t2,d2=lectura()
+        self.assertNotEqual(t1,t2)
+        self.assertEqual(d1,d2)
+
     def test_signed_input(self):
         token=self.ticket()
         self.assertEqual(token,self.ticket())

@@ -30,9 +30,9 @@ def package(out,site,portal,pqr,settings=False,index=False):
             for module in ('noticias','analitica'):
                 shutil.copy2(SRC/(module+'.sql'),app)
             shutil.copy2(SRC/'migrations/lead_attribution.sql',app)
-            files+=['mapa','inteligencia','inteligencia_metricas','ic_fuentes','ic_diario','gsc_oauth','search_console']
+            files+=['pagos_tienda','mapa','inteligencia','inteligencia_metricas','ic_fuentes','ic_diario','gsc_oauth','search_console']
             files+=['noticias','edicion','propuestas','analitica','cms','leads','aviso','notificar','pqrs']
-            subprocess.run([sys.executable,'-B',str(ROOT/'build.py'),'--live','--host',site,'--portal',portal,
+            subprocess.run([sys.executable,'-B',str(ROOT/'build.py'),'--live','--tienda-cms','--host',site,'--portal',portal,
                             '--pqr-url',pqr,'--out',str(app/'pages')],check=True)
             assets=app/'pages/assets'
             (web/'assets').mkdir()

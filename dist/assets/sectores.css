@@ -24,12 +24,21 @@
 .si-item:hover img{transform:scale(1.036)}
 .si-item:hover .ic{transform:translateX(4px)}
 .si-item:hover :is(h2,h3),.si-service:hover{color:var(--cherry)}
-.si-rail{margin-top:34px}
+.si-rail{display:flex;flex-direction:column;margin-top:34px}
 .si-track{display:flex;scroll-snap-type:x mandatory;overflow-x:auto;scroll-padding-inline:5px;padding:6px 5px 12px;margin:0 -5px;scrollbar-width:thin;scrollbar-color:#aab0c6 transparent}
 .si-track .si-item{scroll-snap-align:start;flex:0 0 calc((100% - 2 * var(--gap))/3)}
-.si-nav{justify-content:flex-end;margin-top:12px}
+.si-nav{order:1;justify-content:flex-end;margin-top:12px}
+.si-track[data-loop]{scroll-snap-type:none;overflow-anchor:none;scrollbar-width:none}
+.si-track[data-loop]::-webkit-scrollbar{display:none}
+.si-nav .si-play{width:auto;min-width:108px;padding:0 16px;font-size:.9rem}
+.si-play::before{content:"";width:9px;height:13px;border-inline:3px solid currentColor;display:block}
+.si-nav .si-play{display:flex;justify-content:center;gap:10px}
+.si-play[data-paused]::before{border:6px solid transparent;border-left:10px solid currentColor;width:0;height:0;margin-right:-6px}
+.si-track:focus-visible,.si-nav button:focus-visible{outline-offset:3px}
+@media print{.si-rail,.si-track{display:block;overflow:visible}.si-track .si-item{margin:1em 0}}
+
 .si-nav button{padding:0;width:44px;display:grid;place-items:center}
-.si-nav button:first-child{transform:rotate(180deg)}
+.si-nav .si-prev{transform:rotate(180deg)}
 .si-nav button:disabled{color:#a7acb8;border-color:#dce0ec;cursor:auto}
 .si-top,.si-plan,.si-list,.si-answers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(36px,5vw,90px)}
 .si-top{padding:clamp(28px,3.25vw,65px) 0 clamp(42px,5.5vw,90px)}

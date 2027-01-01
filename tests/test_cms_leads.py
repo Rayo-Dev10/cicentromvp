@@ -258,7 +258,9 @@ $pdo->prepare("UPDATE leads SET next_notice=UTC_TIMESTAMP() WHERE reference=?")-
         self.change('rollback',version=1)
         catalog=json.loads((Path(self.work.name)/'pages/catalog.json').read_text())
         for path in catalog['pages']:
-            if path!='/pulso/':
+            if path in ('/pulso/','/tienda/'):
+                self.assertEqual(self.req(path)[0],404,path)
+            else:
                 status,html=self.req(path)
                 self.assertEqual(status,200,path)
                 self.assertIn('<h1>',html)

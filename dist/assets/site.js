@@ -86,21 +86,75 @@
    sync();
  }
  const rail=document.querySelector('.si-rail');
- if(rail){
+ if(rail && rail.querySelector('.si-play')){
    const track=rail.querySelector('.si-track'),nav=rail.querySelector('.si-nav');
-   const [back,next]=nav.querySelectorAll('button');
-   const update=()=>{
-     const last=track.scrollWidth-track.clientWidth;
-     nav.hidden=last<3;
-     back.disabled=track.scrollLeft<=2;
-     next.disabled=track.scrollLeft>=last-2;
+   const play=nav.querySelector('.si-play'),motion=matchMedia('(prefers-reduced-motion: reduce)');
+   const cards=Array.from(track.children);
+   // Mezcla local por visita. El directorio y los enlaces originales se conservan.
+   for(let i=cards.length-1;i>0;i--){
+     const j=Math.floor(Math.random()*(i+1));
+     [cards[i],cards[j]]=[cards[j],cards[i]];
+   }
+   // Desactivar el anclaje antes de reordenar evita seguir la tarjeta anterior.
+   track.setAttribute("data-loop","");
+   track.replaceChildren(...cards);
+   track.scrollLeft=0;
+   let enabled=!motion.matches,inView=!('IntersectionObserver' in window),hover=false;
+   let step=0,end=0,frame=0,prev=0,x=0;
+   const tick=time=>{
+     // Reutilizar cada enlace evita copias en el foco y en los lectores de pantalla.
+     x+=Math.min(70,prev?time-prev:0)*.023;
+     prev=time;
+     if(x>=Math.min(step,end)){
+       track.append(track.firstElementChild);
+       x-=Math.min(step,end);
+     }
+     track.scrollLeft=x;
+     frame=requestAnimationFrame(tick);
    };
-   for(const [button,offset] of [[back,-1],[next,1]])button.addEventListener('click',()=>{
-     track.scrollBy({left:offset*track.clientWidth*.9,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-   });
-   track.addEventListener('scroll',update,{passive:true});
-   window.addEventListener('resize',update);
-   update();
+   const sync=()=>{
+     cancelAnimationFrame(frame);
+     frame=prev=0;
+     play.textContent=enabled?'Pausar':'Reproducir';
+     play.setAttribute('aria-label',play.textContent+' el recorrido de sectores');
+     play.toggleAttribute('data-paused',!enabled);
+     track.toggleAttribute('data-loop',!nav.hidden);
+     if(!enabled||nav.hidden||!inView||hover||document.hidden||step<=0||end<=0)return;
+     x=track.scrollLeft;
+     frame=requestAnimationFrame(tick);
+   };
+   const measure=()=>{
+     const [a,b]=track.children;
+     step=b?b.getBoundingClientRect().left-a.getBoundingClientRect().left:0;
+     end=track.scrollWidth-track.clientWidth;
+     nav.hidden=step<=0||end<3;
+     sync();
+   };
+   const stop=()=>{if(enabled){enabled=false;sync()}};
+   play.addEventListener('click',()=>{enabled=!enabled;sync()});
+   for(const [button,dir] of [[nav.querySelector('.si-prev'),-1],[nav.querySelector('.si-next'),1]]){
+     button.addEventListener('click',()=>{
+       stop();
+       const cur=track.scrollLeft;
+       const to=dir>0?(cur>=end-2?0:(Math.floor((cur+2)/step)+1)*step)
+                     :(cur<=2?end:(Math.ceil((cur-2)/step)-1)*step);
+       track.scrollTo({left:Math.max(0,Math.min(end,to)),behavior:motion.matches?'instant':'smooth'});
+     });
+   }
+   track.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;sync()}});
+   track.addEventListener('pointerleave',()=>{hover=false;sync()});
+   track.addEventListener('focusin',stop);
+   track.addEventListener('pointerdown',stop,{passive:true});
+   track.addEventListener('wheel',event=>{if(event.deltaX||event.shiftKey)stop()},{passive:true});
+   rail.addEventListener('keydown',event=>{if(event.key==='Tab')stop()});
+   motion.addEventListener('change',event=>{if(event.matches)stop()});
+   document.addEventListener('visibilitychange',sync);
+   if('IntersectionObserver' in window){
+     new IntersectionObserver(entries=>{inView=entries.at(-1).isIntersecting;sync()}).observe(track);
+   }
+   if('ResizeObserver' in window)new ResizeObserver(measure).observe(track);
+   else window.addEventListener('resize',measure);
+   measure();
  }
  const filters=document.querySelector('.si-filter');
  if(filters){

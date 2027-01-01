@@ -1,0 +1,442 @@
+[
+  {
+    "ruta": "dist/assets/sector-mineria.webp",
+    "titulo": "Caterpillar haul truck in rocky quarry",
+    "autor": "omid roshan",
+    "fuente": "https://unsplash.com/photos/caterpillar-haul-truck-in-rocky-quarry-Evss0Whf5OI",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Camión de acarreo en una cantera a cielo abierto"
+  },
+  {
+    "ruta": "dist/assets/sector-infraestructura.webp",
+    "titulo": "Red road rollers and paver working on new asphalt road",
+    "autor": "Wolfgang Weiser",
+    "fuente": "https://unsplash.com/photos/red-road-rollers-and-paver-working-on-new-asphalt-road-jO5PYBWuVIA",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Rodillos compactadores sobre un tramo de carretera recién asfaltado"
+  },
+  {
+    "ruta": "dist/assets/sector-industria.webp",
+    "titulo": "Vast industrial complex with pipes, tanks, and buildings",
+    "autor": "Hazel J",
+    "fuente": "https://unsplash.com/photos/vast-industrial-complex-with-pipes-tanks-and-buildings-9KeG7W4cI5U",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Planta industrial con torres de proceso y tuberías"
+  },
+  {
+    "ruta": "dist/assets/sector-obra-civil.webp",
+    "titulo": "Cat Excavator",
+    "autor": "Bill Jacobus",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Cat_Excavator.jpg",
+    "licencia": "CC BY 2.0",
+    "licencia_url": "https://creativecommons.org/licenses/by/2.0/",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Excavadora de orugas durante un movimiento de tierras"
+  },
+  {
+    "ruta": "dist/assets/sector-agro.webp",
+    "titulo": "Green tractor plowing a field with crops",
+    "autor": "Konstantinos Papadopoulos",
+    "fuente": "https://unsplash.com/photos/green-tractor-plowing-a-field-with-crops-mxEhoTCX-tE",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Tractor con implemento agrícola en la preparación del suelo"
+  },
+  {
+    "ruta": "dist/assets/sector-avicola.webp",
+    "titulo": "Red chicken barn Canada",
+    "autor": "Chicken Farmers of Canada",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Red_chicken_barn_Canada.jpg",
+    "licencia": "CC BY 2.0",
+    "licencia_url": "https://creativecommons.org/licenses/by/2.0/",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Galpón avícola con silos de alimento al pie de una montaña"
+  },
+  {
+    "ruta": "dist/assets/sector-transporte.webp",
+    "titulo": "Parked trucks",
+    "autor": "Marcin Jozwiak",
+    "fuente": "https://unsplash.com/photos/parked-trucks-kGoPcmpPT7c",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Vista aérea de remolques alineados en dos zonas de carga"
+  },
+  {
+    "ruta": "dist/assets/sector-energia.webp",
+    "titulo": "Electrical transformer in power substation",
+    "autor": "American Public Power Association",
+    "fuente": "https://unsplash.com/photos/electrical-transformer-in-power-substation-VuR4oHZ3ucc",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Transformador de potencia en una subestación eléctrica"
+  },
+  {
+    "ruta": "dist/assets/sector-telecomunicaciones.webp",
+    "titulo": "A group of cell towers sitting on top of a mountain",
+    "autor": "Jürgen Scheeff",
+    "fuente": "https://unsplash.com/photos/a-group-of-cell-towers-sitting-on-top-of-a-mountain--69h_-lbgEY",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Torres con antenas de telecomunicaciones en la cima de una montaña"
+  },
+  {
+    "ruta": "dist/assets/sector-comercio.webp",
+    "titulo": "Modern shopping mall with glass facade",
+    "autor": "ModernShoot",
+    "fuente": "https://unsplash.com/photos/modern-shopping-mall-with-glass-facade-r4nxG8SEtuA",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Fachada de un centro comercial con ventanales y zona peatonal"
+  },
+  {
+    "ruta": "dist/assets/campo-industria.webp",
+    "titulo": "Industrial storage tanks near forested hillside",
+    "autor": "Red Shuheart",
+    "fuente": "https://unsplash.com/photos/industrial-storage-tanks-near-forested-hillside-pPMXq52Tqgc",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Tanques de almacenamiento de una instalación industrial junto a una ladera"
+  },
+  {
+    "ruta": "dist/assets/campo-obra-civil.webp",
+    "titulo": "Iveco Trakker truck",
+    "autor": "Iveco Russia",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Iveco_Trakker_truck.jpg",
+    "licencia": "CC BY 2.0",
+    "licencia_url": "https://creativecommons.org/licenses/by/2.0/",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Camión mezclador de concreto"
+  },
+  {
+    "ruta": "dist/assets/campo-agro.webp",
+    "titulo": "Combine harvester working in a golden rice field",
+    "autor": "The Manh",
+    "fuente": "https://unsplash.com/photos/combine-harvester-working-in-a-golden-rice-field-FuLGc7_JyAY",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Cosechadora en un arrozal"
+  },
+  {
+    "ruta": "dist/assets/campo-avicola.webp",
+    "titulo": "Flock of chickens",
+    "autor": "Sophie Mikat",
+    "fuente": "https://unsplash.com/photos/flock-of-chickens-xD-d18uQwUI",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Aves en el interior de un galpón con cubierta curva"
+  },
+  {
+    "ruta": "dist/assets/campo-transporte.webp",
+    "titulo": "Cargo truck on wet mountain road",
+    "autor": "Zoshua Colah",
+    "fuente": "https://unsplash.com/photos/cargo-truck-on-wet-mountain-road-AFjq-iE88Q4",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Camión de carga en una carretera de montaña con pavimento mojado"
+  },
+  {
+    "ruta": "dist/assets/campo-energia.webp",
+    "titulo": "Power generator of a hospital data center",
+    "autor": "Mikael Häggström",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Power_generator_of_a_hospital_data_center.jpg",
+    "licencia": "CC0 1.0",
+    "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Grupo electrógeno diésel para el respaldo de un centro de datos"
+  },
+  {
+    "ruta": "dist/assets/campo-telecomunicaciones.webp",
+    "titulo": "Cellular tower with metal antennas",
+    "autor": "iridial",
+    "fuente": "https://unsplash.com/photos/cellular-tower-with-metal-antennas-luBHuplsdAY",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Paneles de antena instalados en una torre de telefonía móvil"
+  },
+  {
+    "ruta": "dist/assets/campo-comercio.webp",
+    "titulo": "A semi truck is parked in front of a warehouse",
+    "autor": "Mitchell Orr",
+    "fuente": "https://unsplash.com/photos/a-semi-truck-is-parked-in-front-of-a-warehouse-D33wtHMIIjc",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Semirremolque en la zona de carga de una bodega"
+  },
+  {
+    "ruta": "dist/assets/excavacion.webp",
+    "titulo": "A yellow excavator on a hill with a blue sky in the background",
+    "autor": "Built Robotics",
+    "fuente": "https://unsplash.com/photos/a-yellow-excavator-on-a-hill-with-a-blue-sky-in-the-background-zmW-UG2OX_M",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Excavadora a contraluz en un frente de movimiento de tierras"
+  },
+  {
+    "ruta": "dist/assets/mina.webp",
+    "titulo": "Red excavator in stone quarry",
+    "autor": "Danish Puri",
+    "fuente": "https://unsplash.com/photos/red-excavator-in-stone-quarry-p1DGSx27EEQ",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP.",
+    "alt": "Excavadora y camiones en una explotación a cielo abierto"
+  },
+  {
+    "ruta": "dist/assets/viaducto.webp",
+    "titulo": "La estampilla",
+    "autor": "Edgar Jiménez",
+    "fuente": "https://commons.wikimedia.org/wiki/File:La_estampilla.jpg",
+    "licencia": "CC BY-SA 2.0",
+    "licencia_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP. Adaptación bajo la misma licencia.",
+    "alt": "Viaductos de La Estampilla a la entrada de Manizales, Caldas"
+  },
+  {
+    "ruta": "dist/assets/familia-energia.webp",
+    "autor": "Soren H",
+    "fuente": "https://unsplash.com/photos/solar-panels-on-a-roof-omfN1pW-n2Y",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 800 × 400 px.",
+    "alt": "Paneles fotovoltaicos bajo el cielo azul",
+    "titulo": "Solar panels under bright blue sky"
+  },
+  {
+    "ruta": "dist/assets/familia-energia-movil.webp",
+    "autor": "Soren H",
+    "fuente": "https://unsplash.com/photos/solar-panels-on-a-roof-omfN1pW-n2Y",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 280 × 140 px.",
+    "alt": "Paneles fotovoltaicos bajo el cielo azul",
+    "titulo": "Solar panels under bright blue sky"
+  },
+  {
+    "ruta": "dist/assets/familia-equipo.webp",
+    "autor": "Julia Koblitz",
+    "fuente": "https://unsplash.com/photos/scientist-using-pipette-with-test-tubes-in-lab-RlOAwXt2fEA",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 800 × 400 px.",
+    "alt": "Profesional con guantes que utiliza una micropipeta en el laboratorio",
+    "titulo": "Scientist using pipette with test tubes in lab"
+  },
+  {
+    "ruta": "dist/assets/familia-equipo-movil.webp",
+    "autor": "Julia Koblitz",
+    "fuente": "https://unsplash.com/photos/scientist-using-pipette-with-test-tubes-in-lab-RlOAwXt2fEA",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 280 × 140 px.",
+    "alt": "Profesional con guantes que utiliza una micropipeta en el laboratorio",
+    "titulo": "Scientist using pipette with test tubes in lab"
+  },
+  {
+    "ruta": "dist/assets/familia-instalaciones.webp",
+    "autor": "Jahhid Fitrah Alamsyah",
+    "fuente": "https://unsplash.com/photos/pipes-and-valves-are-lined-up-in-a-factory-GyRkBmeH1Tc",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 800 × 400 px.",
+    "alt": "Válvula y tuberías de una instalación industrial",
+    "titulo": "Pipes and valves are lined up in a factory"
+  },
+  {
+    "ruta": "dist/assets/familia-instalaciones-movil.webp",
+    "autor": "Jahhid Fitrah Alamsyah",
+    "fuente": "https://unsplash.com/photos/pipes-and-valves-are-lined-up-in-a-factory-GyRkBmeH1Tc",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 280 × 140 px.",
+    "alt": "Válvula y tuberías de una instalación industrial",
+    "titulo": "Pipes and valves are lined up in a factory"
+  },
+  {
+    "ruta": "dist/assets/familia-productos.webp",
+    "autor": "Yusuf Onuk",
+    "fuente": "https://unsplash.com/photos/industrial-rubber-hoses-with-metallic-ends-zxT-Pakjddk",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 800 × 400 px.",
+    "alt": "Extremos de mangueras industriales apiladas",
+    "titulo": "Industrial rubber hoses with metallic ends"
+  },
+  {
+    "ruta": "dist/assets/familia-productos-movil.webp",
+    "autor": "Yusuf Onuk",
+    "fuente": "https://unsplash.com/photos/industrial-rubber-hoses-with-metallic-ends-zxT-Pakjddk",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 280 × 140 px.",
+    "alt": "Extremos de mangueras industriales apiladas",
+    "titulo": "Industrial rubber hoses with metallic ends"
+  },
+  {
+    "ruta": "dist/assets/linea-calidad.webp",
+    "autor": "Monique Caraballo",
+    "fuente": "https://unsplash.com/photos/three-beakers-with-yellow-liquid-on-wooden-board-GgPzienV-54",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px.",
+    "alt": "Matraces de laboratorio con muestras de líquido ámbar",
+    "titulo": "Three beakers with yellow liquid on wooden board"
+  },
+  {
+    "ruta": "dist/assets/linea-formacion.webp",
+    "autor": "Haris Illahi",
+    "fuente": "https://unsplash.com/photos/two-workers-in-hard-hats-discuss-plans-near-shipping-containers-V89PqZteK-k",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px.",
+    "alt": "Dos personas con chaleco reflectivo revisan una tarea en una terminal de carga",
+    "titulo": "Two workers in hard hats discuss plans near shipping containers"
+  },
+  {
+    "ruta": "dist/assets/linea-lubricantes.webp",
+    "autor": "Jean Woloszczyk",
+    "fuente": "https://unsplash.com/photos/two-large-greasy-gears-meshed-together-in-machinery-nD4ksN4atMg",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px.",
+    "alt": "Detalle de dos engranajes industriales lubricados",
+    "titulo": "Two large, greasy gears meshed together in machinery"
+  },
+  {
+    "ruta": "dist/assets/linea-mantenimiento.webp",
+    "autor": "xing bowen",
+    "fuente": "https://unsplash.com/photos/worker-inspects-large-metal-pipes-in-factory-XZVHCe9B2wY",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px.",
+    "alt": "Inspección de tuberías de gran diámetro en una planta industrial",
+    "titulo": "Worker inspects large metal pipes in factory"
+  },
+  {
+    "ruta": "dist/assets/linea-microfiltracion.webp",
+    "autor": "Hans Westbeek",
+    "fuente": "https://unsplash.com/photos/close-up-of-industrial-machinery-with-gauges-and-filters-GRDX1pKv6ns",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px. Corrección de luminosidad y contraste.",
+    "alt": "Conjunto de filtros y manómetro en un equipo industrial",
+    "titulo": "Close-up of industrial machinery with gauges and filters"
+  },
+  {
+    "ruta": "dist/assets/linea-solar.webp",
+    "autor": "Kuyune",
+    "fuente": "https://unsplash.com/photos/workers-cleaning-industrial-solar-panels-frk6-7ntjew",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px.",
+    "alt": "Personal de mantenimiento sobre una cubierta de paneles solares",
+    "titulo": "Workers cleaning industrial solar panels"
+  },
+  {
+    "ruta": "dist/assets/linea-suministros.webp",
+    "autor": "Marek Studzinski",
+    "fuente": "https://unsplash.com/photos/a-man-pumping-gas-into-a-car-at-a-gas-station-OkDuyuQAPv4",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px.",
+    "alt": "Pistola y manguera para el suministro de combustible",
+    "titulo": "A man pumping gas into a car at a gas station"
+  },
+  {
+    "ruta": "dist/assets/linea-urea.webp",
+    "autor": "Cjp24",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Intermediate_bulk_containers.jpg",
+    "licencia": "CC BY-SA 3.0",
+    "licencia_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 762 × 506 px. Esta adaptación conserva la licencia CC BY-SA 3.0.",
+    "alt": "Contenedores industriales con jaula metálica sobre estibas para el manejo de líquidos",
+    "titulo": "Intermediate bulk containers"
+  },
+  {
+    "ruta": "dist/assets/maquina.webp",
+    "autor": "Defrino Maasy",
+    "fuente": "https://unsplash.com/photos/a-yellow-excavator-digging-in-dirt-at-a-construction-site-jPsmNCgLghU",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 623 × 623 px.",
+    "alt": "Excavadora amarilla en un frente de obra",
+    "titulo": "A yellow excavator digging in dirt at a construction site"
+  },
+  {
+    "ruta": "dist/assets/obra.webp",
+    "autor": "Jason Chung",
+    "fuente": "https://unsplash.com/photos/an-orange-excavator-sits-on-gravel-with-mountains-behind-88TTYygsFqU",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 623 × 623 px.",
+    "alt": "Excavadora sobre un terraplén en zona montañosa",
+    "titulo": "An orange excavator sits on gravel with mountains behind"
+  },
+  {
+    "ruta": "dist/assets/operador.webp",
+    "autor": "Erik Mclean",
+    "fuente": "https://unsplash.com/photos/person-fueling-car-at-gas-station-VtHK0R6sARg",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 1254 × 627 px.",
+    "alt": "Suministro de combustible en el tanque de un vehículo",
+    "titulo": "Person fueling car at gas station"
+  },
+  {
+    "ruta": "dist/assets/portada.webp",
+    "autor": "C.I. Centro Combustibles",
+    "fuente": "Archivo fotográfico de C.I. Centro",
+    "licencia": "Archivo institucional",
+    "licencia_url": "",
+    "ajustes": "Recorte panorámico, ajuste de tamaño y optimización WebP a 1942 × 809 px.",
+    "alt": "Carrotanques en el patio de C.I. Centro",
+    "titulo": "Carrotanques de C.I. Centro"
+  },
+  {
+    "ruta": "dist/assets/ruta.webp",
+    "autor": "Suman",
+    "fuente": "https://unsplash.com/photos/tanker-truck-on-mountain-road-xdhfiAHmRV8",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 1700 × 850 px.",
+    "alt": "Carrotanque en una vía de montaña",
+    "titulo": "Tanker truck on mountain road"
+  },
+  {
+    "ruta": "dist/assets/tanque.webp",
+    "autor": "Johan Putter",
+    "fuente": "https://unsplash.com/photos/industrial-storage-tanks-with-pipes-O2K1sfAtxBo",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 623 × 623 px.",
+    "alt": "Tanques de almacenamiento y tuberías en una instalación industrial",
+    "titulo": "Industrial storage tanks with pipes"
+  },
+  {
+    "ruta": "dist/assets/tirilla.webp",
+    "autor": "Vagaro",
+    "fuente": "https://unsplash.com/photos/a-person-is-holding-a-piece-of-paper-in-front-of-a-tablet-zps8ZsX_DXc",
+    "licencia": "Unsplash",
+    "licencia_url": "https://unsplash.com/license",
+    "ajustes": "Recorte, ajuste de tamaño y conversión a WebP de 623 × 623 px.",
+    "alt": "Mano que recoge un comprobante impreso",
+    "titulo": "A person is holding a piece of paper in front of a tablet"
+  }
+]

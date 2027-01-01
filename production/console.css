@@ -365,3 +365,43 @@ body {
 .training-banner~main .entry-form{padding-block:clamp(26px,3vw,44px)}
 .training-banner~main .entry-form form{gap:15px}
 .training-banner~main .entry-form h1{font-size:clamp(28px,2.7vw,38px)}
+
+/* Edición del sitio. Los cambios, la publicación y el descarte son acciones separadas. */
+.console .cms-modules { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 18px; }
+.console .cms-module {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 176px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: #fafaff;
+  border-radius: 12px;
+}
+.console .cms-module:has(input:checked) { border-color: #bdb7eb; background: #f3f2ff; }
+.console .cms-module label { padding: 16px; flex: 1 1 auto; font-size: 15px; }
+.console .cms-module label .muted { display: block; margin-top: 6px; font-size: 13px; font-weight: 400; }
+.console .cms-module:has(p) { flex-basis: calc(50% - 6px); }
+.console .cms-module:has(p) label { flex: 0 0 auto; }
+.console .cms-module p { margin: 0 16px 12px; font-size: 14px; }
+.console .cms-module p:last-child { margin-top: auto; }
+.console .cms-review { border-inline-start: 4px solid var(--violet); }
+.console .cms-review > :is(ul,p) + form { margin-top: 18px; }
+.console .cms-review del { color: #8d253d; }
+.console .cms-review ins { color: #00604b; }
+.console .cms-review button.cms-discard { color: var(--cherry); background: white; border-color: var(--cherry); }
+.console .cms-review button.cms-discard:hover { color: white; background: var(--cherry); }
+.console .cms-filters label { flex: 1 1 150px; max-width: 224px; }
+.console .cms-pages > div { display: flex; flex-direction: column; gap: 4px; }
+.console .cms-status { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; margin-top: auto; }
+.console .cms-status span { border-radius: 6px; padding: 4px 9px; font-weight: 700; }
+.console .cms-status .is-on { color: #085846; background: #def7ee; }
+.console .cms-status .is-off { color: #454b66; background: #eceef5; }
+.console .cms-status strong { color: #6b4400; background: #fff4c2; border-radius: 6px; padding: 4px 9px; }
+@media (max-width:1010px) {
+  .console .cms-module:has(p) { flex-basis: 100%; }
+}
+@media (max-width:570px) {
+  .console form.cms-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .console .cms-filters label { max-width: none; }
+  .console .cms-filters :is(.button,button) { padding: 10px 6px; height: 100%; }
+}
