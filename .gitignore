@@ -18,3 +18,8 @@ dist/*
 release/
 
 **/search-console.json
+
+# Credenciales privadas de clientes web de Google
+**/client_secret*.json
+**/oauth-client*.json
+**/credentials.json

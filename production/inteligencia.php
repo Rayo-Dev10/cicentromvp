@@ -67,17 +67,88 @@ function ic_filter(string $view,array $dates,array $status): void {
       }?>
     </form><p class="muted"><?= $google?'Búsqueda web en horario del Pacífico. Cada informe corresponde a un intervalo exacto.':'Fechas de Colombia, incluidos ambos días.' ?> Hasta 93 días.</p><?php
 }
+function ic_google_setup(array $oauth): void {
+    $state=$oauth['state'];
+    if($state==='unreadable') {
+        echo '<p role="alert">El servidor no pudo leer la conexión cifrada. Revisa la configuración privada antes de retirar los datos de acceso.</p>';
+    } elseif($state==='revoked') {
+        echo '<p role="alert">La autorización de Google venció o se revocó. Vuelve a conectar la cuenta para reanudar la sincronización diaria.</p>';
+    }
+    if(!$oauth['can_manage']) {
+        if($state!=='connected') echo '<p class="muted">El administrador institucional gestiona la conexión con Google. Puedes consultar los informes guardados e importar archivos CSV.</p>';
+        return;
+    }
+    if($state==='missing') { ?>
+        <div class="ic-setup">
+          <div>
+            <h3>1. Registra la dirección de retorno</h3>
+            <p>En Google Cloud, abre el proyecto <strong><?=h(GSC_PROJECT)?></strong> y crea un cliente OAuth 2.0 de tipo «Aplicación web». Registra esta dirección como único URI de redireccionamiento autorizado.</p>
+            <code tabindex="0" dir="ltr"><?=h(GSC_CALLBACK)?></code>
+          </div>
+          <div>
+            <h3>2. Guarda el cliente web</h3>
+            <?=ic_open('visibilidad',[],true)?>
+              <input type="hidden" name="MAX_FILE_SIZE" value="32768">
+              <label>JSON del cliente web · hasta 32 KiB<input type="file" name="cliente" accept=".json,application/json" required aria-describedby="ic-json"></label>
+              <p id="ic-json" class="muted">Usa el archivo que descargaste al crear el cliente OAuth. Las claves de cuentas de servicio no sirven para esta conexión.</p>
+              <button name="accion" value="oauth_cliente">Guardar cliente</button>
+            </form>
+          </div>
+        </div>
+    <?php }
+    if(in_array($state,['ready','missing','revoked'],true)) { ?>
+        <div class="ic-authorize">
+          <div>
+            <h3><?=$state==='missing'?'3. ':''?>Autoriza la lectura</h3>
+            <p id="ic-authorize-help"><?php if($state==='missing') echo 'Guarda el cliente para habilitar el botón. '; ?>En Google, elige <strong><?=h(GSC_ADMIN)?></strong>. El panel solo consultará datos de Search Console para cicentro.com.co.</p>
+          </div>
+          <?=ic_open('visibilidad')?>
+            <button name="accion" value="oauth_conectar" aria-describedby="ic-authorize-help" <?=$state==='missing'?'disabled':''?>>Conectar con Google</button>
+          </form>
+        </div>
+    <?php }
+}
+function ic_google_manage(array $oauth): void {
+    if(!$oauth['can_manage'] || (!$oauth['has_client'] && !$oauth['has_grant'])) return;
+    $grant=$oauth['has_grant'];
+    $label=$grant?'Desconectar Google':'Retirar cliente';
+    ?><details class="ic-remove">
+        <summary><?=h($label)?></summary>
+        <p><?php if($grant && $oauth['state']==='unreadable'){ ?>Se eliminarán la autorización y el cliente web guardados en el panel. Conservaremos los informes. Retira también el permiso en tu cuenta de Google para revocar el acceso.<?php }elseif($grant){ ?>Se detendrá la sincronización. El panel solicitará a Google revocar el acceso y eliminará la autorización local. El cliente web y los informes se conservarán.<?php }else{ ?>Se retirarán los datos del cliente de este panel. Los informes y el cliente en Google Cloud se conservarán. Para volver a conectar, tendrás que cargar el archivo JSON.<?php }?></p>
+        <?=ic_open('visibilidad')?>
+          <label><input type="checkbox" name="confirmar" value="1" required>Confirmo que quiero <?=$grant?'desconectar Google':'retirar el cliente web del panel'?>.</label>
+          <button class="secondary" name="accion" value="<?=$grant?'oauth_desconectar':'oauth_retirar'?>"><?=h($label)?></button>
+        </form>
+    </details><?php
+}
 function ic_google_panel(array $status,array $dates,array $g): void {
     $control=q('SELECT * FROM ic_control WHERE id=1')->fetch();
-    $state=$status['configured']?($status['source']==='api' && $status['state']!=='error'?'API configurada':'Credencial instalada'):'API sin conectar';
-    ?><section class="panel ic-connect"><div class="ic-split"><h2>Google Search Console</h2><span class="ic-pill"><?=h($state)?></span></div>
-      <p>cicentro.com.co · Última carga <?=h($status['synced_at']??'pendiente')?> · Proceso diario <?=h($control['last_job']??'sin registro')?></p>
-      <?php if($status['state']==='error' || $control['last_message']) echo '<p role="status">'.h($status['error']?:$control['last_message']).'</p>'; ?>
-      <?php if($g['start']): ?><p class="muted">Fuente del periodo <?=h($g['source']==='csv'?'CSV':($g['source']==='api'?'API':'Apps Script'))?> · Cargado <?=h($g['updated_at'])?></p><?php endif;?>
+    $oauth=$status['oauth'];
+    $state=match($oauth['state']){
+        'missing'=>'Falta el cliente web','ready'=>'Pendiente de autorización','connected'=>'Conectado · Solo lectura',
+        'revoked'=>'Renueva el acceso',default=>'Revisar conexión'
+    };
+    ?><section class="panel ic-connect" id="google" aria-labelledby="ic-google">
+      <div class="ic-split"><h2 id="ic-google">Google Search Console</h2><span class="ic-pill" data-state="<?=h($oauth['state'])?>"><?=h($state)?></span></div>
+      <?php if(isset($_SESSION['ic_google_flash'])){
+          echo '<p role="status" class="notice">'.h($_SESSION['ic_google_flash']).'</p>';
+          unset($_SESSION['ic_google_flash']);
+      } ?>
+      <p class="ic-load">
+        <strong>cicentro.com.co</strong>
+        <span>Última carga <span class="ic-date"><?=h($status['synced_at']??'pendiente')?></span></span>
+        <span>Proceso diario <span class="ic-date"><?=h($control['last_job']??'sin registro')?></span></span>
+      </p>
+      <?php if($g['start']): ?><p class="muted">Fuente del periodo <?=h($g['source']==='csv'?'CSV':($g['source']==='api'?'API':'Apps Script'))?> · Cargado <span class="ic-date"><?=h($g['updated_at'])?></span></p><?php endif;?>
+      <?php if($oauth['state']==='connected' && $oauth['by']): ?>
+        <p class="muted">Conexión autorizada en el panel por <?=h($oauth['by'])?><?php if($oauth['connected_at']): ?> · <span class="ic-date"><?=h($oauth['connected_at'])?></span><?php endif;?></p>
+      <?php endif;
+      ic_google_setup($oauth);
+      if($status['configured'] && ($status['error'] || $control['last_message'])) echo '<p role="'.($status['error']?'alert':'status').'">'.h($status['error']?:$control['last_message']).'</p>'; ?>
       <div class="ic-links">
         <?php if($status['configured']) echo ic_open('visibilidad').'<button name="accion" value="sincronizar">Sincronizar ahora</button></form>';?>
-        <a href="<?=IC_GOOGLE?>performance/search-analytics?resource_id=<?=rawurlencode(GSC_SITE)?>" target="_blank" rel="noopener">Abrir rendimiento en Google ↗</a>
-        <a href="<?=IC_GOOGLE?>sitemaps?resource_id=<?=rawurlencode(GSC_SITE)?>" target="_blank" rel="noopener">Revisar el mapa ↗</a>
+        <a href="<?=IC_GOOGLE?>performance/search-analytics?resource_id=<?=rawurlencode(GSC_SITE)?>" target="_blank" rel="noopener" aria-label="Abrir rendimiento en Google (nueva pestaña)">Abrir rendimiento en Google</a>
+        <a href="<?=IC_GOOGLE?>sitemaps?resource_id=<?=rawurlencode(GSC_SITE)?>" target="_blank" rel="noopener" aria-label="Revisar el mapa (nueva pestaña)">Revisar el mapa</a>
       </div>
       <?php if($status['periods']): ?><details><summary>Periodos disponibles (<?=count($status['periods'])?>)</summary><div class="ic-links">
        <?php foreach ($status['periods'] as $p) echo ic_link('visibilidad',an_period([$p['start'],$p['end']]).' · '.strtoupper($p['source']),[$p['start'],$p['end']]);?>
@@ -92,12 +163,11 @@ function ic_google_panel(array $status,array $dates,array $g): void {
           <button name="accion" value="csv">Importar CSV</button>
         </div></form>
       </details>
-      <details><summary>Conectar la API de solo lectura</summary>
-        <p>Habilita la API de Google Search Console. Usa una cuenta de servicio exclusiva con acceso restringido a esta propiedad. En ServerByt, el archivo privado debe llamarse <code>cicentro-oficial/search-console.json</code> y quedar fuera de <code>web</code>. No lo adjuntes como informe. Vuelve aquí y pulsa «Sincronizar ahora».</p>
-      </details>
+      <?php ic_google_manage($oauth); ?>
     </section><?php
 }
 function ic_visibility(array $g,array $previous,array $status,array $dates,array $index): void {
+    ic_google_panel($status,$dates,$g);
     $t=$g['totals'];$prior=$previous['totals'];
     $cards=[];
     foreach(['impressions'=>['Impresiones',0,''],'clicks'=>['Clics',0,''],'ctr'=>['CTR',2,' %'],'position'=>['Posición media',1,'']] as $key=>[$name,$dec,$unit]){
@@ -109,7 +179,7 @@ function ic_visibility(array $g,array $previous,array $status,array $dates,array
         $cards[]=[$name,ic_fmt($v,$dec,$unit),ic_delta($v,$p,$key==='ctr'?' pp':'',$dec)];
     }
     ic_kpis($cards);
-    if(!$t) echo '<p class="ic-empty">Sin totales de Google para estas fechas. Selecciona un periodo disponible, importa el CSV de fechas o conecta la API.</p>';
+    if(!$t) echo '<p class="ic-empty">Sin totales de Google para estas fechas. Selecciona un periodo disponible o importa el CSV de fechas.</p>';
     else echo '<p class="muted">Comparación con '.h(an_period(ic_prior($dates))).'. Google informó '.count($g['days']).' días. Las consultas visibles pueden omitir búsquedas por privacidad.</p>';
     if($g['limited']) echo '<p class="muted">Desglose parcial por límites de filas o exclusión de datos privados.</p>';
     if($g['days']){
@@ -135,7 +205,6 @@ function ic_visibility(array $g,array $previous,array $status,array $dates,array
       foreach($index['rows'] as $row)$rows[]=[$row['path'],['indexed'=>'Indexada','excluded'=>'Sin indexar','unknown'=>'Por verificar'][$row['state']],$row['coverage']??'—',$row['checked_at']??'—'];
       ic_data('Páginas del mapa',['Dirección','Estado','Detalle de Google','Consulta en Colombia'],$rows);
       ?></details></section><?php
-    ic_google_panel($status,$dates,$g);
 }
 function ic_search_table(array $data,string $key,string $title): void {
     $rows=[];
@@ -345,6 +414,7 @@ function ic_record(array $a,string $state): void {
 function ic_post(string $view,array $dates,array $ideas): never {
     global $db;
     $action=field('accion');
+    if ($view==='visibilidad' && str_starts_with($action,'oauth_')) gsc_oauth_post($action);
     $target=ic_url($view,$dates);
     $msg='Cambios guardados.';
     if ($action==='sincronizar' && $view==='visibilidad'){

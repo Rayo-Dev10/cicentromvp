@@ -33,6 +33,24 @@
 .ic .ic-table tr>td:nth-child(2),.ic .ic-table tr>td:nth-child(3){max-width:350px;white-space:normal;min-width:98px}
 .ic .ic-table tbody th {font-size:14px;background:white;color:var(--ink);font-weight:600}
 .ic .ic-connect p {font-size:14px}
+.ic .ic-connect .ic-load {display:flex;flex-wrap:wrap;gap:4px 24px}
+.ic .ic-connect .ic-date {white-space:nowrap}
+.ic .ic-connect .ic-pill[data-state=connected] {color:#085846;background:#def7ee}
+.ic .ic-connect .ic-pill:is([data-state=revoked],[data-state=unreadable]) {color:#911834;background:#ffebef}
+.ic .ic-connect h3 {margin:0 0 9px;font-size:17px}
+.ic .ic-connect form,.ic .ic-connect .ic-links>* {min-width:0;max-width:100%}
+.ic .ic-setup {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:20px 30px;margin:18px 0 0;padding:20px 0;border-block:1px solid var(--line)}
+.ic .ic-setup code {display:block;margin-top:14px;padding:11px 14px;background:var(--soft);border:1px solid var(--line);border-radius:10px;font-size:14px;user-select:all}
+.ic .ic-setup form>p.muted {margin-top:8px;font-size:13px}
+.ic .ic-connect input[type=file] {font-size:14px;padding:7px}
+.ic .ic-authorize {display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px;padding:18px 0;border-bottom:1px solid var(--line)}
+.ic .ic-authorize>div {flex:1 1 400px}
+.ic .ic-authorize button:disabled {background:var(--soft);border-color:var(--line);color:var(--muted);opacity:1}
+.ic .ic-remove summary,.ic .ic-remove button.secondary {color:var(--cherry)}
+.ic .ic-remove label {display:flex;align-items:center;min-height:44px;gap:6px}
+.ic .ic-connect details {margin-top:6px}
+.ic .ic-connect summary {min-height:44px}
+.ic .ic-connect .ic-links a {min-height:44px}
 .ic summary {cursor:pointer;font-weight:700;padding:8px 0;min-height:40px}
 .ic .ic-chart {margin-block:22px 7px;display:flex;align-items:flex-end;justify-content:space-around;height:144px;border-bottom:1px solid var(--line);gap:clamp(1px,.3vw,5px);background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 36px)}
 .ic .ic-chart span {width:100%;max-width:54px;min-width:1px;background:var(--violet);border-radius:4px 4px 0 0}
@@ -49,6 +67,9 @@
  .ic .ic-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
 }
 @media(max-width:595px){
+ .ic .ic-connect .ic-filter label {flex-basis:100%}
+ .ic .ic-connect form,.ic .ic-connect button {width:100%}
+ .ic .ic-connect input[type=file]::file-selector-button {font-size:13px;padding-inline:7px;margin-right:7px}
  .ic .ic-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
  .ic .ic-nav a {font-size:13px}
  .ic .ic-filter label {flex:1 1 145px}

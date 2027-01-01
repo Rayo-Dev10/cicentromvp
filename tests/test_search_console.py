@@ -48,7 +48,7 @@ function q(string $sql,array $values=[]): PDOStatement {
 """
 MOCK=r"""
 function curl_init($url) {return (object)['url'=>$url,'opts'=>[]];}
-function curl_setopt_array($c,$opts) {$c->opts=$opts;}
+function curl_setopt_array($c,$opts) {$c->opts=$opts; return true;}
 function curl_setopt($c,$key,$value) {$c->opts[$key]=$value;}
 function curl_getinfo($c,$key) {return $GLOBALS['mock_code']??200;}
 function curl_exec($c) {
@@ -57,11 +57,17 @@ function curl_exec($c) {
     $body=$c->opts[CURLOPT_POSTFIELDS]??'';
     if ($c->url===GSC_OAUTH) {
         parse_str($body,$fields);
-        $jwt=explode('.',$fields['assertion']);
-        $claim=json_decode(base64_decode(strtr($jwt[1],'-_','+/')),true,8,JSON_THROW_ON_ERROR);
-        if ($claim['aud']!==GSC_OAUTH || $claim['scope']!=='https://www.googleapis.com/auth/webmasters.readonly' ||
-            array_key_exists('sub',$claim)) throw new Exception('Permisos incorrectos');
-        $response=['access_token'=>'test-token-local'];
+        if (!isset($GLOBALS['mock_code']) && ($fields['grant_type']!=='refresh_token' || isset($fields['assertion']) ||
+            $fields['refresh_token']!=='offline-test-local' || $fields['client_secret']!=='secret-test-local'))
+            throw new Exception('No se recibió un permiso renovable de prueba.');
+        $response=['access_token'=>'test-token-local','token_type'=>'Bearer','scope'=>GSC_SCOPE];
+    } elseif ($c->url===GSC_REVOKE) {
+        if ($body!=='token=offline-test-local') throw new Exception('No se recibió la renovación.');
+        $response=[];
+    } elseif ($c->url==='https://www.googleapis.com/webmasters/v3/sites/https%3A%2F%2Fcicentro.com.co%2F'){
+        if ($body!=='' || !in_array('Authorization: Bearer test-token-local',$c->opts[CURLOPT_HTTPHEADER],true))
+            throw new Exception('La propiedad se debe consultar con autorización.');
+        $response=['siteUrl'=>GSC_SITE,'permissionLevel'=>'siteRestrictedUser'];
     } else {
         if (!in_array('Authorization: Bearer test-token-local',$c->opts[CURLOPT_HTTPHEADER],true))
             throw new Exception('Se esperaba el token de sesión de ensayo');
@@ -96,6 +102,7 @@ class Offline(unittest.TestCase):
         self.dir=Path(folder.name)
         (self.dir/'app').mkdir()
         shutil.copy(PHP,self.dir/'app')
+        shutil.copy(PHP.with_name('gsc_oauth.php'),self.dir/'app')
         self.env=dict(os.environ,CI_GSC_DB='ci_gsc_'+secrets.token_hex(8))
 
     def run_php(self,src):
@@ -125,17 +132,41 @@ class Offline(unittest.TestCase):
         """)
         self.assertTrue(all(flags))
 
-    def test_api_with_temporary_account(self):
+    def test_oauth_refresh_inspect_property_and_revoke(self):
         data=self.run_php(MOCK+r"""
-        $k=openssl_pkey_new(['private_key_type'=>OPENSSL_KEYTYPE_RSA,'private_key_bits'=>2048]);
-        openssl_pkey_export($k,$private);
-        file_put_contents(GSC_KEY,json_encode(['type'=>'service_account',
-            'client_email'=>'prueba@prueba.iam.gserviceaccount.com','private_key'=>$private,'token_uri'=>'https://ejemplo.invalid/']));
-        $t=gsc_token();
+        $t=gsc_oauth_access(gsc_oauth_http('token',['client_id'=>'id-test-local',
+            'client_secret'=>'secret-test-local','grant_type'=>'refresh_token',
+            'refresh_token'=>'offline-test-local']),false);
+        gsc_oauth_site($t);
+        if(!gsc_oauth_revoke('offline-test-local'))throw new Exception('Revocación no confirmada.');
         show([gsc_request($t,'sitemap'),gsc_request($t,'inspect',['inspectionUrl'=>GSC_SITE,'siteUrl'=>'https://ejemplo.invalid/'])]);
         """)
         self.assertEqual(data[0]['contents'][0]['submitted'],'42')
         self.assertEqual(data[1],{'inspectionUrl':'https://cicentro.com.co/','siteUrl':'https://cicentro.com.co/','languageCode':'es-CO'})
+
+    def test_aead_and_binding(self):
+        data=self.run_php(r"""
+        $cfg['key']=bin2hex(random_bytes(32));
+        $row=['status'=>'ready','revision'=>2,
+            'sealed'=>gsc_oauth_seal(['client_id'=>'prueba','client_secret'=>'ejemplo'],2,'ready')];
+        $bad=$row;$bad['sealed'][13]=chr(ord($bad['sealed'][13])^1);
+        $r=gsc_oauth_unseal($row)['client_id']==='prueba';
+        $r2=rejects(fn()=>gsc_oauth_unseal($bad));
+        $r3=rejects(fn()=>gsc_oauth_unseal(['revision'=>1]+$row));
+        $cfg['key']=bin2hex(random_bytes(32));
+        show([$r,$r2,$r3,rejects(fn()=>gsc_oauth_unseal($row))]);
+        """)
+        self.assertEqual(data,[True]*4)
+
+    def test_remote_errors_are_not_echoed(self):
+        data=self.run_php(MOCK+r"""
+        $GLOBALS['mock_code']=403;
+        try {gsc_oauth_http('token',['client_secret'=>'never-visible']);}
+        catch (DomainException $e){show([$e->getMessage(),gsc_oauth_revoke('test-token-local')]);}
+        """)
+        self.assertFalse(data[1])
+        self.assertNotIn('mensaje interno',data[0])
+        self.assertNotIn('never-visible',data[0])
 
     def test_csv_validations(self):
         data=self.run_php(r"""

@@ -6,7 +6,7 @@ require_once __DIR__.'/inteligencia_metricas.php';
 
 const IC_HOME='/admin/inteligencia';
 const IC_GOOGLE='https://search.google.com/search-console/';
-const IC_SCHEMA=2;
+const IC_SCHEMA=3;
 function ic_ready(): bool {
     try {return (int)q('SELECT version_no FROM ic_control WHERE id=1')->fetchColumn()>=IC_SCHEMA;}
     catch(PDOException $e){if ($e->getCode()==='42S02') return false;throw $e;}
@@ -15,6 +15,14 @@ function ic_install(): void {
     global $db;
     gsc_authorize();
     if(ic_ready()) return;
+    // Una instalación v2 ya tiene métricas y mapa. La migración solo añade OAuth.
+    try {
+        if((int)q('SELECT version_no FROM ic_control WHERE id=1')->fetchColumn()===2){
+            gsc_oauth_schema();
+            q('UPDATE ic_control SET version_no=? WHERE id=1 AND version_no=2',[IC_SCHEMA]);
+            return;
+        }
+    } catch(PDOException $e){if ($e->getCode()!=='42S02') throw $e;}
     foreach (['lead_attribution','analitica'] as $file) {
         $sql=file_get_contents(__DIR__.'/'.$file.'.sql');
         if (!$sql) throw new RuntimeException('Falta una migración.');
@@ -119,11 +127,12 @@ function ic_behavior(array $dates): array {
 }
 function ic_sync(bool $batch=false): string {
     gsc_authorize();
-    if(!(int)q("SELECT GET_LOCK('cicentro_gsc_actualizar',0)")->fetchColumn()) throw new DomainException('Ya hay una actualización en curso.');
+    gsc_lock();
     try {
         $token=gsc_token();
-        gsc_sync($token);
-        $msg='Se consultó el rendimiento de la propiedad.';
+        $result=gsc_sync($token);
+        $msg=$result['state']==='empty'?'Google aún no tiene datos de rendimiento consolidados.':
+            'Se consultó el rendimiento de la propiedad.';
         try {
             ic_inspect($token,$batch?45:2);
             $msg.=' Se actualizó la lectura del mapa.';
@@ -133,9 +142,15 @@ function ic_sync(bool $batch=false): string {
         q('UPDATE ic_control SET last_message=? WHERE id=1',[$msg]);
         return $msg;
     } catch (Throwable $e) {
-        q("UPDATE ic_control SET last_message='No se completó la conexión. Revisa la cuenta de servicio, sus permisos y la API.' WHERE id=1");
-        throw new DomainException('No se completó la conexión. Revisa la cuenta de servicio, sus permisos y la API.');
+        $reason=match(gsc_oauth_status()['state']){
+            'revoked'=>'La autorización de Google venció o fue revocada. Conecta Google de nuevo.',
+            'unreadable'=>'Revisa la protección de las credenciales en el servidor.',
+            'connected'=>'No se pudo actualizar Search Console. Verifica el permiso de lectura y la API del proyecto.',
+            default=>'Conecta Google desde Visibilidad.'
+        };
+        q('UPDATE ic_control SET last_message=? WHERE id=1',[$reason]);
+        throw new DomainException($reason);
     } finally {
-        q("SELECT RELEASE_LOCK('cicentro_gsc_actualizar')");
+        gsc_unlock();
     }
 }

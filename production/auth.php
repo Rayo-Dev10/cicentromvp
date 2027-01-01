@@ -106,6 +106,7 @@ function site_owner_matches(string $file,string $email): bool {
 function sign_in(array $row):void {
     global $user,$cfg;
     $ref=$_SESSION['challenge']['lead_ref']??null;
+    $googlePanel=$_SESSION['challenge']['google_panel']??false;
     renew_session();
     $_SESSION+=['uid'=>$row['id'],'epoch'=>$row['epoch'],'active'=>time(),'start'=>time()];
     $user=$row;
@@ -130,6 +131,8 @@ function sign_in(array $row):void {
         && isset(routes()['/admin/solicitudes'])){
         redirect_to('/admin/solicitudes?ref='.$ref);
     }
+    if($googlePanel && isset(routes()['/admin/inteligencia']))
+        redirect_to('/admin/inteligencia?vista=visibilidad');
     redirect_to($row['role']==='cliente'?'/entregas':'/admin');
 }
 function login():void {
@@ -149,6 +152,8 @@ function login():void {
         if($row['role']==='cliente') sign_in($row);
         throttle('otp:'.$row['id'],4);
         $notice=$_SESSION['lead_notice']??null;
+        $googlePanel=$cfg['app']==='site' && $row['role']==='admin' &&
+            ($_SESSION['google_panel_until']??0)>time();
         renew_session();
         $code=(string)random_int(10000000,99999999);
         $appName=$cfg['app']==='pulso'?'CI Pulso':'Panel web de C.I. Centro';
@@ -157,6 +162,7 @@ function login():void {
             "Tu código de ingreso a $appName es $code. Vence en cinco minutos. No lo compartas.\n\nSi no solicitaste este acceso, avisa a $help sin reenviar el código.","Content-Type: text/plain; charset=UTF-8"))
             throw new DomainException('No se pudo entregar el código de verificación. Vuelve a intentarlo más tarde.');
         $_SESSION['challenge']=['id'=>$row['id'],'epoch'=>$row['epoch'],'end'=>time()+300,'tries'=>0,'hash'=>hash_hmac('sha256',$code,$cfg['key'])];
+        if($googlePanel) $_SESSION['challenge']['google_panel']=true;
         if($cfg['app']==='site' && ($notice['until']??0)>time()) $_SESSION['challenge']['lead_ref']=$notice['ref'];
         redirect_to('/verificar');
     }

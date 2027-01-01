@@ -73,6 +73,12 @@ if(!$pulso){
     }
 }
 if(!$db) abort_http(503);
+if(!$pulso && $path==='/admin/inteligencia/google/retorno'){
+    header('Referrer-Policy: no-referrer');
+    if(!$user) redirect_to('/ingresar');
+    require_once $app.'/search_console.php';
+    gsc_oauth_callback();
+}
 $path=rtrim($path,'/')?:'/';
 $post=$_SERVER['REQUEST_METHOD']==='POST';
 if($post && (!hash_equals($_SESSION['csrf'],field('_csrf')) || (!$local && isset($_SERVER['HTTP_ORIGIN']) && $_SERVER['HTTP_ORIGIN']!==$cfg['origin']))) abort_http(403);
@@ -95,7 +101,10 @@ try{
     if(!$user){
         // Un aviso comercial solo puede recordar un identificador, nunca una URL.
         if(!$pulso && $_SERVER['REQUEST_METHOD']==='GET'){
-            unset($_SESSION['lead_notice']);
+            unset($_SESSION['lead_notice'],$_SESSION['google_panel_until']);
+            // Guardamos una intención temporal, sin conservar parámetros de terceros.
+            if ($path==='/admin/inteligencia' && ($_GET['vista']??'')==='visibilidad' && an_site())
+                $_SESSION['google_panel_until']=time()+900;
             $ref=$_GET['ref']??null;
             if($path==='/admin/solicitudes' && is_string($ref) && preg_match('/\ACI-[A-F0-9]{16}\z/',$ref)){
                 $_SESSION['lead_notice']=['ref'=>$ref,'until'=>time()+900];

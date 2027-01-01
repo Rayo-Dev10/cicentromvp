@@ -33,6 +33,8 @@ def release(out: Path):
             if not path.is_file():
                 continue
             rel=path.relative_to(web)
+            if path.name.lower().startswith(('client_secret','oauth-client','credentials.json')):
+                raise ValueError(rel)
             if path.name in {'config.php','connection.txt','activation.txt','search-console.json','indexable','enviar.php'}:
                 raise ValueError(rel)
             if path.suffix=='.sql' and path.name not in {'seguimiento_comercial.sql','noticias.sql','analitica.sql','lead_attribution.sql'}:

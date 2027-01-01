@@ -13,8 +13,13 @@ try {
     an_cleanup();
     if (($argv[1]??'')==='estado') {
         $index=ic_index();
+        $state=gsc_oauth_status()['state'];
+        $crypto=function_exists('curl_init') && hash_equals('oauth',gsc_oauth_unseal([
+            'sealed'=>gsc_oauth_seal(['client_id'=>'oauth','client_secret'=>'check'],0,'ready'),
+            'revision'=>0,'status'=>'ready'])['client_id']);
         echo 'Panel listo. Mapa agregado '.(mapa_activo()?'activo':'pausado').'. Analítica detallada '.(!empty(an_config()['enabled'])?'activa':'pausada').'. '
-          .$index['total'].' páginas públicas. Credencial de Google '.(gsc_status()['configured']?'instalada':'pendiente').".\n";
+          .$index['total'].' páginas públicas. Credencial de Google '.($state==='connected'?'instalada':'pendiente').". OAuth web: ".$state.
+          '. Protección local y cURL: '.($crypto?'disponibles':'revisar').".\n";
         exit(0);
     }
     q('UPDATE ic_control SET last_job=NOW() WHERE id=1');

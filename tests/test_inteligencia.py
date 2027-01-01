@@ -130,6 +130,14 @@ class Inteligencia(unittest.TestCase):
     def url(self,view):
         return f'{PANEL}?vista={view}&desde={self.start}&hasta={self.end}'
 
+    def test_retorno_controlado_tras_doble_factor(self):
+        c=base.client()
+        self.req(c,PANEL+'?vista=visibilidad&next=https://ejemplo.invalid/',status=303,dest='/ingresar')
+        email='admin@example.invalid'
+        self.post(c,'/ingresar',dict(email=email,password=self.password),dest='/verificar')
+        code=self.capture(email,r'\b(\d{8})\b')
+        self.post(c,'/verificar',dict(code=code),dest=PANEL+'?vista=visibilidad')
+
     def test_proceso_diario_sin_credencial_y_mapa(self):
         status=subprocess.check_output(['php','-f','app/ic_diario.php','--','estado'],cwd=self.dir,env=self.env,text=True)
         self.assertIn('Mapa agregado activo',status)

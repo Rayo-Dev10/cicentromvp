@@ -14,7 +14,7 @@ const GSC_SCOPE='https://www.googleapis.com/auth/webmasters.readonly';
 const GSC_OAUTH='https://oauth2.googleapis.com/token';
 const GSC_LIMIT=1000;
 const GSC_FIELDS=['days'=>['date'],'queries'=>['query'],'pages'=>['page'],'pairs'=>['query','page']];
-const GSC_KEY=__DIR__.'/../search-console.json';
+require_once __DIR__.'/gsc_oauth.php';
 
 function gsc_check(bool $ok,string $message='Revisa el formato del informe de Search Console.'): void {
     if (!$ok) throw new DomainException($message);
@@ -38,6 +38,7 @@ function gsc_range(string $start,string $end): void {
         'Selecciona un intervalo de hasta 93 días, sin fechas futuras.');
 }
 function gsc_schema(): void {
+    gsc_oauth_schema();
     q("CREATE TABLE IF NOT EXISTS gsc_sync_state (
         id TINYINT UNSIGNED PRIMARY KEY, source VARCHAR(16), state VARCHAR(12) NOT NULL,
         synced_at DATETIME, attempted_at DATETIME, error VARCHAR(255)
@@ -50,7 +51,8 @@ function gsc_schema(): void {
     q("INSERT IGNORE INTO gsc_sync_state(id,state) VALUES(1,'pending')");
 }
 function gsc_status(): array {
-    $state=['configured'=>is_file(GSC_KEY)&&!is_link(GSC_KEY)&&is_readable(GSC_KEY),
+    $oauth=gsc_oauth_status();
+    $state=['oauth'=>$oauth,'configured'=>$oauth['state']==='connected',
         'state'=>'pending','source'=>null,'synced_at'=>null,'attempted_at'=>null,'error'=>null,'periods'=>[]];
     try {
         $row=q('SELECT state,source,synced_at,attempted_at,error FROM gsc_sync_state WHERE id=1')->fetch();
@@ -281,18 +283,14 @@ function gsc_http(string $resource,#[SensitiveParameter] string $token,#[Sensiti
     gsc_check(function_exists('curl_init'),'El servidor necesita cURL para conectarse a Google.');
     $root='https://www.googleapis.com/webmasters/v3/sites/'.rawurlencode(GSC_SITE);
     $url=match ($resource) {
-        'oauth'=>GSC_OAUTH,
         'query'=>$root.'/searchAnalytics/query',
         'sitemap'=>$root.'/sitemaps/'.rawurlencode(GSC_SITE.'sitemap.xml'),
         'inspect'=>'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',
         default=>throw new DomainException('Operación de Google desconocida.')
     };
-    $headers=['Accept: application/json'];
-    if ($resource!=='oauth') {
-        gsc_check((bool)preg_match('#^[a-zA-Z0-9._+~/=-]{10,8192}$#D',$token),'La autorización de Google no es válida.');
-        $headers[]='Authorization: Bearer '.$token;
-    }
-    if ($data!==null) $headers[]='Content-Type: '.($resource==='oauth'?'application/x-www-form-urlencoded':'application/json');
+    gsc_check(gsc_oauth_valid_token($token),'La autorización de Google no es válida.');
+    $headers=['Accept: application/json','Authorization: Bearer '.$token];
+    if ($data!==null) $headers[]='Content-Type: application/json';
     $curl=curl_init($url);
     $raw='';
     curl_setopt_array($curl,[
@@ -312,32 +310,11 @@ function gsc_http(string $resource,#[SensitiveParameter] string $token,#[Sensiti
         401=>'Google no aceptó la autorización. Revisa su vigencia.',
         403=>'Comprueba que la API esté habilitada y que la cuenta pueda leer la propiedad en Search Console.',
         429=>'Google ha limitado las consultas. Inténtalo más tarde.',
-        default=>$resource==='oauth'?'Google no pudo validar la cuenta de servicio.':'No se pudo consultar Search Console (HTTP '.$code.').'
+        default=>'No se pudo consultar Search Console (HTTP '.$code.').'
     });
     $json=json_decode($raw,true,48);
     gsc_check(is_array($json) && !isset($json['error']),'Google no devolvió un informe válido.');
     return $json;
-}
-function gsc_token(): string {
-    gsc_authorize();
-    gsc_check(!is_link(GSC_KEY) && is_file(GSC_KEY) && is_readable(GSC_KEY),'Falta configurar la cuenta de servicio privada de Search Console.');
-    gsc_check(function_exists('openssl_sign'),'El servidor necesita OpenSSL para la conexión a Google.');
-    $raw=@file_get_contents(GSC_KEY,false,null,0,32769);
-    $account=json_decode((string)$raw,true,8);
-    gsc_check(is_string($raw) && strlen($raw)<=32768 && ($account['type']??'')==='service_account'
-        && is_string($account['client_email']??null) && is_string($account['private_key']??null)
-        && preg_match('/^[a-z0-9._-]+@[a-z0-9.-]+\.gserviceaccount\.com$/D',$account['client_email'])
-        && str_starts_with($account['private_key'],'-----BEGIN PRIVATE KEY-----'),
-        'El archivo de cuenta de servicio no es válido.');
-    $now=time();
-    $claim=['iss'=>$account['client_email'],'scope'=>GSC_SCOPE,'aud'=>GSC_OAUTH,'iat'=>$now,'exp'=>$now+600];
-    $body=gsc_b64('{"alg":"RS256","typ":"JWT"}').'.'.gsc_b64(json_encode($claim,JSON_THROW_ON_ERROR));
-    $key=@openssl_pkey_get_private($account['private_key']);
-    gsc_check($key && @openssl_sign($body,$sig,$key,OPENSSL_ALGO_SHA256),'No se pudo validar la clave privada de la cuenta de servicio.');
-    $auth=gsc_http('oauth','',http_build_query(['grant_type'=>'urn:ietf:params:oauth:grant-type:jwt-bearer',
-        'assertion'=>$body.'.'.gsc_b64($sig)]));
-    gsc_check(is_string($auth['access_token']??null) && $auth['access_token']!=='','No se recibió autorización de Google.');
-    return $auth['access_token'];
 }
 function gsc_request(#[SensitiveParameter] string $token,string $resource,array $body=[]): array {
     gsc_authorize();
@@ -408,7 +385,8 @@ if (PHP_SAPI==='cli' && realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__) {
     ini_set('zend.exception_ignore_args','1');
     try {
         require __DIR__.'/db.php';
-        $status=gsc_sync();
+        gsc_lock();
+        try { $status=gsc_sync(); } finally { gsc_unlock(); }
         echo $status['state']==='empty'?"Google no tiene datos consolidados.\n":"Search Console actualizado.\n";
     } catch(Throwable $e) {
         fwrite(STDERR,($e instanceof DomainException?$e->getMessage():'Falló la sincronización de Search Console.')."\n");
