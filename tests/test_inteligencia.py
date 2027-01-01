@@ -231,7 +231,8 @@ class Inteligencia(unittest.TestCase):
         self.assertIn('6.300',html)
         self.assertNotIn(TERM,html)
 
-    def test_bing(self):
+    def bing_uploader(self):
+        self.sql('$db->exec("DELETE FROM access_rates");')  # Aislar el límite de los lotes en la BD efímera.
         c=self.login()
         def upload(view,kind,csv,status=303):
             url=self.url(view)
@@ -240,8 +241,10 @@ class Inteligencia(unittest.TestCase):
             parts=[]
             for k,v in dict(accion='bing',tipo=kind,_csrf=token).items():
                 parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n')
-            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="archivo"; filename="datos.csv"\r\n'
-                         f'Content-Type: text/csv\r\n\r\n{csv}\r\n--{boundary}--\r\n')
+            for name,body in (csv if isinstance(csv,dict) else {'archivo':csv}).items():
+                parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="datos.csv"\r\n'
+                             f'Content-Type: text/csv\r\n\r\n{body}\r\n')
+            parts.append(f'--{boundary}--\r\n')
             req=request.Request(self.origin+url,data=''.join(parts).encode(),
                     headers={'Content-Type':'multipart/form-data; boundary='+boundary})
             try:
@@ -250,6 +253,10 @@ class Inteligencia(unittest.TestCase):
                 resp=e
             with resp:
                 self.assertEqual(resp.status,status)
+        return c,upload
+
+    def test_bing(self):
+        c,upload=self.bing_uploader()
         upload('ia','pages','URL,Citations\nhttps://cicentro.com.co/,1311')
         upload('ia','prompts','Grounding query;Citations\nMantenimiento para flotas;68')
         upload('salud','index','URL,Estado\n/,Indexada')
@@ -272,4 +279,15 @@ class Inteligencia(unittest.TestCase):
         self.assertIn('1.644',result)
         self.assertIn('Mantenimiento para flotas',result)
 
+    def test_bing_pair(self):
+        c,upload=self.bing_uploader()
+        upload('ia','pages','URL,Citas\n/,1644')
+        pair={'pages':'Cited pages,Citations\n/,4321','prompts':'Grounding query,Citations\n=bad,99'}
+        upload('ia','ambas',pair,422)
+        self.assertIn('1.644',self.req(c,self.url('ia')))
+        pair['prompts']='Grounding query,Citations\nEntrega a maquinaria,7'
+        upload('ia','ambas',pair)
+        result=self.req(c,self.url('ia'))
+        self.assertIn('4.321',result)
+        self.assertIn('Entrega a maquinaria',result)
 if __name__=='__main__': unittest.main()

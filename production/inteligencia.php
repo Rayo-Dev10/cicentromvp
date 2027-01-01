@@ -427,6 +427,12 @@ function ic_post(string $view,array $dates,array $ideas): never {
     if ($view==='visibilidad' && str_starts_with($action,'oauth_')) gsc_oauth_post($action);
     $target=ic_url($view,$dates);
     $msg='Cambios guardados.';
+    if ($view==="visibilidad" && in_array($action,["bwt_connect","bwt_sync","bwt_forget"],true)){
+        if(!gsc_oauth_manage())abort_http(403);
+        throttle("bwtsync",5);
+        $msg=bwt_sync($action==="bwt_connect"?trim(field("bing_key")):null,$action==="bwt_forget");
+        audit("inteligencia.".$action,"web");
+    } else
     if ($action==='sincronizar' && $view==='visibilidad'){
         throttle('syncgoogle',3);
         $msg=ic_sync();

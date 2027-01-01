@@ -34,6 +34,8 @@ try {
         error_log('CI IndexNow: revisar el ciclo de avisos.');
         if ($indexOnly) exit(1);
     }
+    try {require_once __DIR__."/bing.php";bwt_sync();}
+    catch(Throwable $e){error_log("CI Bing: revisar la conexión en Visibilidad.");}
     q('UPDATE ic_control SET last_job=NOW() WHERE id=1');
     if (!gsc_status()['configured']) exit(0);
     ic_sync(true);
