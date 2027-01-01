@@ -121,6 +121,30 @@ class Oficial(unittest.TestCase):
         finally:
             client.close()
 
+    def test_verificacion_google_solo_archivo_instalado(self):
+        name = 'google' + secrets.token_hex(8) + '.html'
+        path = '/' + name
+        proof = self.site / 'web' / name
+        body = 'google-site-verification: ' + name
+        self.assertEqual(self.req(path)[0], 404)
+        try:
+            proof.write_text(body)
+            code, headers, text = self.req(path)
+            self.assertEqual((code, text), (200, body))
+            self.assertNotIn('Set-Cookie', headers)
+            self.assertEqual(self.req(path, method='HEAD')[::2], (200, ''))
+            self.assertEqual(self.req(path, method='POST')[0], 405)
+            self.assertEqual(self.req(path, WWW)[1]['Location'], BASE + path)
+            self.assertEqual(self.req(path, TEMP)[0], 404)
+            proof.write_text(body + ' extra')
+            self.assertEqual(self.req(path)[0], 404)
+            proof.unlink()
+            proof.symlink_to(self.site / 'web' / 'index.php')
+            self.assertEqual(self.req(path)[0], 404)
+        finally:
+            proof.unlink(missing_ok=True)
+        self.assertEqual(self.req(path)[0], 404)
+
     def test_packaging(self):
         self.assertEqual(self.generated, {'cicentro-oficial'})
         self.assertEqual({x.name for x in self.site.iterdir()}-{'sessions'}, {'app','web'})
