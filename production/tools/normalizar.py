@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Convertir un corte de libros XLSX a CSV privado por cliente y proyecto.
 
-Python 3.10+ y openpyxl. Ejecutar fuera del directorio web, con fuentes privadas.
+Python 3.10+ en un entorno virtual exclusivo. Ejecutar fuera del directorio web.
+En esta carpeta, instalar con python -m pip install -r requirements.txt.
+El archivo exige versiones exactas y huellas de los paquetes de distribución.
 Uso: python normalizar.py mapa.csv --corte AAAA-MM-DD --salida carpeta-nueva
 El CSV interno contiene diez columnas. Use --sin-medicion para producir nueve.
 La medición es texto privado opcional y no participa en filtros ni coincidencias.

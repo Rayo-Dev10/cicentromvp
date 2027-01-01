@@ -24,7 +24,14 @@ class Doc(HTMLParser):
         if tag=='body':
             self.mode=obj['data-mode'];self.module=obj.get('data-module','')
         if 'data-edit' in obj:self.keys.append(obj['data-edit'])
-        if tag=='script':self.jsonld=obj.get('type')=='application/ld+json'
+        if tag=='script':
+            self.jsonld=obj.get('type')=='application/ld+json'
+            if 'src' in obj:
+                src=(obj['src'] or '').strip()
+                parts=urlsplit(src)
+                assert src and not parts.scheme and not parts.netloc and '\\' not in src and not src.startswith('//'), ('Script externo',src)
+            else:
+                assert self.jsonld, 'Solo se admite JSON-LD como script en línea en el sitio generado'
         if tag in ('img','a','link','script'):
             addr=obj.get('href') or obj.get('src')
             if addr:self.refs.append(addr)
