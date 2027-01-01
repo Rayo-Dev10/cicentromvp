@@ -88,6 +88,20 @@ class Editorial(unittest.TestCase):
     def versions(self):
         return int(self.sql("echo $db->query('SELECT COUNT(*) FROM cms_versions')->fetchColumn();"))
 
+    def test_lastmod_solo_tras_publicar(self):
+        import xml.etree.ElementTree as ET
+        def dates():
+            xml=ET.fromstring(self.req(base.client(),'/sitemap.xml'))
+            return {urlsplit(el.findtext('{*}loc')).path:el.findtext('{*}lastmod') for el in xml}
+        before=dates()
+        self.assertTrue(before and all(before.values()))
+        self.mutate('page',path='/',title='Cambio público real',lead='Contenido nuevo en portada')
+        self.assertEqual(dates(),before)
+        self.mutate('publish')
+        after=dates()
+        self.assertEqual([k for k in before if before[k]!=after[k]],['/'])
+        self.assertEqual(dates(),after)
+
     def test_descartar_es_privado_confirmado_y_auditable(self):
         self.mutate('modules',modules=self.active+['pulso'])
         before=self.versions()

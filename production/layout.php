@@ -42,7 +42,7 @@ function layout_start($title): void {
     <link rel="icon" href="/assets/marca.webp"><link rel="stylesheet" href="/assets/console.css?v=270101d">
     <?php if($path==='/entregas'): ?><link rel="stylesheet" href="/assets/pulso/dashboard.css?v=261230d"><script src="/assets/pulso/dashboard.js?v=261230d" defer></script><?php endif; ?>
     <?php if($path==='/admin/analitica'): ?><link rel="stylesheet" href="/assets/mapa.css?v=270101m"><?php endif; ?>
-    <?php if($path==='/admin/inteligencia'): ?><link rel="stylesheet" href="/assets/inteligencia.css?v=270101o"><?php endif; ?>
+    <?php if($path==='/admin/inteligencia'): ?><link rel="stylesheet" href="/assets/inteligencia.css?v=270101bing"><?php endif; ?>
     <?php if($path==='/admin/noticias'): ?><link rel="stylesheet" href="/assets/noticias.css?v=270101c"><?php endif; ?>
     </head><body><?php if($training): ?>
     <aside class="training-banner" aria-label="Entorno de pruebas"><strong>Modo de prueba</strong> <span>Datos ficticios de proyectos y entregas.</span></aside>

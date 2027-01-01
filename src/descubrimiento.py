@@ -244,6 +244,23 @@ class ImagenesPublicas(HTMLParser):
                 raise ValueError(f'Cierre inesperado de {tag} tras {previous}')
 
 
+# Fechas de las últimas ediciones verificadas del contenido principal, por ID
+# estable. Al publicar código con cambios editoriales, actualizar SOLO sus IDs.
+# Nunca usar la fecha de compilación ni la de consulta. El CMS suma posteriormente
+# sus publicaciones en vivo. Las rutas nuevas sin fecha no se datan por defecto.
+EDICIONES = {
+    n:fecha for fecha, ids in [
+        ('2027-01-01T11:51:07-05:00', (13,15)),                    # 3bffb38
+        ('2027-01-01T14:13:01-05:00', (10,12,16)),                 # 39a1029
+        ('2027-01-01T15:08:21-05:00', (18,)),                     # e796bef
+        ('2027-01-01T16:57:25-05:00', (3,20,34,37,40,41)),         # fed8c40
+        ('2027-01-01T17:33:01-05:00',                              # d74c4ba
+         (1,2,4,5,6,7,8,17,19,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,38,39,42,43,44)),
+        ('2027-01-01', (14,)),                                     # Canales de cotización
+    ] for n in ids
+}
+
+
 def mapa_publico(origin, pages):
     root = ET.Element('urlset', {'xmlns':'http://www.sitemaps.org/schemas/sitemap/0.9',
                                 'xmlns:image':'http://www.google.com/schemas/sitemap-image/1.1'})
@@ -252,6 +269,8 @@ def mapa_publico(origin, pages):
             continue
         entry = ET.SubElement(root, 'url')
         ET.SubElement(entry, 'loc').text = origin + route
+        if meta.get('lastmod'):
+            ET.SubElement(entry, 'lastmod').text = meta['lastmod']
         for path in dict.fromkeys(img['src'] for img in meta['images']):
             ET.SubElement(ET.SubElement(entry, 'image:image'), 'image:loc').text = origin + path
     ET.indent(root)

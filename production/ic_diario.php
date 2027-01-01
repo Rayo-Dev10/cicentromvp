@@ -7,6 +7,7 @@ require __DIR__.'/cms.php';
 require __DIR__.'/analitica.php';
 require __DIR__.'/noticias.php';
 require __DIR__.'/ic_fuentes.php';
+require_once __DIR__.'/indexnow.php';
 try {
     ic_install();
     mapa_limpiar();
@@ -21,6 +22,17 @@ try {
           .$index['total'].' páginas públicas. Credencial de Google '.($state==='connected'?'instalada':'pendiente').". OAuth web: ".$state.
           '. Protección local y cURL: '.($crypto?'disponibles':'revisar').".\n";
         exit(0);
+    }
+    $indexOnly=($argv[1]??'')==='indexnow';
+    try {
+        $delivered=indexnow_run();
+        if ($indexOnly) {
+            echo $delivered?indexnow_status()['status']."\n":"IndexNow pendiente.\n";
+            exit($delivered?0:1);
+        }
+    } catch (Throwable $e) {
+        error_log('CI IndexNow: revisar el ciclo de avisos.');
+        if ($indexOnly) exit(1);
     }
     q('UPDATE ic_control SET last_job=NOW() WHERE id=1');
     if (!gsc_status()['configured']) exit(0);

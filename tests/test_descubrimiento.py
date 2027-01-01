@@ -60,7 +60,11 @@ class Descubrimiento(unittest.TestCase):
         ns = {'s':'http://www.sitemaps.org/schemas/sitemap/0.9',
               'i':'http://www.google.com/schemas/sitemap-image/1.1'}
         xml = ET.parse(self.web / 'sitemap.xml')
-        self.assertIsNone(xml.find('.//s:lastmod', ns))
+        for entry in xml.findall('s:url', ns):
+            route=urlsplit(entry.findtext('s:loc', namespaces=ns)).path
+            date=entry.findtext('s:lastmod', namespaces=ns)
+            self.assertRegex(date or '', r'^\d{4}-\d{2}-\d{2}(T.*)?$')
+            self.assertEqual(date,self.catalog['pages'][route]['lastmod'])
         page_urls = []
         for node in xml.findall('s:url', ns):
             canonical = node.findtext('s:loc', namespaces=ns)

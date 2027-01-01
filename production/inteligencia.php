@@ -1,9 +1,12 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/ic_fuentes.php';
+require_once __DIR__.'/indexnow.php';
+require_once __DIR__.'/bing.php';
 
 const IC_VIEWS=['visibilidad'=>'Visibilidad','demanda'=>'Demanda','comportamiento'=>'Comportamiento',
-    'conversion'=>'Conversión','seo'=>'Oportunidades SEO','acciones'=>'Recomendaciones'];
+    'conversion'=>'Conversión','seo'=>'Oportunidades SEO','acciones'=>'Recomendaciones',
+    'ia'=>'Visibilidad IA','salud'=>'Salud de indexación'];
 const IC_STATES=['lista'=>'En revisión','aprobada'=>'Aprobada','hecha'=>'Aplicada','omitida'=>'Descartada'];
 function ic_fmt($value,int $dec=0,string $unit=''): string {
     return $value===null?'—':number_format((float)$value,$dec,',','.').$unit;
@@ -65,7 +68,7 @@ function ic_filter(string $view,array $dates,array $status): void {
           $now=new DateTimeImmutable('today',new DateTimeZone('America/Bogota'));
           echo ic_link($view,$n.' días',$range??[$now->modify('-'.($n-1).' days')->format('Y-m-d'),$now->format('Y-m-d')]);
       }?>
-    </form><p class="muted"><?= $google?'Búsqueda web en horario del Pacífico. Cada informe corresponde a un intervalo exacto.':'Fechas de Colombia, incluidos ambos días.' ?> Hasta 93 días.</p><?php
+    </form><p class="muted"><?= $google?'Búsqueda web en horario del Pacífico. Cada informe corresponde a un intervalo exacto.':(in_array($view,['salud','ia'],true)?'Fechas exactas del informe de Bing. Las inspecciones de Google muestran el último estado disponible.':'Fechas de Colombia, incluidos ambos días.') ?> Hasta 93 días.</p><?php
 }
 function ic_google_setup(array $oauth): void {
     $state=$oauth['state'];
@@ -205,6 +208,7 @@ function ic_visibility(array $g,array $previous,array $status,array $dates,array
       foreach($index['rows'] as $row)$rows[]=[$row['path'],['indexed'=>'Indexada','excluded'=>'Sin indexar','unknown'=>'Por verificar'][$row['state']],$row['coverage']??'—',$row['checked_at']??'—'];
       ic_data('Páginas del mapa',['Dirección','Estado','Detalle de Google','Consulta en Colombia'],$rows);
       ?></details></section><?php
+    bing_compare($dates,$g);
 }
 function ic_search_table(array $data,string $key,string $title): void {
     $rows=[];
@@ -313,7 +317,7 @@ function ic_opportunities(array $g,array $prev): array {
         $term=$r['query'];$why=[];$priority=0;
         if($r['impressions']<20)continue;
         if($r['position']>=4 && $r['position']<=15){$why[]='Posición 4 a 15';$priority+=2;}
-        if($r['position']<=12 && $r['ctr']<0.02){$why[]='CTR bajo';$priority+=2;}
+        if($r['position']!==null && $r['position']<=12 && $r['ctr']<0.02){$why[]='CTR bajo';$priority+=2;}
         $old=$before[$term]['clicks']??null;
         if($old>=5 && $r['clicks']<=$old*.7){$why[]='Caída de clics';$priority+=3;}
         if(!$priority)continue;
@@ -336,6 +340,7 @@ function ic_seo(array $opps,array $g,array $dates): void {
         <p>El destino es la página con más clics de los pares que Google comunicó. Si solo hay CSV individuales, no se infiere la relación entre consulta y página.</p>
       </details>
     </section><?php echo ic_link('visibilidad','Consultar el rendimiento completo',$dates);
+    bing_seo($dates);
 }
 
 function ic_advice(array $opps,array $sales,array $index,array $behavior,array $status,array $dates): array {
@@ -359,6 +364,11 @@ function ic_advice(array $opps,array $sales,array $index,array $behavior,array $
             ($r['ctr']<.02?'Contrasta el título y la descripción con la consulta. Precisa el servicio y qué necesita el comprador para cotizar.':
              'Comprueba si el contenido responde a la consulta, añade una respuesta concreta y enlaza el servicio desde la guía sectorial pertinente.');
         $add('Revisar «'.mb_substr($r['query'],0,108).'»',$why,$next,$r['route'],'Clics y CTR a 28 días','Comunicaciones');
+    }
+    foreach(array_slice(bing_opportunities($dates),0,3) as $r){
+        $add('Bing · '.mb_substr($r['query'],0,105),$r['why'].' · '.ic_fmt($r['impressions']).' impresiones · '.ic_fmt($r['clicks']).' clics',
+            'Identifica en Bing la página de destino. Aclara la oferta, su cobertura y el siguiente paso para cotizar antes de medir de nuevo.',
+            '/','Clics de Bing y cotizaciones con origen declarado','Comunicaciones');
     }
     $t=$sales['total'];
     $missing=$t['ganada']-$t['con_valor'];
@@ -422,6 +432,11 @@ function ic_post(string $view,array $dates,array $ideas): never {
         $msg=ic_sync();
         $target=IC_HOME;
         audit('inteligencia.sincronizar','web');
+    } elseif($action==='bing' && in_array($view,['visibilidad','ia','salud'],true)){
+        throttle('bingcsv',15);
+        $count=bing_upload($view,$dates);
+        audit('inteligencia.bing',field('tipo').' '.implode('/',$dates));
+        $msg='Informe de Bing guardado. Filas importadas · '.$count;
     } elseif($action==='csv' && $view==='visibilidad'){
         $window=[field('inicio'),field('fin')];
         gsc_upload($_FILES['archivo']??[],...$window);
@@ -492,7 +507,7 @@ function ic_admin(): void {
         if ($view!=='seo') $index=ic_index();
         if ($view!=='visibilidad')$opps=ic_opportunities($g,$previous);
     }
-    if(in_array($view,['demanda','conversion','acciones'],true)) $sales=ic_metricas($db,...$dates);
+    if(in_array($view,['demanda','conversion','acciones','ia'],true)) $sales=ic_metricas($db,...$dates);
     if(in_array($view,['comportamiento','acciones'],true)) $behavior=ic_behavior($dates);
     $ideas=$view==='acciones'?ic_advice($opps,$sales,$index,$behavior,$status,$dates):[];
     if($post)ic_post($view,$dates,$ideas);
@@ -507,6 +522,8 @@ function ic_admin(): void {
         'demanda','conversion'=>ic_commercial($sales,ic_metricas($db,...$before),$dates,$view==='demanda'),
         'comportamiento'=>ic_actions($behavior,$dates),
         'seo'=>ic_seo($opps,$g,$dates),
+        'ia'=>bing_ai($dates,$sales),
+        'salud'=>bing_health($dates),
         'acciones'=>ic_review($ideas,$dates)
     };
     echo '</div>';

@@ -22,7 +22,7 @@ import access as base
 
 PANEL = '/admin/inteligencia'
 ORIGIN = 'https://cicentro.com.co'
-VIEWS = ('visibilidad', 'demanda', 'comportamiento', 'conversion', 'seo', 'acciones')
+VIEWS = ('visibilidad', 'demanda', 'comportamiento', 'conversion', 'seo', 'acciones', 'ia', 'salud')
 TERM = 'proveedor de acpm para obra'
 WIN = 'CI-AAAAAAAAAAAAAAA1'
 
@@ -151,7 +151,7 @@ class Inteligencia(unittest.TestCase):
             self.req(self.login(role),PANEL,status=403)
         self.req(self.login(),PANEL,{'accion':'decision'},403)
 
-    def test_seis_vistas(self):
+    def test_ocho_vistas(self):
         c=self.login()
         self.assertIn('href="'+PANEL+'"',self.req(c,'/admin/contenido'))
         expected={
@@ -160,7 +160,8 @@ class Inteligencia(unittest.TestCase):
             'comportamiento':['/sectores/industria/','/soluciones/paneles-solares/','252'],
             'conversion':['5 de 7','Búsqueda de Google','Sin atribución',WIN],
             'seo':['Compra probable',TERM,'Caída de clics','CTR bajo'],
-            'acciones':['Recomendaciones']
+            'acciones':['Recomendaciones'], 'ia':['Visibilidad IA','Copilot'],
+            'salud':['Salud de indexación','IndexNow']
         }
         for view in VIEWS:
             with self.subTest(view=view):
@@ -229,5 +230,46 @@ class Inteligencia(unittest.TestCase):
         html=self.req(c,f'{PANEL}?vista=visibilidad&desde={day}&hasta={day}')
         self.assertIn('6.300',html)
         self.assertNotIn(TERM,html)
+
+    def test_bing(self):
+        c=self.login()
+        def upload(view,kind,csv,status=303):
+            url=self.url(view)
+            token=base.AccessForm(self.req(c,url)).fields['_csrf']['value']
+            boundary='---BingTest'+secrets.token_hex(10)
+            parts=[]
+            for k,v in dict(accion='bing',tipo=kind,_csrf=token).items():
+                parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n')
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="archivo"; filename="datos.csv"\r\n'
+                         f'Content-Type: text/csv\r\n\r\n{csv}\r\n--{boundary}--\r\n')
+            req=request.Request(self.origin+url,data=''.join(parts).encode(),
+                    headers={'Content-Type':'multipart/form-data; boundary='+boundary})
+            try:
+                resp=c.open(req,timeout=15)
+            except base.error.HTTPError as e:
+                resp=e
+            with resp:
+                self.assertEqual(resp.status,status)
+        upload('ia','pages','URL,Citations\nhttps://cicentro.com.co/,1311')
+        upload('ia','prompts','Grounding query;Citations\nMantenimiento para flotas;68')
+        upload('salud','index','URL,Estado\n/,Indexada')
+        upload('visibilidad','queries','Keywords,Clicks,Impressions,Average Position\nproveedor de equipos para mina,2,180,6.3')
+        for text in ('1.311','Mantenimiento para flotas'):
+            self.assertIn(text,self.req(c,self.url('ia')))
+        for view in ('visibilidad','seo','acciones'):
+            self.assertIn('proveedor de equipos para mina',self.req(c,self.url(view)))
+        self.assertIn('Indexada</td><td>Indexada',self.req(c,self.url('salud')))
+        for bad in ('someone@example.com','=1+2','<script>','3101234567'):
+            upload('ia','prompts',f'Consulta,Citas\n{bad},132',422)
+        for bad in ('https://example.org/','/admin/','/?id=123','/ruta-privada/'):
+            upload('ia','pages',f'URL,Citas\n{bad},14',422)
+        upload('ia','pages','URL,Citas\n/,1\n/,2',422)
+        upload('ia','index','URL,Estado\n/,Indexada',422)
+        self.assertIn('1.311',self.req(c,self.url('ia')))
+        upload('ia','pages','URL,Citas\n/,1644')
+        result=self.req(c,self.url('ia'))
+        self.assertNotIn('1.311',result)
+        self.assertIn('1.644',result)
+        self.assertIn('Mantenimiento para flotas',result)
 
 if __name__=='__main__': unittest.main()

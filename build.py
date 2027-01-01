@@ -313,7 +313,7 @@ def field_experience():
  <div role="status" class="field-count"></div>{groups}</div>'''+quote('¿Cómo es tu operación?','','Indica la sede y el servicio que buscas. Te ayudamos a preparar una solicitud para una o varias áreas.')
 
 from src.proveedor import LINEAS
-from src.descubrimiento import (DECISIONES, TITULOS, DESCRIPCIONES, ImagenesPublicas, dimensiones_webp,
+from src.descubrimiento import (EDICIONES, DECISIONES, TITULOS, DESCRIPCIONES, ImagenesPublicas, dimensiones_webp,
                                 mapa_publico, robots_publico, zonas_publicas)
 from src.portafolio import PORTAFOLIO
 from src.guias_areas import GUIAS
@@ -807,8 +807,9 @@ def html(i,desc,body):
  content=nav(i)+'<main id="main">'+crumbs+'\n'+body+'</main>'+footer()
  if i not in (0,10,13,14,18,19,TIENDA):
   content=zonas_publicas(content,{paths[num]:slug for slug,num in LINE_IDS.items()})
+ bing_verification='<meta name="msvalidate.01" content="20E076359454FBC2CFBE7D58E0B87220" />' if i==1 and HOST=="https://cicentro.com.co" else ""
  markup=f'''<!doctype html>
-<html lang="es-CO"><head><meta charset="utf-8">
+<html lang="es-CO"><head><meta charset="utf-8">{bing_verification}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{metatitle}</title><meta name="description" content="{esc(desc)}">
 <meta name="robots" content="{'index,follow,max-image-preview:large' if idx else 'noindex,nofollow'}">
@@ -853,7 +854,7 @@ for i,p in pages.items():
  target.write_text(document)
  if LIVE and i:
   fields={k:unescape(v) for k,v in re.findall(r'<span data-edit="p[0-9]+\.(title|lead)">([^<]+)</span>',document)}
-  catalog[paths[i]]={'id':i,'service':BY_PAGE.get(i,''),'name':titles[i],'description':p[0],
+  catalog[paths[i]]={'id':i,'lastmod':EDICIONES.get(i),'service':BY_PAGE.get(i,''),'name':titles[i],'description':p[0],
                      'module':modules.get(i,''),'fields':fields,'indexable':indexable(i),
                      'images':ImagenesPublicas(p[1]).images if indexable(i) else []}
   for image in catalog[paths[i]]['images']:

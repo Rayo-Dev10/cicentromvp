@@ -48,4 +48,24 @@ if(preg_match('~^/(google[a-f0-9]{16}\.html)$~D',$path,$match)){
     if($_SERVER['REQUEST_METHOD']==='GET') echo $proof;
     exit;
 }
+// Solo la prueba pública instalada por el proceso IndexNow, sin rutas físicas arbitrarias.
+if (preg_match('~^/([a-f0-9]{32})\.txt$~D',$path,$match)) {
+    header('Cache-Control: no-store');
+    header('X-Robots-Tag: noindex');
+    if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {
+        header('Allow: GET, HEAD');
+        http_response_code(405);
+        exit;
+    }
+    $proof=dirname(__DIR__).'/app/indexnow-public.txt';
+    if (is_link($proof) || !is_file($proof) || @file_get_contents($proof,false,null,0,33)!==$match[1]) {
+        http_response_code(404);
+        exit;
+    }
+    header('Content-Type: text/plain; charset=UTF-8');
+    header('X-Content-Type-Options: nosniff');
+    header('Content-Length: 32');
+    if ($_SERVER['REQUEST_METHOD']==='GET') echo $match[1];
+    exit;
+}
 require dirname(__DIR__).'/app/site.php';

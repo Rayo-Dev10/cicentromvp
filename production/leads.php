@@ -7,8 +7,8 @@ const LEADS_NOTICE = 'CI-2027-01-01';
 const LEADS_AUTHORIZATION = 'Autorizo a Comercializadora Industrial Centro S.A.S. a tratar mis datos para evaluar esta solicitud de cotización y contactarme.';
 const LEADS_CHANNEL_NOTICE = 'CI-CANAL-2027-01-01';
 const LEADS_SOURCES = [
-    'google'=>'Búsqueda de Google','google_maps'=>'Google Maps','buscador'=>'Otro buscador',
-    'ia'=>'Asistente de IA','redes'=>'Redes sociales','referido'=>'Recomendación',
+    'google'=>'Búsqueda de Google','google_maps'=>'Google Maps','bing'=>'Microsoft Bing','buscador'=>'Otro buscador',
+    'copilot'=>'Microsoft Copilot','ia'=>'Asistente de IA','redes'=>'Redes sociales','referido'=>'Recomendación',
     'comercial'=>'Equipo comercial','cliente'=>'Ya soy cliente','otro'=>'Otro medio o no lo recuerdo'
 ];
 const LEADS_SECTORS = [

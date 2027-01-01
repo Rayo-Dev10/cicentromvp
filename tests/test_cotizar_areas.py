@@ -144,6 +144,7 @@ class QuoteBrowser(unittest.TestCase):
         for selected,share,from_url,expected in [
             (None,False,prev,None),('ia',False,prev,None),
             ('google',True,prev,'/soluciones/paneles-solares/'),
+            ('bing',False,prev,None),('copilot',True,prev,'/soluciones/paneles-solares/'),
             ('google_maps',True,ORIGIN+'/pqr/',None),
             ('otro',True,'https://example.invalid/',None)]:
             self.page.goto(ORIGIN+'/cotizar/?linea=solar&canal=google',referer=from_url)

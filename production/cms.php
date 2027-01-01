@@ -275,6 +275,49 @@ function cms_sitemap_images(array $meta,array $catalog,array $state): array {
     return array_values(array_unique($images));
 }
 
+// Una sola lista pública para el sitemap e IndexNow. Nunca se consulta un borrador.
+function cms_public_dates(array $catalog,array $state,array $news): array {
+    global $db;
+    $dates=[];
+    foreach ($catalog['pages'] as $route=>$meta) {
+        if (!cms_indexable($route,$catalog,$state)) continue;
+        $base=$meta['lastmod']??null;
+        $published=(int)($state['modified_at'][$route]??0);
+        $dates[$route]=$published>($base?strtotime($base):0)?date('c',$published):$base;
+    }
+    ksort($dates,SORT_STRING);
+    $section=$home=0;
+    if ($db && function_exists('noticias_disponibles') && noticias_disponibles()) {
+        // Retirar un artículo también actualiza el índice. Excluir guardar/restaurar borradores.
+        try {
+            $events=q("SELECT action_key, UNIX_TIMESTAMP(MAX(created_at)) AS stamp FROM audit_events
+                   WHERE action_key IN ('noticias.open','noticias.close','noticias.resume',
+                     'noticias.off','noticias.home','noticias.automatic') GROUP BY action_key");
+        } catch (PDOException $e) {
+            // En instalaciones sin el registro de actividad se usan las fechas de las notas.
+            if ($e->getCode()!=='42S02') throw $e;
+            $events=[];
+        }
+        foreach ($events as $event) {
+            if (in_array($event['action_key'],['noticias.home','noticias.automatic'],true)) {
+                if ($news) $home=max($home,(int)$event['stamp']);
+            } else $section=max($section,(int)$event['stamp']);
+        }
+    }
+    if ($news) {
+        $dates['/noticias/']=null;
+        foreach ($news as $slug=>$note) {
+            $stamp=(int)($note['updated']??$note['published']??0);
+            $dates['/noticias/'.$slug.'/']=$stamp>0?date('c',$stamp):null;
+            $section=max($section,$stamp);
+        }
+        if ($section>0) $dates['/noticias/']=date('c',$section);
+    }
+    $home=max($home,$section);
+    if (array_key_exists('/',$dates) && $home>strtotime($dates['/']??'')) $dates['/']=date('c',$home);
+    return $dates;
+}
+
 function cms_sitemap_entry(string $url,array $images=[],?string $lastmod=null): string {
     $xml=static fn(string $text): string=>htmlspecialchars($text,ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $out="  <url>\n    <loc>".$xml($url)."</loc>\n";
@@ -390,18 +433,9 @@ function cms_public(string $path): void {
         echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
         echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
         if ($index) {
-            $pages=$catalog['pages'];
-            ksort($pages,SORT_STRING);
-            foreach ($pages as $route=>$meta) {
-                if (!cms_indexable($route,$catalog,$state)) continue;
-                echo cms_sitemap_entry($catalog['origin'].$route,cms_sitemap_images($meta,$catalog,$state));
-            }
-            if ($news) {
-                echo cms_sitemap_entry($catalog['origin'].'/noticias/');
-                foreach ($news as $slug=>$note) {
-                    $stamp=(int)($note['updated']??$note['published']??0);
-                    echo cms_sitemap_entry($catalog['origin'].'/noticias/'.$slug.'/', [], $stamp>0?date('c',$stamp):null);
-                }
+            foreach (cms_public_dates($catalog,$state,$news) as $route=>$date) {
+                $images=cms_sitemap_images($catalog['pages'][$route]??[],$catalog,$state);
+                echo cms_sitemap_entry($catalog['origin'].$route,$images,$date);
             }
         }
         echo '</urlset>';
@@ -527,6 +561,23 @@ function cms_mutate(array $catalog,string $action): void {
         $next=cms_comparable($catalog,$state);
         if ($kind==='publicada') {
             if ($next===$live) throw new DomainException('El contenido coincide con la versión pública. No hay nada que publicar.');
+            // Al restaurar, conservar el reloj de la versión vigente en las páginas intactas.
+            // Las marcas propias del borrador o de la versión restaurada no son autoritativas.
+            $public=cms_snapshot((int)$head['published'],$catalog,true);
+            $state['modified_at']=$public['modified_at']??[];
+            $now=time();
+            foreach ($next['pages'] as $route=>$page) {
+                $was=cms_indexable($route,$catalog,$live);
+                $is=cms_indexable($route,$catalog,$next);
+                if ($is && (!$was || $page!==$live['pages'][$route])) $state['modified_at'][$route]=$now;
+                if ($was===$is) continue;
+                // Un cambio de visibilidad modifica también su directorio público.
+                foreach (['/sectores/','/soluciones/','/guias/'] as $dir) {
+                    if (str_starts_with($route,$dir)) $state['modified_at'][$dir]=$now;
+                }
+                $state['modified_at']['/']=$now;
+            }
+            if ($next['modules']!==$live['modules']) $state['modified_at']['/']=$now;
         } elseif ($next===$draft) {
             $db->commit();
             $_SESSION['flash']='Los valores ya estaban guardados. No se creó otra versión.';
