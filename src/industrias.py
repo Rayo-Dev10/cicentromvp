@@ -23,12 +23,12 @@ SECTORES = {
             ('¿Qué pasa si otra empresa usa los mismos códigos de maquinaria?', 'Una referencia que combine el nombre del contratista y el código de la máquina permite distinguirlos. La acordamos contigo antes de la primera entrega.'),
             ('¿Atienden puntos de suministro bajo tierra?', 'La cobertura de un punto en superficie no implica acceso subterráneo. Nuestro equipo debe revisar la ubicación y las condiciones específicas con el operador antes de confirmar si puede atenderlo.'),
         ],
-        'accion': 'La cotización puede abarcar un solo turno o el suministro recurrente a un grupo de equipos.',
+        'accion': 'Indica si necesitas cubrir un solo turno o programar entregas periódicas. Si trabajan varios contratistas, distingue los equipos de tu empresa.',
         'cta': 'Cotizar para mi mina',
     },
     'infraestructura': {
         'titulo': 'Servicios para obras viales',
-        'entrada': 'Cuando el frente avanza, cambian los accesos y los puntos de recibo. Revisa las opciones de suministro, almacenamiento, urea y verificación de cada entrega.',
+        'entrada': 'Cuando la pavimentadora cambia de tramo, también cambia la ruta de entrega. Revisa cómo programar ACPM, almacenar combustible, cotizar urea y confirmar lo recibido en cada frente.',
         'resumen': 'ACPM, almacenamiento y control de entregas a medida que avanza la vía.',
         'modalidad': 3,
         'escenarios': [
@@ -47,12 +47,12 @@ SECTORES = {
             ('¿Cómo identifico un punto de entrega que no tiene dirección?', 'Para iniciar la cotización nos sirven el municipio y el nombre del corredor. Si conoces el punto de referencia vial (PR), también puedes indicar el sentido de circulación. Los detalles del encuentro se coordinan directamente con Logística.'),
             ('¿Se mantiene el precio cuando cambia el frente de obra?', 'Depende del recorrido incluido en tu oferta. Si la maquinaria sale del tramo previsto, revisamos la distancia y los accesos para confirmar las condiciones del nuevo punto antes del despacho.'),
         ],
-        'accion': 'La ubicación de los equipos para la próxima jornada es el punto de partida para cotizar.',
+        'accion': 'Si el frente cambia de tramo mañana, indica dónde terminará hoy la maquinaria y a qué hora volverá a trabajar.',
         'cta': 'Cotizar para mi obra vial',
     },
     'industria': {
         'titulo': 'Energía y mantenimiento para tu planta',
-        'entrada': 'Compara la generación solar por nave y turno. Si tu planta usa combustible almacenado, revisa también los tanques, la microfiltración y el mantenimiento en las paradas de producción.',
+        'entrada': 'Si evalúas paneles solares para tu planta, identifica qué naves consumen electricidad durante el día. Aprovecha las paradas de producción para consultar la revisión de tanques, la microfiltración o el mantenimiento de equipos.',
         'resumen': 'Energía solar, tanques y mantenimiento para plantas industriales.',
         'modalidad': 4,
         'escenarios': [
@@ -71,7 +71,7 @@ SECTORES = {
             ('¿Qué volumen cotizo si el tanque aún tiene combustible?', 'La cantidad que esperas recibir en la próxima visita. Si solo conoces la capacidad del tanque, esa referencia nos sirve para iniciar la consulta y precisar la reposición más adelante.'),
             ('¿Puedo pedir una evaluación del almacenamiento antes de comprar ACPM?', 'Sí. Evaluamos el montaje de una instalación nueva o el mantenimiento de la actual. Si necesitas solo la evaluación técnica, puedes elegir «No aplica» en el campo de galones.'),
         ],
-        'accion': 'Si aún no conoces la frecuencia ideal, podemos evaluarla a partir de lo que la planta recibe en una sola cita.',
+        'accion': '¿Con qué frecuencia debe llegar el ACPM? Empieza con los galones que recibe el tanque y los días que suele durar esa reserva.',
         'cta': 'Cotizar entrega en planta',
     },
     'obra-civil': {
@@ -95,12 +95,12 @@ SECTORES = {
             ('¿Necesito instalar un tanque para recibir combustible en obra?', 'La entrega a boca de máquina permite recibir el ACPM directamente en los equipos. Primero evaluamos si el vehículo puede llegar hasta ellos y en qué condiciones admite la obra la visita.'),
             ('¿Qué información tendré al devolver una máquina alquilada?', 'En el suministro directo, la referencia del equipo permite revisar las fechas y los galones que recibió durante el alquiler. Para saber cuánto combustible queda al devolverla hace falta una medición de la máquina.'),
         ],
-        'accion': 'Puedes cotizar solo la maquinaria de la próxima etapa, aunque aún no tengas el presupuesto de combustible de toda la obra.',
+        'accion': 'Para cotizar la siguiente etapa, basta con identificar la maquinaria que seguirá en obra y los galones que prevés recibir.',
         'cta': 'Cotizar para mi obra',
     },
     'agro': {
         'titulo': 'Energía para el campo y la cosecha',
-        'entrada': 'Una cosecha concentra el consumo de maquinaria en pocas semanas. Para preparar la temporada, compara el suministro en campo y los lubricantes con las necesidades de energía solar de las instalaciones.',
+        'entrada': 'Durante la cosecha, ¿cuántas máquinas trabajarán al mismo tiempo? Calcula el ACPM y los lubricantes por jornada. Para evaluar energía solar en la finca, reúne aparte los horarios de riego y acopio.',
         'resumen': 'Combustible, lubricantes y energía solar durante el ciclo agrícola.',
         'modalidad': 3,
         'escenarios': [
@@ -119,7 +119,7 @@ SECTORES = {
             ('¿Puedo pedir una oferta antes de tener fecha de cosecha?', 'Sí. Una semana tentativa y una cantidad aproximada por jornada nos permiten estudiar el recorrido. La programación se acuerda cuando tengas el calendario de trabajo.'),
             ('¿Qué pasa si el acceso solo permite llegar hasta la entrada de la finca?', 'Logística revisa contigo qué punto de recepción está disponible allí y si es viable atenderlo. Si la maquinaria permanece en otro lote, evaluamos ese acceso por separado antes de ofrecer la entrega directa.'),
         ],
-        'accion': '¿La cosechadora cambia de finca durante la semana? Puedes incluir los distintos predios en la solicitud.',
+        'accion': 'Si la cosechadora cambia de finca, indica en qué predio estará durante cada jornada de cosecha.',
         'cta': 'Cotizar para mi finca',
     },
     'avicola': {
@@ -143,12 +143,12 @@ SECTORES = {
             ('¿Pueden evaluar una granja con recepción en el perímetro?', 'Sí. Cuando el vehículo debe permanecer fuera de la granja, Logística revisa si el punto de recepción autorizado es accesible desde el perímetro. Confirmamos la viabilidad antes de fijar la visita.'),
             ('¿Una misma solicitud puede incluir la granja y la incubadora?', 'Sí. Puedes seleccionar varias sedes y distinguir las cantidades por establecimiento. Si los horarios de recepción son distintos, revisaremos si las dos visitas caben en una misma jornada.'),
         ],
-        'accion': 'La solicitud puede incluir una planta compartida por varios galpones o puntos de recepción independientes.',
+        'accion': '¿Una sola planta abastece a varios galpones? Cuenta una sola vez el combustible que recibirá su tanque.',
         'cta': 'Cotizar para mi granja',
     },
     'transporte': {
         'titulo': 'Abastecimiento y productos para flotas',
-        'entrada': 'Coordina las ventanas de llegada al patio con la reposición del tanque. Consulta también lubricantes, urea e insumos por referencia y tipo de vehículo.',
+        'entrada': '¿A qué hora vuelve la flota al patio? Compara el abastecimiento por vehículo con la reposición del tanque. Para el taller, consulta lubricantes, urea e insumos por referencia.',
         'resumen': 'Inventario del patio, lubricantes y urea para distintas flotas.',
         'modalidad': 4,
         'escenarios': [
@@ -167,7 +167,7 @@ SECTORES = {
             ('¿La remisión del patio muestra cuánto recibió cada vehículo?', 'Cuando la entrega es a granel, la remisión corresponde al tanque de la base. El detalle por vehículo proviene de las salidas del patio. La alternativa para obtenerlo desde la entrega es el suministro directo por placa, sujeto a la viabilidad de la visita.'),
             ('¿Pueden atender vehículos afiliados y propios en una visita?', 'Depende del tiempo que los vehículos coincidan en el patio y de quién compra el combustible. Si intervienen varias empresas, revisamos de antemano cómo separar sus autorizaciones y soportes.'),
         ],
-        'accion': 'Si aún estás eligiendo la modalidad, podemos comparar el suministro por vehículo con la entrega al tanque de tu base.',
+        'accion': 'Para comparar la entrega por vehículo con la reposición del tanque del patio, indica cuántos vehículos coinciden al regresar de ruta.',
         'cta': 'Cotizar para mi flota',
     },
     'energia': {
@@ -191,7 +191,7 @@ SECTORES = {
             ('¿Puedo solicitar una cotización si solo conozco la potencia de la planta?', 'Sí. Para estimar el volumen también necesitamos las horas previstas de operación y, si está disponible, el consumo por hora con una carga similar. El formulario permite dejar los galones por definir.'),
             ('¿La cotización asegura un despacho durante una emergencia?', 'La solicitud inicia una evaluación. La disponibilidad para atender una interrupción, los tiempos y el canal de contacto dependen del servicio que se acuerde para la instalación.'),
         ],
-        'accion': 'Para una parada con fecha definida puedes indicar cuándo necesitas recibir el ACPM y cuánto tiempo operará la planta.',
+        'accion': 'Si ya conoces la fecha del corte, indica cuándo necesitas recibir el ACPM y cuántas horas operará la planta.',
         'cta': 'Cotizar respaldo eléctrico',
     },
     'telecomunicaciones': {
@@ -215,7 +215,7 @@ SECTORES = {
             ('¿Tengo que enviar coordenadas para recibir una primera evaluación?', 'No. Para empezar basta con los municipios, la cantidad de puntos y una descripción general del acceso. El formulario público no requiere coordenadas, claves ni instrucciones de ingreso.'),
             ('¿Cómo reconozco cada estación en los soportes de entrega?', 'Una referencia por sitio, acordada con el operador, permite identificar los galones de cada estación aunque varias estén en el mismo municipio.'),
         ],
-        'accion': 'La primera consulta puede abarcar una zona de la red sin revelar la ubicación exacta de las estaciones.',
+        'accion': 'En la primera consulta basta con identificar la zona de la red. Reserva la ubicación exacta de las estaciones para el canal acordado con Logística.',
         'cta': 'Cotizar para mi red',
     },
     'comercio': {
@@ -239,7 +239,7 @@ SECTORES = {
             ('¿Es posible recibir el combustible antes de abrir la tienda?', 'Es una opción cuando el inmueble autoriza el ingreso y hay una persona para recibir el producto. Logística revisa la disponibilidad de transporte para esa hora.'),
             ('¿Cómo distingo dos tiendas del mismo municipio en una compra centralizada?', 'Podemos utilizar el nombre o código de la sucursal como referencia de destino. Así, el equipo que revisa la compra identifica qué cantidad recibió cada tienda.'),
         ],
-        'accion': 'La opción de varias sedes permite incluir las necesidades de todas las sucursales en una misma consulta.',
+        'accion': 'Si cotizas para varias sedes, indica el municipio y la cantidad que recibirá cada local.',
         'cta': 'Cotizar para mis sedes',
     },
 }

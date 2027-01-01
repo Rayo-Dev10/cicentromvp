@@ -127,7 +127,10 @@ class Oficial(unittest.TestCase):
         self.assertTrue((self.site/'web/.htaccess').is_file())
         for p in self.site.rglob('*'):
             self.assertNotIn(p.name, {'connection.txt','config.php','activation.txt','aviso.php','indexable'})
-            if p!=self.site/'app/seguimiento_comercial.sql':self.assertNotEqual(p.suffix,'.sql')
+            if p.suffix=='.sql':
+                self.assertEqual(p.parent,self.site/'app')
+                self.assertIn(p.name,{'seguimiento_comercial.sql','noticias.sql','analitica.sql'})
+                self.assertNotRegex(p.read_text(),r'(?i)\b(DROP|TRUNCATE|DELETE\s+FROM)\s')
         self.assertEqual(list((self.site/'web').rglob('*.php')), [self.site/'web/index.php'])
         for location, expected in [(self.site,BASE),(self.temp,ORIGINAL)]:
             catalog=json.loads((location/'app/pages/catalog.json').read_text())

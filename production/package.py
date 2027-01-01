@@ -27,7 +27,9 @@ def package(out,site,portal,pqr,settings=False,index=False):
         files=['layout','auth','db','users']
         if is_site:
             shutil.copy2(SRC/'migrations/seguimiento_comercial.sql',app)
-            files+=['cms','leads','aviso','notificar','pqrs']
+            for module in ('noticias','analitica'):
+                shutil.copy2(SRC/(module+'.sql'),app)
+            files+=['noticias','edicion','propuestas','analitica','cms','leads','aviso','notificar','pqrs']
             subprocess.run([sys.executable,'-B',str(ROOT/'build.py'),'--live','--host',site,'--portal',portal,
                             '--pqr-url',pqr,'--out',str(app/'pages')],check=True)
             assets=app/'pages/assets'
@@ -40,6 +42,9 @@ def package(out,site,portal,pqr,settings=False,index=False):
                 else:
                     shutil.move(f,web/'assets'/f.name)
             assets.rmdir()
+            for module in ('noticias','analitica'):
+                for ext in ('css','js'):
+                    shutil.copy2(SRC/(module+'.'+ext),web/'assets')
         else:
             files+=['management','import']
             (app/'pulso').mkdir()
@@ -50,7 +55,7 @@ def package(out,site,portal,pqr,settings=False,index=False):
                 shutil.copy2(src/filename,web/'assets')
         shutil.copy2(SRC/'console.css',web/'assets')
         for file in files:shutil.copy2(SRC/(file+'.php'),app)
-        modules=['common']+(['leads','cms'] if is_site else ['pulso'])
+        modules=['common']+(['leads','cms','analitica','noticias'] if is_site else ['pulso'])
         (out/(name+'.sql')).write_text('\n'.join((SRC/(m+'.sql')).read_text() for m in modules))
         if settings:
             host=os.environ[target.upper()+'_DB_HOST']

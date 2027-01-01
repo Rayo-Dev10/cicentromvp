@@ -4,7 +4,7 @@ from pathlib import Path
 from shutil import copyfile
 
 
-def preparar(destino: Path, nuevo: bool = False) -> None:
+def preparar(destino: Path, nuevo: bool = False, estable: bool = False) -> None:
     origen = Path(__file__).resolve().parent
     if destino.exists():
         raise FileExistsError('Elige un directorio de salida nuevo para preservar la versión anterior.')
@@ -12,8 +12,11 @@ def preparar(destino: Path, nuevo: bool = False) -> None:
     web = destino / 'cicentro-pqrs' / 'web'
     apps.mkdir(parents=True)
     web.mkdir(parents=True)
-    for nombre in ('Codigo.gs', 'index.html', 'conservar_rutas.gs'):
-        copyfile(origen / nombre, apps / nombre)
+    base = origen / 'estable' if estable else origen
+    copyfile(base / 'Codigo.gs', apps / 'Codigo.gs')
+    copyfile(origen / 'index.html', apps / 'index.html')
+    if not estable:
+        copyfile(origen / 'conservar_rutas.gs', apps / 'conservar_rutas.gs')
     copyfile(origen / 'index.html', web / 'index.html')
     # La actualización conserva el enviar.php con la implementación ya configurada.
     if nuevo:
@@ -30,5 +33,6 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('destino', type=Path)
     p.add_argument('--nuevo', action='store_true', help='Incluir intermediario sin configuración para una instalación desde cero.')
+    p.add_argument('--estable', action='store_true', help='Usar la versión 3.1 del registro A:T existente.')
     args = p.parse_args()
-    preparar(args.destino, args.nuevo)
+    preparar(args.destino, args.nuevo, args.estable)

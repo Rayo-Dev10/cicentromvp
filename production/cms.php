@@ -171,11 +171,11 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
         if ($value!==null) {
             $node->textContent=$value;
             if ($key==='lead') {
-                foreach ($xp->query('//meta[@name="description" or @property="og:description"]') as $meta) $meta->setAttribute('content',$value);
+                foreach ($xp->query('//meta[@name="description" or @property="og:description" or @name="twitter:description"]') as $meta) $meta->setAttribute('content',$value);
             } elseif ($key==='title') {
                 $title=$value.' | C.I. Centro Combustibles';
                 $dom->getElementsByTagName('title')->item(0)->textContent=$title;
-                foreach ($xp->query('//meta[@property="og:title"]') as $meta) $meta->setAttribute('content',$title);
+                foreach ($xp->query('//meta[@property="og:title" or @name="twitter:title"]') as $meta) $meta->setAttribute('content',$title);
             }
         }
         $node->removeAttribute('data-edit');
@@ -216,9 +216,10 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
                 unset($ld['@graph'][$key]);
                 continue;
             }
-            if (($entry['@type']??'')==='Service') {
+            if (in_array($entry['@type']??'', ['Service','WebPage','Article'],true)) {
                 $fields=$state['pages'][$route]['fields']??[];
-                if (isset($fields['title'])) $ld['@graph'][$key]['name']=$fields['title'];
+                $label=$entry['@type']==='Article'?'headline':'name';
+                if (isset($fields['title'])) $ld['@graph'][$key][$label]=$fields['title'];
                 if (isset($fields['lead'])) $ld['@graph'][$key]['description']=$fields['lead'];
             }
             if (($entry['@type']??'')!=='BreadcrumbList') continue;
@@ -255,6 +256,45 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
     // El serializador HTML 4 de libxml añade un cierre a source, un elemento vacío en HTML 5.
     return str_replace('</source>', '', $dom->saveHTML());
 }
+// Los metadatos se generan junto al HTML. La revisión publicada decide qué
+// páginas, tarjetas e imágenes son visibles en este momento.
+function cms_indexable(string $route,array $catalog,array $state): bool {
+    return $route!=='/pulso/' && ($catalog['pages'][$route]['indexable']??true)
+        && cms_active($route,$catalog,$state);
+}
+
+function cms_sitemap_images(array $meta,array $catalog,array $state): array {
+    $images=[];
+    foreach ($meta['images']??[] as $image) {
+        foreach ($image['modules']??[] as $module) if (empty($state['modules'][$module])) continue 2;
+        foreach ($image['pages']??[] as $route) if (!cms_indexable($route,$catalog,$state)) continue 2;
+        $images[]=$catalog['origin'].$image['src'];
+    }
+    return array_values(array_unique($images));
+}
+
+function cms_sitemap_entry(string $url,array $images=[],?string $lastmod=null): string {
+    $xml=static fn(string $text): string=>htmlspecialchars($text,ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    $out="  <url>\n    <loc>".$xml($url)."</loc>\n";
+    // La fuente debe aportar la fecha del último cambio editorial real.
+    // Nunca se sustituye por la fecha de despliegue ni por la de la consulta.
+    if ($lastmod!==null && preg_match(
+        '~^(\d{4})-(\d{2})-(\d{2})(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d))?$~D',
+        $lastmod,$date) && checkdate((int)$date[2],(int)$date[3],(int)$date[1])) {
+        $out.='    <lastmod>'.$lastmod."</lastmod>\n";
+    }
+    $host=parse_url($url,PHP_URL_HOST);
+    $seen=[];
+    foreach ($images as $image) {
+        if (!is_string($image) || isset($seen[$image]) || !str_starts_with($image,'https://'.$host.'/')
+            || !filter_var($image,FILTER_VALIDATE_URL)) continue;
+        $seen[$image]=true;
+        $out.='    <image:image><image:loc>'.$xml($image)."</image:loc></image:image>\n";
+        if (count($seen)===1000) break;
+    }
+    return $out."  </url>\n";
+}
+
 function cms_public(string $path): void {
     global $cfg,$db;
     if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) abort_http(405);
@@ -264,6 +304,11 @@ function cms_public(string $path): void {
     header('Vary: Cookie');
     if ($mode!=='' || !$db || empty($cfg['indexed'])) header('X-Robots-Tag: noindex, nofollow');
     $state=cms_get_public_state($catalog,$mode);
+    $news=function_exists('noticias_activas') ? noticias_activas() : [];
+    if ($path==='/noticias' || str_starts_with($path,'/noticias/')) {
+        if (!$news) abort_http(404);
+        noticias_publicas($path,$news,$catalog,$state,$mode);
+    }
     if ($path==='/pqr'||$path==='/pqr/') {
         if (empty($state['modules']['pqr'])) abort_http(404);
         header('Location: '.$cfg['pqr'],true,302);exit;
@@ -280,9 +325,19 @@ function cms_public(string $path): void {
         header('Content-Type: text/plain; charset=utf-8');
         $origin=$catalog['origin'];
         echo "# C.I. Centro Combustibles\n\n> Comercializadora Industrial Centro S.A.S. Combustibles, energía y servicios industriales en Colombia.\n\n## Información pública\n\n";
+        // Cada línea describe una página publicada. El texto editable no puede
+        // abrir enlaces Markdown ni introducir encabezados adicionales.
+        $plain=static fn(string $text): string=>trim(preg_replace('/[\p{C}\s\[\]<>\x{005c}]+/u',' ',$text)??'');
         foreach ($catalog['pages'] as $route=>$meta) {
-            if ($route==='/pulso/' || !cms_active($route,$catalog,$state)) continue;
-            echo '- ['.$meta['name'].']('.$origin.$route.")\n";
+            if (!cms_indexable($route,$catalog,$state)) continue;
+            $fields=$state['pages'][$route]['fields']??[];
+            $name=$plain($fields['title']??$meta['name']);
+            $summary=$plain($fields['lead']??$meta['description']??'');
+            echo '- ['.$name.']('.$origin.$route.')'.($summary!==''?' — '.$summary:'')."\n";
+        }
+        if ($news) {
+            echo "\n## Noticias del sector\n\n[Noticias](".$origin."/noticias/)\n";
+            foreach ($news as $slug=>$note) echo '- ['.$plain($note['title']).']('.$origin.'/noticias/'.$slug.'/) '.$plain($note['summary'])."\n";
         }
         if (!empty($catalog['marcas']) && cms_active(CMS_EXPERIENCE,$catalog,$state)) {
             echo "\n## Referencias comerciales\n\n[Empresas y marcas](".$origin."/#referencias)\n\n";
@@ -295,12 +350,23 @@ function cms_public(string $path): void {
         $index=!empty($cfg['indexed']) && $db && $mode==='';
         if ($path==='/robots.txt') {
             header('Content-Type: text/plain; charset=utf-8');
-            echo $index?"User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: ".$catalog['origin']."/sitemap.xml\n":"User-agent: *\nDisallow: /\n";
+            $public=$catalog['robots']??"User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ".$catalog['origin']."/sitemap.xml\n";
+            echo $index?$public:"User-agent: *\nDisallow: /\n";
         } else {
             header('Content-Type: application/xml; charset=utf-8');
-            echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-            if ($index) foreach ($catalog['pages'] as $route=>$meta) {
-                if ($route!=='/pulso/' && cms_active($route,$catalog,$state)) echo '<url><loc>'.h($catalog['origin'].$route).'</loc></url>';
+            echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+            echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
+            if ($index) {
+                $pages=$catalog['pages'];
+                ksort($pages,SORT_STRING);
+                foreach ($pages as $route=>$meta) {
+                    if (!cms_indexable($route,$catalog,$state)) continue;
+                    echo cms_sitemap_entry($catalog['origin'].$route,cms_sitemap_images($meta,$catalog,$state));
+                }
+            }
+            if ($index && $news) {
+                echo cms_sitemap_entry($catalog['origin'].'/noticias/');
+                foreach ($news as $slug=>$note) echo cms_sitemap_entry($catalog['origin'].'/noticias/'.$slug.'/', [], date('c',(int)$note['updated']));
             }
             echo '</urlset>';
         }
@@ -329,7 +395,9 @@ function cms_public(string $path): void {
     $source=__DIR__.'/pages'.($path==='/404.html'?$path:$path.'index.html');
     if (!is_file($source)) abort_http(404);
     header('Content-Type: text/html; charset=utf-8');
-    echo cms_html($path,file_get_contents($source),$catalog,$state,$mode);
+    $html=cms_html($path,file_get_contents($source),$catalog,$state,$mode);
+    if ($news) $html=noticias_menu($html);
+    echo function_exists('analitica_inyectar') ? analitica_inyectar($html,$path,$mode) : $html;
     exit;
 }
 function cms_stamp(array $head): string {

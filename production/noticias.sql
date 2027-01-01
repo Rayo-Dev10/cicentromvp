@@ -1,0 +1,37 @@
+CREATE TABLE IF NOT EXISTS news_settings (
+    id TINYINT UNSIGNED PRIMARY KEY,
+    enabled BOOLEAN NOT NULL DEFAULT 0,
+    revision INT UNSIGNED NOT NULL DEFAULT 0,
+    initialized BOOLEAN NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO news_settings(id) VALUES(1) ON DUPLICATE KEY UPDATE id=id;
+CREATE TABLE IF NOT EXISTS news_items (
+    slug VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    draft INT UNSIGNED NOT NULL DEFAULT 1,
+    live INT UNSIGNED NULL,
+    enabled BOOLEAN NOT NULL DEFAULT 0,
+    revision INT UNSIGNED NOT NULL DEFAULT 1,
+    published BIGINT UNSIGNED NULL,
+    updated BIGINT UNSIGNED NULL,
+    widget VARCHAR(32) NOT NULL DEFAULT '',
+    INDEX catalogue (enabled, updated)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS news_revisions (
+    slug VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    version INT UNSIGNED NOT NULL,
+    title VARCHAR(140) NOT NULL,
+    summary VARCHAR(320) NOT NULL,
+    body TEXT NOT NULL,
+    sources TEXT NOT NULL,
+    author BIGINT UNSIGNED NOT NULL,
+    saved_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(slug,version),
+    FOREIGN KEY (slug) REFERENCES news_items(slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS news_inbox (
+    fingerprint CHAR(64) CHARACTER SET ascii PRIMARY KEY,
+    source_url VARCHAR(1000) NOT NULL,
+    observed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    headline VARCHAR(200) NOT NULL,
+    status ENUM('pendiente','descartada','revisada') DEFAULT 'pendiente' NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

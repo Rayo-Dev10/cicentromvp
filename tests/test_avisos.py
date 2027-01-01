@@ -15,7 +15,7 @@ class Delivery(unittest.TestCase):
 class Leads(base.Access):
     test_access=None
     def setUp(self):
-        cfg=base.CONFIG.replace("'app'=>'pulso'","'app'=>'site','notify'=>['ventas@example.invalid']")
+        cfg=base.CONFIG.replace("'app'=>'pulso'","'app'=>'site','pqr'=>'https://ejemplo.invalid/pqr','notify'=>['ventas@example.invalid']")
         with patch.object(base,'CONFIG',cfg):
             super().setUp()
         for name in ['cms','leads']:self.sql('$db->exec(file_get_contents("app/'+name+'.sql"));')
@@ -36,6 +36,32 @@ class Leads(base.Access):
         self.assertIn('Panel web de C.I. Centro',self.mail.read_text())
         code=self.capture(email,r'\b(\d{8})\b')
         self.post(c,'/verificar',{'code':code},dest=dest)
+    def test_panel_completo(self):
+        # Ruta efectiva del panel con sesión, segundo factor y correo capturado.
+        import sys
+        subprocess.run([sys.executable,'-B',str(base.ROOT.parent/'build.py'),'--live',
+                        '--out',str(self.dir/'app/pages')],check=True)
+        c=base.client()
+        news='/admin/noticias'
+        stats='/admin/analitica'
+        self.req(c,news,status=303,dest='/ingresar')
+        self.login(c,base.ADMIN,'/admin')
+        self.req(c,'/admin',status=303,dest='/admin/contenido')
+        html=self.req(c,'/admin/contenido')
+        for url in [news,stats,'/admin/solicitudes']:
+            self.assertIn('href="'+url+'"',html)
+        for url,data in [(news,dict(action='prepare')),(stats,dict(accion='instalar'))]:
+            self.req(c,url,data,status=403)
+            self.post(c,url,data,dest=url)
+        self.assertIn('Sección de noticias · Apagada',self.req(c,news))
+        self.assertIn('Activar con consentimiento',self.req(c,stats))
+        a=base.client()
+        self.req(a,'/noticias/',status=404)
+        self.req(a,'/api/analitica/informe',status=404)
+        self.assertNotIn('analitica.js',self.req(a,'/'))
+        self.login(a,self.email,'/admin')
+        for url in (news,stats):
+            self.req(a,url,status=403)
     def test_destination(self):
         c=base.client()
         self.req(c,self.url,status=303,dest='/ingresar')

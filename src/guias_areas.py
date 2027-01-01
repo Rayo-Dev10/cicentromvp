@@ -9,7 +9,7 @@ GUIAS = {
             ('Pide el total de la semana', 'Confirma si el transporte, las paradas adicionales y los mínimos por visita ya están incluidos. Divide el total cotizado entre los galones previstos.'),
             ('Prueba un cambio de programa', 'Pregunta cuánto costaría mover una visita o recibir menos volumen. Revisa también hasta qué fecha rige el precio por galón.'),
         ],
-        'ejemplo': 'Una obra necesita 600 galones semanales. Compras pide dos alternativas que Operaciones considera viables, dos visitas de 300 galones o tres de 200. Así puede valorar el costo de la visita adicional.',
+        'ejemplo': 'Una obra necesita 600 galones semanales. Puede recibir dos visitas de 300 galones o tres de 200. Compras compara el costo total de cada opción y pide que le indiquen cuánto cuesta la visita adicional.',
         'pregunta': 'Si recibimos una parte en maquinaria y otra en tanque en la misma visita, ¿cuál es el costo total y cómo se distinguirán ambos destinos en la remisión?',
         'sectores': {
             'mineria': 'Para comparar el costo de atender dos niveles de la mina, pide que se identifiquen las paradas y los galones de cada recorrido autorizado.',
@@ -27,7 +27,7 @@ GUIAS = {
             ('Define el recibo', 'Acuerda qué debe quedar funcionando al entregar el proyecto, qué documentos recibirá tu sede y quién deberá completar las tareas excluidas.'),
         ],
         'ejemplo': 'Una planta conserva su punto de descarga y cambia el tanque. Una oferta incluye la conexión y otra la deja a cargo de la sede. Compras suma esa partida a la segunda oferta antes de comparar los valores.',
-        'pregunta': '¿Qué partidas asume la sede para llegar a la primera puesta en servicio y cuánto debemos reservar aparte para la carga inicial?',
+        'pregunta': '¿Qué trabajos nos corresponden antes de poner en servicio el tanque y cuánto debemos reservar para la primera carga?',
         'sectores': {
             'industria': 'Para ampliar una instalación dentro de una fábrica, identifica las conexiones que deben conservarse y las etapas que coincidirían con una parada de producción.',
             'transporte': 'En un patio de flota, explica cuántos vehículos regresan en cada franja. Pide que la evaluación distinga la capacidad de almacenamiento del ritmo de atención que necesita el patio.',
@@ -54,7 +54,7 @@ GUIAS = {
     },
     'respaldo': {
         'titulo': 'Cómo cotizar el respaldo eléctrico por escenario',
-        'entrada': 'Para una prueba breve y una interrupción prolongada pueden cambiar los equipos en uso, el tiempo de operación y la atención que necesita la sede.',
+        'entrada': 'Una prueba de planta y un corte de varias horas pueden exigir reservas distintas. Identifica qué equipos estarán conectados y durante cuánto tiempo en cada caso.',
         'pasos': [
             ('Elige los escenarios', 'Prepara una fila para la prueba programada y otra para el corte que deseas cubrir. Registra la duración y los procesos que deben permanecer activos en cada caso.'),
             ('Documenta lo que ya tienes', 'Pide al responsable de la planta los datos de una prueba reciente y las condiciones en que se realizó. Diferencia las mediciones de las estimaciones que requieren revisión técnica.'),
@@ -128,7 +128,7 @@ GUIAS = {
             ('Aclara la unidad de cobro', 'Pregunta si el valor corresponde a una jornada, a un volumen o a una intervención completa. Confirma cómo se cobra un trabajo adicional si el volumen real cambia.'),
             ('Acuerda la comparación', 'Pide al responsable técnico que defina con el proveedor los puntos de verificación, el método y el criterio para aceptar el resultado. Solicita que el informe identifique cada depósito.'),
         ],
-        'ejemplo': 'Una sede tiene dos tanques, pero el antecedente que originó la consulta corresponde a uno. Compras pide que se cotice ese depósito por separado y se justifique cualquier ampliación del alcance.',
+        'ejemplo': 'Una sede tiene dos tanques y observa sedimentos en uno. Compras pide una oferta para ese depósito y pregunta qué justificaría intervenir el segundo.',
         'pregunta': '¿Qué dato compararemos antes y después en cada tanque y qué costo se aplicaría si hubiera que repetir el tratamiento?',
         'sectores': {
             'energia': 'Si una reserva permanece almacenada entre pruebas de generación, reúne las fechas de reposición y los controles previos para decidir con el equipo técnico qué depósito evaluar.',
@@ -139,7 +139,7 @@ GUIAS = {
     },
     'suministros': {
         'titulo': 'Cómo comparar una lista de suministros por sede',
-        'entrada': 'Una oferta por cajas y otra por unidades se pueden comparar si se conoce el contenido de cada empaque y la cantidad que recibirá cada punto.',
+        'entrada': '¿Un proveedor cotiza por caja y otro por unidad? Compara cuántas piezas recibirá cada sede y cuánto pagarás por cada una con el despacho incluido.',
         'pasos': [
             ('Numera los renglones', 'Asigna un código de compra a cada referencia y pide que se conserve en la respuesta. Así podrás identificar artículos omitidos, sustituidos o pendientes de cotizar.'),
             ('Revisa los múltiplos de venta', 'Anota cuántas unidades trae cada caja y si se vende el empaque completo. Calcula el total de unidades que recibiría cada sede con el pedido mínimo.'),
@@ -156,7 +156,7 @@ GUIAS = {
     },
     'calidad': {
         'titulo': 'Qué evidencia pedir al recibir combustible',
-        'entrada': 'El equipo de compras puede acordar de antemano qué dato necesita comprobar, quién lo revisará y cómo identificará la entrega correspondiente.',
+        'entrada': 'Antes del despacho, acuerda qué comprobará quien reciba el producto y con qué número de remisión se identificará el resultado.',
         'pasos': [
             ('Escribe el requisito', 'Transcribe el control que pide tu empresa. Si el procedimiento exige un ensayo o documento concreto, solicita confirmación de su disponibilidad y costo antes de emitir la orden.'),
             ('Relaciona resultado y entrega', 'Acuerda un identificador común entre el soporte y la remisión. Cuando hay varios puntos de recepción, pide que se especifique a cuál corresponde cada verificación.'),
@@ -173,7 +173,7 @@ GUIAS = {
     },
     'formacion': {
         'titulo': 'Cómo pedir una capacitación orientada a una tarea',
-        'entrada': 'Elige una situación que tu equipo deba resolver al volver al trabajo. Úsala para consultar la disponibilidad del programa y comparar los contenidos propuestos.',
+        'entrada': '¿Cómo sabrás si la capacitación le sirvió al equipo? Elige una tarea del turno y pide a cada proveedor que explique cómo comprobará el aprendizaje.',
         'pasos': [
             ('Describe la situación', 'Indica quién realiza la tarea, en qué momento y qué resultado esperas. Prepara un ejemplo sin datos personales ni información reservada de la empresa.'),
             ('Define el ejercicio', 'Pregunta si el programa permite practicar con una situación similar y recibir comentarios. Distingue el tiempo de explicación del tiempo que tendrá cada grupo para practicar.'),

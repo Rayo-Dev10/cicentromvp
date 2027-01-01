@@ -1,0 +1,110 @@
+/* Controles propios del aviso en la web y panel de administración. */
+#ci-medicion[hidden], #ci-preferencia[hidden] { display:none!important }
+#ci-medicion {
+  background: white;
+  color: #181644;
+  position: fixed;
+  z-index: 1050;
+  inset: auto 3% max(14px,env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  margin-inline: auto;
+  max-height: 65vh;
+  overflow: auto;
+  max-width: 900px;
+  padding: clamp(16px,2.5vw,25px);
+  box-shadow: 0 4px 36px #1816442b;
+  border: 1px solid #d9deeb;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+#ci-medicion strong { font-size: 17px; font-weight: 800 }
+#ci-medicion p { color: inherit; margin: 4px 0 0; font: inherit }
+#ci-medicion a { font-weight: 700; text-decoration: underline; color: inherit }
+#ci-medicion div:last-child { display:flex; gap:8px; justify-content: flex-end }
+#ci-medicion button, #ci-preferencia {
+  min-height:44px;
+  border-radius: 10px;
+  border: 1px solid #231e5c;
+  background: #fff;
+  color: #231e5c;
+  padding: 9px 15px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+#ci-medicion button { flex: 1 1 50% }
+#ci-medicion button:hover, #ci-preferencia:hover { background: #f3f5fc }
+#ci-medicion :focus-visible, #ci-preferencia:focus-visible { outline: 3px solid #416bdc; outline-offset: 2px }
+#ci-preferencia { display: block; margin: 14px auto 72px; font-size: 14px; border-color: #d9deeb }
+.ci-ana .an-filter {
+  display:grid;
+  grid-template-columns:1.4fr 1.2fr .9fr 1.3fr auto;
+  align-items:end;
+  gap:12px;
+  margin:18px 0;
+}
+.ci-ana .an-filter label { min-width:0; }
+.ci-ana .an-filter select { display:block; width:100%; text-overflow:ellipsis }
+.ci-ana .an-empty { padding: 16px; background: var(--soft); border-radius: 12px }
+.ci-ana .an-kpi {
+  margin: 20px 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  background:var(--ink);
+  color:white;
+  padding: 20px;
+  gap:18px;
+  border-radius: 16px;
+  font-size:14px;
+}
+.ci-ana .an-kpi b { display:block; font-size:26px; line-height:1.3; margin-top:4px }
+.ci-ana .an-kpi div:first-child b { color:var(--gold) }
+.ci-ana .an-depth {
+  display:grid;
+  grid-template-columns: 52px 1fr auto;
+  gap:10px;
+  align-items:center;
+  margin-block:10px;
+  font-size:14px;
+  font-weight:700;
+}
+.ci-ana .an-depth span:last-child { min-width:138px; text-align:right }
+.ci-ana meter { display:block; width:100%; height:20px; color:var(--violet) }
+.ci-ana meter::-webkit-meter-bar { background:var(--soft); border:none }
+.ci-ana meter::-webkit-meter-optimum-value { background:var(--violet); border-radius:8px }
+.ci-ana meter::-moz-meter-bar { background:var(--violet) }
+.ci-ana .an-selected :is(td,th) { background:#f2f1ff }
+.ci-ana figure { margin:0; min-width:0 }
+.ci-ana figcaption { font-size:15px; font-weight:700; margin:0 0 8px }
+.ci-ana .an-grid { display:grid; grid-template-columns:repeat(24,minmax(0,1fr)); gap:1px }
+.ci-ana .an-grid span { aspect-ratio:1/1; border-radius:1px }
+.ci-ana .an-c0 { background:#eaedf2 }
+.ci-ana .an-c1 { background:#ffe978 }
+.ci-ana .an-c2 { background:#f9bc45 }
+.ci-ana .an-c3 { background:#e4773d }
+.ci-ana .an-c4 { background:#b43149 }
+.ci-ana .an-c5 { background:#681e46 }
+.ci-ana .an-legend { display:flex; align-items:center; gap:4px; flex-wrap:wrap; font-size:14px; margin-bottom:14px }
+.ci-ana .an-legend i { width:16px; height:16px; border-radius:2px }
+.ci-ana .table-scroll th[scope="row"] { min-width:120px }
+@media(max-width:1023px) {
+  .ci-ana .an-filter { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:720px) {
+  #ci-medicion { display:grid; gap:12px; font-size:14px }
+  .ci-ana .an-kpi { grid-template-columns:repeat(2,minmax(0,1fr)); padding:16px }
+  .ci-ana .an-kpi b { font-size:22px }
+  .ci-ana .an-depth { grid-template-columns:42px 1fr auto; font-size:12px; gap:4px }
+  .ci-ana .an-depth span:last-child { min-width:100px }
+}
+@media(max-width:560px) {
+  .ci-ana .an-filter { grid-template-columns:minmax(0,1fr) }
+}
+@media print {
+  #ci-medicion,#ci-preferencia,.ci-ana form,.ci-ana [role=status] { display:none!important }
+  .ci-ana .an-grid,.ci-ana .an-kpi,.ci-ana .an-legend { print-color-adjust:exact; -webkit-print-color-adjust:exact }
+}

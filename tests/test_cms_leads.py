@@ -364,6 +364,14 @@ $pdo->prepare("UPDATE leads SET next_notice=UTC_TIMESTAMP() WHERE reference=?")-
                     status,content=self.req(path)
                     self.assertEqual(status,200)
                     self.assertEqual(solar in content,enabled,path)
+                    if path=='/sitemap.xml':
+                        self.assertIn('<image:loc>',content)
+                        self.assertEqual('/assets/linea-solar.webp' in content, enabled)
+                    else:
+                        self.assertEqual(pages[solar]['description'] in content, enabled)
+            else:
+                self.assertNotIn('<loc>',self.req('/sitemap.xml')[1])
+                self.assertEqual(self.req('/llms.txt')[0],404)
 
         request_solar=dict(FORM,linea='solar',modalidad='solar')
         visible(True)

@@ -164,7 +164,7 @@ class Portfolio(unittest.TestCase):
 
     def test_service_content_and_seo(self):
         sitemap = {node.text for node in ET.parse(self.folder/'sitemap.xml').iter()
-                   if node.tag.endswith('}loc')}
+                   if node.tag=='{http://www.sitemaps.org/schemas/sitemap/0.9}loc'}
         descriptions, questions = set(), set()
         for key, path in self.routes.items():
             with self.subTest(line=key):

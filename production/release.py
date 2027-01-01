@@ -24,7 +24,7 @@ def release(out: Path):
         for name in ('cicentro-site','cicentro-pulso'):
             shutil.move(rendered/name,web/name)
         pqrs=root/'pqrs'
-        subprocess.run([sys.executable,'-B',str(ROOT/'pqrs/instalar.py'),str(pqrs)],
+        subprocess.run([sys.executable,'-B',str(ROOT/'pqrs/instalar.py'),str(pqrs),'--estable'],
                        stdout=subprocess.DEVNULL,check=True)
         shutil.move(pqrs/'AppsScript',web/'AppsScript')
         shutil.move(pqrs/'cicentro-pqrs',web/'cicentro-pqrs')
@@ -35,7 +35,7 @@ def release(out: Path):
             rel=path.relative_to(web)
             if path.name in {'config.php','connection.txt','activation.txt','indexable','enviar.php'}:
                 raise ValueError(rel)
-            if path.suffix=='.sql' and path.name!='seguimiento_comercial.sql':
+            if path.suffix=='.sql' and path.name not in {'seguimiento_comercial.sql','noticias.sql','analitica.sql'}:
                 raise ValueError(rel)
             checks.append(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+rel.as_posix())
         (web/'SHA256SUMS').write_text('\n'.join(checks)+'\n')

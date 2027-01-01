@@ -1,0 +1,38 @@
+.n-main,.n-story,.n-head,.n-form{overflow-wrap:anywhere;color:#201d49}
+.n-main{max-width:61rem;margin:auto;padding:clamp(24px,5vw,72px) max(18px,4vw) 80px}
+.n-main nav,.n-actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:26px}
+.n-main a,.n-story a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;color:#2e3078}
+.n-main a:hover,.n-story a:hover{color:#ab1935}
+.n-story{max-width:49rem;margin:24px auto 42px}
+.n-main h1,.n-story h1{font-size:clamp(2.1rem,4.8vw,3.7rem);line-height:1.06;letter-spacing:-.045em;margin:0 0 .5em}
+.n-main h2,.n-story h2{font-size:clamp(1.38rem,2.5vw,1.95rem);line-height:1.14;margin:1.5em 0 .6em;letter-spacing:-.025em}
+.n-story p,.n-main p{font-size:1.125rem;line-height:1.62;margin:0 0 1em}
+.n-story .n-deck,.n-main .n-deck{font-size:clamp(1.2rem,2vw,1.44rem);line-height:1.46;color:#4a5068;margin-bottom:1.6em}
+.n-story .n-eyebrow,.n-main .n-eyebrow,.n-card time{display:block;font-size:.98rem;font-weight:700;color:#a91a32;margin-bottom:1em}
+.n-story .n-eyebrow::before,.n-main .n-eyebrow::before{content:'';display:block;height:4px;background:#edbe19;width:54px;margin:20px 0}
+.n-card,.n-sources{border-top:1px solid #ccd2dd;padding:1.8em 0 .7em;margin-top:1.8em}
+.n-main .n-card h2,.n-story .n-sources h2,.n-calc h2{margin-top:0}
+.n-card h2 a,.n-card a:hover{text-decoration:none}
+.n-sources ul{padding-left:1.2rem;line-height:1.55}
+.n-sources li{margin-block:.6rem}
+.n-main .n-cta{display:inline-flex;background:#231e5c;color:#fff;padding:14px 20px;margin-bottom:1.6rem;border-radius:12px;text-decoration:none}
+.n-main .n-cta:hover{background:#3f3985;color:#fff}
+.n-calc{border:1px solid #d7dce6;border-radius:18px;padding:clamp(14px,3vw,30px);background:#f4f6fb;margin:2.2rem auto}
+.n-fields:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,174px),1fr));gap:14px}
+.n-fields label,.n-form label{display:grid;gap:8px;font-size:.98rem;font-weight:600;min-width:0}
+.n-fields input,.n-fields select,.n-form textarea,.n-form input:not([type=checkbox]){width:100%;box-sizing:border-box;min-width:0;border:1px solid #85869c;border-radius:9px;line-height:1.4;padding:11px;color:#201d49;background:white;font:inherit;font-weight:400}
+.n-calc output:not(:empty){display:block;color:#fff;background:#231e5c;border-radius:12px;line-height:1.5;padding:18px;margin:18px 0;font-size:1rem}
+.n-calc output strong{display:block;color:#ffdc52;font-size:clamp(1.35rem,3vw,2rem);line-height:1.15;margin-bottom:9px}
+.n-calc summary{cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.n-calc table{border-collapse:collapse;width:100%;margin:14px 0;font-size:clamp(.78rem,2vw,1rem);min-width:0;table-layout:fixed;font-variant-numeric:tabular-nums}
+.n-calc table th,.n-calc table td{padding:8px 3px;border-bottom:1px solid #d3d7e1;text-align:right;white-space:normal}
+.n-calc tr th:first-child{text-align:left;width:37%}
+.n-calc caption{text-align:left;margin-bottom:12px}
+.n-form{display:grid;gap:16px}
+.n-form label:has(input[type=checkbox]){display:flex;align-items:center}
+.n-form button,.n-form input[type=checkbox]{justify-self:start}
+.n-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:25px;align-items:center}
+.n-head h2{margin:8px 0}
+.n-head .n-actions{margin-bottom:0}
+.n-form small{font-weight:400}
+@media(max-width:680px){.n-head{grid-template-columns:minmax(0,1fr)}.n-story p{font-size:1.04rem}.n-calc{margin-inline:-6px}}

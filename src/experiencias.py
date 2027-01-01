@@ -8,7 +8,7 @@ EXPERIENCIAS = [
         familia='Maquinaria en obra',
         necesidad='La maquinaria pesada permanece en el frente de trabajo, lejos del patio de abastecimiento.',
         respuesta='Revisamos con la obra hasta dónde puede llegar el vehículo de suministro y acordamos una pausa para abastecer la máquina.',
-        valor='Puedes recibir el ACPM donde trabaja el equipo si el acceso lo permite.',
+        valor='Si el acceso lo permite, la excavadora recibe el ACPM en el frente y evita el viaje al patio.',
         solucion=3,
     ),
     dict(
@@ -18,7 +18,7 @@ EXPERIENCIAS = [
         familia='Maquinaria en obra',
         necesidad='En el movimiento de tierras, el cargador permanece en el frente y las volquetas entran y salen.',
         respuesta='Coordinamos la visita según el regreso de los vehículos y registramos por separado el ACPM que recibe cada equipo.',
-        valor='Al revisar la jornada puedes distinguir los galones destinados al cargue de los entregados al transporte.',
+        valor='Al cerrar el turno, separa los galones del cargador de los que recibieron las volquetas.',
         solucion=3,
     ),
     dict(
@@ -28,7 +28,7 @@ EXPERIENCIAS = [
         familia='Maquinaria en obra',
         necesidad='Los camiones mezcladores disponen de poco tiempo entre la descarga y el siguiente viaje.',
         respuesta='Evaluamos con el responsable de los despachos en qué punto coinciden los vehículos y cuáles estarán disponibles para recibir ACPM.',
-        valor='Puedes planear el abastecimiento alrededor de los viajes previstos para el vaciado.',
+        valor='Compara la hora prevista de abastecimiento con la salida del siguiente viaje de concreto.',
         solucion=3,
     ),
     dict(
@@ -37,7 +37,7 @@ EXPERIENCIAS = [
         familia='Maquinaria en obra',
         necesidad='El equipo de compactación termina la jornada en un tramo distinto al que ocupaba al comenzar.',
         respuesta='Antes de programar la visita revisamos la nueva posición de la maquinaria, el sentido de llegada y los cierres de la vía.',
-        valor='Conoces la viabilidad de la entrega en el tramo activo antes de decidir si trasladas los equipos al campamento.',
+        valor='Antes de trasladar los equipos al campamento, confirma si podemos atenderlos en el tramo activo.',
         solucion=3,
     ),
     dict(
@@ -46,7 +46,7 @@ EXPERIENCIAS = [
         familia='Flotas y recorridos',
         necesidad='Parte de la flota sigue en carretera cuando la base recibe combustible.',
         respuesta='Evaluamos la entrega a granel en el tanque del patio. Tu equipo administra las salidas a medida que regresan los vehículos.',
-        valor='La recepción del pedido puede hacerse sin reunir a toda la flota.',
+        valor='El patio recibe el pedido aunque parte de la flota siga en carretera.',
         solucion=4,
     ),
     dict(
@@ -55,7 +55,7 @@ EXPERIENCIAS = [
         familia='Flotas y recorridos',
         necesidad='Los equipos de conservación vial se distribuyen entre varios puntos de trabajo.',
         respuesta='Comparamos el recorrido con paradas en cada frente y la alternativa de concentrar los equipos en un lugar de encuentro.',
-        valor='Puedes valorar el tiempo de traslado de las cuadrillas junto con el costo del suministro.',
+        valor='Al comparar las ofertas, suma al precio del suministro el costo de trasladar a cada cuadrilla hasta el punto común.',
         solucion=3,
     ),
     dict(
@@ -64,7 +64,7 @@ EXPERIENCIAS = [
         familia='Flotas y recorridos',
         necesidad='El calendario de recolección cambia el predio donde estará disponible la maquinaria.',
         respuesta='Tomamos como referencia el orden previsto de las labores y revisamos el acceso a cada finca con quien recibirá el combustible.',
-        valor='Puedes cotizar la temporada de cosecha aparte del abastecimiento habitual de la finca.',
+        valor='Cotiza por separado las semanas de cosecha para saber cuánto añade la temporada al pedido habitual de la finca.',
         solucion=3,
     ),
     dict(
@@ -73,7 +73,7 @@ EXPERIENCIAS = [
         familia='Flotas y recorridos',
         necesidad='El motor del vehículo y la unidad de frío pueden abastecerse por separado.',
         respuesta='Cuando la instalación lo permite, acordamos una referencia para cada depósito y evaluamos el acceso a ambos puntos.',
-        valor='Puedes reconocer cuánto ACPM recibió la unidad de refrigeración aunque comparta placa con el vehículo.',
+        valor='Con la misma placa, revisa por separado cuántos galones recibió el motor y cuántos la unidad de frío.',
         solucion=3,
     ),
     dict(
@@ -83,7 +83,7 @@ EXPERIENCIAS = [
         familia='Tanques y reservas',
         necesidad='Algunos equipos reciben ACPM en campo y otros se abastecen de la reserva de la obra.',
         respuesta='En la propuesta distinguimos la entrega a boca de máquina de la descarga a granel. El registro identifica el destino de cada entrega.',
-        valor='Puedes revisar la compra completa y saber qué parte ingresó al inventario del tanque.',
+        valor='Para registrar la entrada al inventario del tanque, suma solo los galones descargados allí. Revisa aparte las remisiones de la maquinaria.',
         solucion=4,
     ),
     dict(
@@ -93,7 +93,7 @@ EXPERIENCIAS = [
         familia='Tanques y reservas',
         necesidad='La capacidad total del depósito supera la cantidad que la planta puede recibir en la próxima visita.',
         respuesta='Contrastamos la reserva que quieres recuperar con el espacio disponible que informa el responsable del tanque.',
-        valor='Puedes cotizar solo los galones que hacen falta para alcanzar el nivel previsto.',
+        valor='Pide una cotización por la diferencia entre el nivel previsto y la reserva disponible, dentro de la capacidad que confirmó la sede.',
         solucion=4,
     ),
     dict(
@@ -102,7 +102,7 @@ EXPERIENCIAS = [
         familia='Tanques y reservas',
         necesidad='Varias líneas reciben combustible en la misma planta, cada una con su propio tanque.',
         respuesta='Acordamos cómo identificar los depósitos antes de la visita y registramos los galones entregados a cada uno.',
-        valor='Cada responsable puede cotejar el abastecimiento de su línea con la entrada de inventario correspondiente.',
+        valor='Al registrar la entrada al inventario, cada responsable coteja los galones con el depósito de su línea.',
         solucion=4,
     ),
     dict(
@@ -122,7 +122,7 @@ EXPERIENCIAS = [
         familia='Energía de respaldo',
         necesidad='La obra abastece con ACPM tanto la planta eléctrica como la maquinaria pesada.',
         respuesta='Identificamos el generador como destino independiente en el registro de entrega.',
-        valor='Puedes consultar los galones entregados para generación eléctrica sin incluir los de la maquinaria.',
+        valor='Para calcular los galones destinados a generar electricidad, suma únicamente las entregas al generador.',
         solucion=22,
     ),
     dict(
@@ -131,7 +131,7 @@ EXPERIENCIAS = [
         familia='Energía de respaldo',
         necesidad='Una intervención en la red obliga a prever cuánto tiempo operará la planta de respaldo.',
         respuesta='Revisamos la duración prevista, la reserva disponible y el consumo del generador con una carga similar. Evaluamos cuándo podría ingresar el suministro antes de la intervención.',
-        valor='Puedes anticipar si la reserva que planeas recibir cubre la jornada o si conviene evaluar otra visita.',
+        valor='Si la reserva estimada resulta insuficiente para la jornada, consulta la viabilidad de una segunda visita.',
         solucion=22,
     ),
     dict(
@@ -140,7 +140,7 @@ EXPERIENCIAS = [
         familia='Energía de respaldo',
         necesidad='Tras una interrupción eléctrica, solo algunas sedes de la cadena usaron su planta.',
         respuesta='Cotizamos la reposición para las sedes afectadas según el nivel de reserva que cada una necesita recuperar.',
-        valor='Puedes concentrar la compra en los establecimientos que utilizaron combustible.',
+        valor='Antes de consolidar el pedido, identifica qué locales usaron la planta y cuánto necesita reponer cada uno.',
         solucion=22,
     ),
     dict(
@@ -149,7 +149,7 @@ EXPERIENCIAS = [
         familia='Energía de respaldo',
         necesidad='Las estaciones dispersas tienen permisos de ingreso y horarios de acompañamiento diferentes.',
         respuesta='Con una descripción general de cada zona evaluamos qué visitas pueden compartir recorrido. Los detalles de acceso se acuerdan directamente con el operador.',
-        valor='Puedes iniciar la consulta sin incluir coordenadas ni instrucciones de ingreso en el formulario público.',
+        valor='En el formulario público basta con indicar la zona. Reserva las coordenadas y las instrucciones de ingreso para el canal acordado.',
         solucion=22,
     ),
     dict(
@@ -158,7 +158,7 @@ EXPERIENCIAS = [
         familia='Instalaciones',
         necesidad='Una operación nueva debe decidir qué capacidad de almacenamiento conviene evaluar.',
         respuesta='Revisamos qué equipos se abastecerán del depósito, la demanda prevista y la frecuencia con que la sede podría recibir combustible.',
-        valor='Cuentas con criterios para comparar alternativas de montaje antes de solicitar la primera entrega.',
+        valor='Compara las propuestas de montaje con la misma demanda y frecuencia de reposición antes de programar la primera entrega.',
         solucion=21,
     ),
     dict(
@@ -176,7 +176,7 @@ EXPERIENCIAS = [
         familia='Instalaciones',
         necesidad='La planta dispone de pocas oportunidades para detener el equipo de suministro.',
         respuesta='Identificamos qué tareas de mantenimiento requieren una parada y cuáles podrían hacerse durante la próxima pausa de producción.',
-        valor='Puedes reservar tiempo en el calendario de la planta para los trabajos que exigen detener el equipo.',
+        valor='Reserva la pausa de producción para los trabajos que exigen detener el equipo.',
         solucion=21,
     ),
     dict(
@@ -185,7 +185,7 @@ EXPERIENCIAS = [
         familia='Instalaciones',
         necesidad='La sede necesita una revisión técnica aunque todavía tenga combustible en el tanque.',
         respuesta='Partimos del equipo afectado y de la falla observada para definir el alcance de la revisión.',
-        valor='Puedes solicitar la evaluación técnica sin incluir una compra de combustible.',
+        valor='La evaluación técnica se puede solicitar por separado del suministro de combustible.',
         solucion=21,
     ),
     dict(
@@ -195,7 +195,7 @@ EXPERIENCIAS = [
         familia='Control de entregas',
         necesidad='El comprobante reúne el abastecimiento de distintas máquinas durante la jornada.',
         respuesta='Relacionamos cada entrega con su número de remisión y conservamos el detalle por destino.',
-        valor='Puedes comprobar el total sumando los galones de cada entrega sin volver a contar la remisión.',
+        valor='Suma los galones de cada entrega y compara el resultado con el total de la remisión. Dentro del mismo proyecto y fecha, cuenta una sola vez cada número de remisión.',
         solucion=3,
     ),
     dict(
@@ -205,7 +205,7 @@ EXPERIENCIAS = [
         familia='Control de entregas',
         necesidad='Dos registros coinciden en fecha, destino y galones. ¿Cómo saber si hubo dos entregas o si una se contó dos veces?',
         respuesta='Cada registro conserva la hora, el destino, el volumen y la remisión de la entrega.',
-        valor='Tienes referencias para contrastar los movimientos con los soportes antes de descartar uno como duplicado.',
+        valor='Antes de descartar una fila, compara ambos registros con los comprobantes de esa jornada.',
         solucion=3,
     ),
     dict(
@@ -215,7 +215,7 @@ EXPERIENCIAS = [
         familia='Control de entregas',
         necesidad='Un mismo equipo de compras atiende proyectos con presupuestos independientes.',
         respuesta='Vinculamos cada entrega a la obra que recibió el producto y conservamos la referencia de la máquina o del depósito.',
-        valor='Puedes cotejar las remisiones de cada proyecto antes de consolidar la compra del periodo.',
+        valor='Revisa primero las remisiones de cada obra y después consolida la compra del periodo.',
         solucion=4,
     ),
     dict(
@@ -224,7 +224,7 @@ EXPERIENCIAS = [
         familia='Control de entregas',
         necesidad='Distintos contratistas identifican su maquinaria con códigos que pueden coincidir dentro de la obra.',
         respuesta='Acordamos una referencia que distinga al responsable del equipo y conserve el código que utiliza su cuadrilla.',
-        valor='Al revisar los soportes puedes reconocer qué entregas corresponden a los equipos a tu cargo.',
+        valor='En la remisión, busca el contratista junto al código del equipo para distinguir dos máquinas con el mismo número.',
         solucion=3,
     ),
 ]

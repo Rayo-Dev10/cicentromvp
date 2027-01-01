@@ -29,7 +29,7 @@ const CONFIG={
    "coordinadorinventarios@cicentro.com.co"
   ],
   "Facturación y cartera": [
-   "contadorgeneral@cicentro.com.co",
+   "contadorageneral@cicentro.com.co",
    "cartera@cicentro.com.co"
   ],
   "Mantenimiento": [

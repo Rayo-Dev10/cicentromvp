@@ -35,6 +35,11 @@ if($pulso && $path==='/robots.txt'){header('Content-Type: text/plain');exit("Use
 $user=null;
 require $app.'/auth.php';
 session_name(($local?'':'__Host-').($pulso?'ciPulso':'ciCentro'));
+if(!$pulso){
+    require_once $app.'/analitica.php';
+    if($path==='/api/analitica') analitica_api();
+    if($path==='/api/analitica/informe') analitica_informe();
+}
 if($private||isset($_COOKIE[session_name()])){
     $sessions=dirname(__DIR__).'/sessions';
     if(!is_dir($sessions) && !@mkdir($sessions,0700) && !is_dir($sessions)) abort_http(503);
@@ -55,6 +60,7 @@ if($private||isset($_COOKIE[session_name()])){
 }
 if(!$pulso){
     require $app.'/cms.php';
+    require $app.'/noticias.php';
     if(!empty($cfg['local_pqr']) && in_array($path,['/pqr','/pqr/','/pqr/enviar.php'],true)){
         require $app.'/pqrs.php';pqrs_channel($path);
     }
@@ -115,6 +121,8 @@ try{
         case '/admin/usuarios': require $app.'/users.php';users_admin();break;
         case '/admin/actividad': require $app.'/users.php';activity_admin();break;
         case '/admin/solicitudes': require $app.'/leads.php';leads_admin();break;
+        case '/admin/noticias': noticias_admin();break;
+        case '/admin/analitica': analitica_admin();break;
         case '/admin/contenido': cms_admin();break;
         case '/cuenta': account();break;
         default:abort_http(404);

@@ -173,7 +173,7 @@ def check(folder,count,live,case,base_path=''):
         reachable.add(page);pending.extend(graph[page]-reachable)
     assert len(reachable)==count,set(graph)-reachable
     if live:
-        urls={node.text for node in ElementTree.parse(folder/'sitemap.xml').iter() if node.tag.endswith('}loc')}
+        urls={node.text for node in ElementTree.parse(folder/'sitemap.xml').iter() if node.tag=='{http://www.sitemaps.org/schemas/sitemap/0.9}loc'}
         assert urls=={d.canonical for d in docs.values() if 'noindex' not in d.meta['robots']}
     print(folder.name,live,case,len(reachable),'rutas accesibles',sum(len(d.refs) for d in docs.values()),'referencias examinadas')
 if __name__=='__main__':

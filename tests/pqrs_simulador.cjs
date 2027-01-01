@@ -61,7 +61,7 @@ assert.equal(rows[0][20],'Reservada');rows[0].pop();
 m.INSTALAR_SISTEMA();m.INSTALAR_SISTEMA();m.VERIFICAR_SISTEMA();
 assert.equal(triggers.length,2);assert.equal(rows[0].length,21);
 const iso='iso@cicentro.com.co',correo='lidercomercial@cicentro.com.co',operaciones='coordinadoradeoperaciones@cicentro.com.co',centrales=[iso];
-const rutas={'Comercial':[correo],'Operaciones':[operaciones],'Logística y transporte':['liderlogistica@cicentro.com.co'],'Inventarios':['coordinadorinventarios@cicentro.com.co'],'Facturación y cartera':['contadorgeneral@cicentro.com.co','cartera@cicentro.com.co'],'Mantenimiento':['lidermantenimiento@cicentro.com.co'],'Otro':[]};
+const rutas={'Comercial':[correo],'Operaciones':[operaciones],'Logística y transporte':['liderlogistica@cicentro.com.co'],'Inventarios':['coordinadorinventarios@cicentro.com.co'],'Facturación y cartera':['contadorageneral@cicentro.com.co','cartera@cicentro.com.co'],'Mantenimiento':['lidermantenimiento@cicentro.com.co'],'Otro':[]};
 for(let mask=0;mask<128;mask++){
  const a=m.PROCESOS.filter((_,i)=>mask&(1<<i)),resultado=Array.from(m.destinos_(m.ruta_(a.join(', ')+' — otro, Comercial')));
  assert.deepEqual(resultado,[iso,...a.flatMap(x=>rutas[x])]);
