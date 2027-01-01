@@ -33,9 +33,9 @@ def release(out: Path):
             if not path.is_file():
                 continue
             rel=path.relative_to(web)
-            if path.name in {'config.php','connection.txt','activation.txt','indexable','enviar.php'}:
+            if path.name in {'config.php','connection.txt','activation.txt','search-console.json','indexable','enviar.php'}:
                 raise ValueError(rel)
-            if path.suffix=='.sql' and path.name not in {'seguimiento_comercial.sql','noticias.sql','analitica.sql'}:
+            if path.suffix=='.sql' and path.name not in {'seguimiento_comercial.sql','noticias.sql','analitica.sql','lead_attribution.sql'}:
                 raise ValueError(rel)
             checks.append(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+rel.as_posix())
         (web/'SHA256SUMS').write_text('\n'.join(checks)+'\n')

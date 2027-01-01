@@ -29,6 +29,8 @@ def package(out,site,portal,pqr,settings=False,index=False):
             shutil.copy2(SRC/'migrations/seguimiento_comercial.sql',app)
             for module in ('noticias','analitica'):
                 shutil.copy2(SRC/(module+'.sql'),app)
+            shutil.copy2(SRC/'migrations/lead_attribution.sql',app)
+            files+=['mapa','inteligencia','inteligencia_metricas','ic_fuentes','ic_diario','search_console']
             files+=['noticias','edicion','propuestas','analitica','cms','leads','aviso','notificar','pqrs']
             subprocess.run([sys.executable,'-B',str(ROOT/'build.py'),'--live','--host',site,'--portal',portal,
                             '--pqr-url',pqr,'--out',str(app/'pages')],check=True)
@@ -42,7 +44,8 @@ def package(out,site,portal,pqr,settings=False,index=False):
                 else:
                     shutil.move(f,web/'assets'/f.name)
             assets.rmdir()
-            for module in ('noticias','analitica'):
+            shutil.copy2(SRC/'inteligencia.css',web/'assets/inteligencia.css')
+            for module in ('noticias','analitica','mapa'):
                 for ext in ('css','js'):
                     shutil.copy2(SRC/(module+'.'+ext),web/'assets')
         else:

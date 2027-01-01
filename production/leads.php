@@ -5,6 +5,18 @@ require_once __DIR__.'/notificar.php';
 // El controlador valida sesión y CSRF antes de llamar a leads_admin().
 const LEADS_NOTICE = 'CI-2027-01-01';
 const LEADS_AUTHORIZATION = 'Autorizo a Comercializadora Industrial Centro S.A.S. a tratar mis datos para evaluar esta solicitud de cotización y contactarme.';
+const LEADS_CHANNEL_NOTICE = 'CI-CANAL-2027-01-01';
+const LEADS_SOURCES = [
+    'google'=>'Búsqueda de Google','google_maps'=>'Google Maps','buscador'=>'Otro buscador',
+    'ia'=>'Asistente de IA','redes'=>'Redes sociales','referido'=>'Recomendación',
+    'comercial'=>'Equipo comercial','cliente'=>'Ya soy cliente','otro'=>'Otro medio o no lo recuerdo'
+];
+const LEADS_SECTORS = [
+    'mineria'=>'Minería','infraestructura'=>'Infraestructura vial','industria'=>'Industria',
+    'obra-civil'=>'Obra civil','agro'=>'Agro','avicola'=>'Avicultura','transporte'=>'Transporte',
+    'energia'=>'Energía','telecomunicaciones'=>'Telecomunicaciones','comercio'=>'Comercio',
+    'otro'=>'Otro sector o sin especificar'
+];
 const LEADS_STAGES = [
     'recibida'=>'Recibida','viabilidad'=>'En evaluación','en_gestion'=>'En gestión',
     'propuesta'=>'Propuesta enviada','ganada'=>'Ganada','descartada'=>'Descartada'
@@ -73,7 +85,7 @@ function leads_document(array $input): array {
     $line='';
     $choices=[
         'modalidad'=>['maquina','tanque','asesoria','ingenieria','respaldo'],
-        'sector'=>['mineria','infraestructura','industria','obra-civil','agro','avicola','transporte','energia','telecomunicaciones','comercio','otro'],
+        'sector'=>array_keys(LEADS_SECTORS),
         'frecuencia'=>['Por definir','Entrega única','Diaria','Semanal','Quincenal','Mensual','Variable'],
         'volumen'=>['Por definir','Menos de 500','500 a menos de 1.000','1.000 a menos de 5.000','5.000 o más','No aplica']
     ];
@@ -133,6 +145,33 @@ function leads_replay(string $token, string $payload): void {
     unset($previous['aviso'],$current['aviso']);
     if ($previous!==$current) leads_response(409,['error'=>'La referencia de envío ya está en uso.']);
     leads_response(200,['reference'=>$existing['reference']]);
+}
+// La respuesta voluntaria no acredita el origen de un clic. No se consultan
+// cabeceras de navegación, historial, cookies ni parámetros de campaña.
+function leads_channel_path(string $path): bool {
+    return $path==='/' || (strlen($path)<=180 &&
+        preg_match('~^/(?:soluciones|sectores|noticias|guias|compras|empresa|atencion|como-entregamos|experiencia)/(?:[a-z0-9-]+/)?$~D',$path));
+}
+function leads_previous_page(string $path,array $catalog,array $state): ?string {
+    if (!leads_channel_path($path)) return null;
+    if (str_starts_with($path,'/noticias/')) {
+        if (!function_exists('noticias_activas')) return null;
+        $news=noticias_activas();
+        $slug=trim(substr($path,strlen('/noticias/')),'/');
+        return ($slug==='' ? !empty($news) : isset($news[$slug])) ? $path : null;
+    }
+    return cms_active($path,$catalog,$state) ? $path : null;
+}
+function leads_channel(string $reference,array $catalog,array $state): void {
+    global $cfg,$user;
+    if (empty($_SERVER['HTTP_X_CI_CANAL']) || !empty($user)
+        || ($cfg['origin']??'')!=='https://cicentro.com.co'
+        || ($_SERVER['HTTP_DNT']??'')==='1' || ($_SERVER['HTTP_SEC_GPC']??'')==='1') return;
+    [$notice,$source]=array_pad(explode(' ',$_SERVER['HTTP_X_CI_CANAL'],2),2,'');
+    if ($notice!==LEADS_CHANNEL_NOTICE || !isset(LEADS_SOURCES[$source])) return;
+    $previous=leads_previous_page($_SERVER['HTTP_X_CI_PAGINA']??'',$catalog,$state);
+    q('INSERT INTO lead_attribution (reference,source,landing,notice_version,created_at)
+       VALUES (?,?,?,?,UTC_TIMESTAMP())',[$reference,$source,$previous,$notice]);
 }
 function leads_api(): void {
     global $cfg;
@@ -195,6 +234,12 @@ function leads_api(): void {
             if ((int)($e->errorInfo[1]??0)!==1062) throw $e;
             leads_replay($token,$payload);
             throw $e;
+        }
+        // Solo en la primera alta. Un reintento no añade ni modifica autorizaciones.
+        // El canal es independiente del documento comercial, sus exportaciones y el envío de correo.
+        if ($noticeId===LEADS_NOTICE && isset($catalog,$state)) {
+            try { leads_channel($reference,$catalog,$state); }
+            catch (Throwable $e) { error_log('CI: canal opcional no registrado'); }
         }
         // La escritura ya está confirmada. Un fallo de transporte nunca invalida la referencia.
         try { leads_notify($reference); }

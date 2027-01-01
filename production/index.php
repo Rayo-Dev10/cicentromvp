@@ -37,6 +37,8 @@ require $app.'/auth.php';
 session_name(($local?'':'__Host-').($pulso?'ciPulso':'ciCentro'));
 if(!$pulso){
     require_once $app.'/analitica.php';
+    require_once $app.'/mapa.php';
+    if($path==='/api/mapa') mapa_api();
     if($path==='/api/analitica') analitica_api();
     if($path==='/api/analitica/informe') analitica_informe();
 }
@@ -122,6 +124,7 @@ try{
         case '/admin/actividad': require $app.'/users.php';activity_admin();break;
         case '/admin/solicitudes': require $app.'/leads.php';leads_admin();break;
         case '/admin/noticias': noticias_admin();break;
+        case '/admin/inteligencia': require $app.'/inteligencia.php';ic_admin();break;
         case '/admin/analitica': analitica_admin();break;
         case '/admin/contenido': cms_admin();break;
         case '/cuenta': account();break;

@@ -13,3 +13,7 @@ En Noticias, los controles de visibilidad y la selección de Inicio son independ
 ## Verificación
 
 Revisar con teclado, movimiento reducido y anchos de 320, 390, 768 y 1440 px. Comprobar ausencia de desplazamiento lateral, orden del foco, titulares largos, una selección vacía y varias noticias. Validar la misma selección con una sesión anónima y con la sección apagada.
+
+## Inteligencia comercial
+
+En el sitio oficial, la ruta de administración /admin/inteligencia agrupa seis vistas con enlaces permanentes. Las fechas, la fuente y la cobertura acompañan a las cifras. La búsqueda usa días del Pacífico, las ventas y la medición usan días de Colombia. Un guion indica que falta información. Los colores del área privada y las cifras tabulares de console.css se mantienen. Las tablas tienen encabezados, foco y desplazamiento propio. En pantallas pequeñas, los filtros se apilan y las seis vistas siguen accesibles sin deslizar toda la página. Ninguna recomendación modifica el sitio.

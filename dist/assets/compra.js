@@ -5,7 +5,25 @@
  const quote=root.id==='cp-cotizar', live=document.body.dataset.mode==='live';
  const fields=['municipio','departamento','porConfirmar','modalidad','frecuencia','acceso'];
  const storage='ci.cobertura', params=new URLSearchParams(location.search);
- // Los ejemplos son orientativos. El envío solo incluye datos escritos por la persona.
+ // Los ejemplos son orientativos. Ningún canal se deduce de parámetros o campañas.
+ const channelEnabled=()=>quote && live && !!f.canal && !document.body.dataset.preview &&
+   !navigator.globalPrivacyControl && navigator.doNotTrack!=='1' &&
+   document.querySelector('link[rel="canonical"]')?.href==='https://cicentro.com.co/cotizar/';
+ // El canal no forma parte de la clave de reintento, el correo ni el archivo para Comercial.
+ function channelHeaders(){
+   if(!channelEnabled() || !f.canal.value)return {};
+   const headers={'X-CI-Canal':f.canal.dataset.aviso+' '+f.canal.value};
+   if(f.paginaAnterior.checked && document.referrer){
+     try{
+       const previous=new URL(document.referrer);
+       const path=previous.pathname;
+       if(previous.origin===location.origin && path.length<=180 &&
+          /^\/(?:(?:soluciones|sectores|noticias|guias|compras|empresa|atencion|como-entregamos|experiencia)\/(?:[a-z0-9-]+\/)?)?$/.test(path))
+          headers['X-CI-Pagina']=path;
+     }catch{ /* Si no hay una ruta pública utilizable, basta la respuesta voluntaria. */ }
+   }
+   return headers;
+ }
  const lines={
    asesoria:['Cuéntanos qué necesitas resolver. Te ayudaremos a definir el producto o servicio.',
      'Necesidad de tu empresa','Ej. Compras para una obra','Alcance estimado','Ej. Tres frentes de trabajo'],
@@ -147,6 +165,11 @@
    for(const e of form.querySelectorAll('input')) e.setCustomValidity(e.required && e.type==='text' && e.value && !e.value.trim()?'Escribe un valor válido.':'');
    if(!quote) return;
    configure();
+   if(f.canal){
+     $('source').hidden=!channelEnabled();
+     $('previous').hidden=$('source').hidden || !f.canal.value;
+     if($('previous').hidden)f.paginaAnterior.checked=false;
+   }
    $('sites').hidden=!read('variasSedes');
    const hint=(current==='acpm'?hints[read('modalidad')]+' ':'')+'Evita coordenadas, rutas sensibles y datos de terceros. Máximo '+f.notas.maxLength+' caracteres.';
    if($('hint').textContent!==hint)$('hint').textContent=hint;
@@ -226,6 +249,10 @@
      f.autorizacion.hidden=false;
      f.autorizacion.parentElement.hidden=!live;
      f.autorizacion.required=live;
+     if(f.canal){
+       f.canal.value='';
+       f.paginaAnterior.checked=false;
+     }
      $('send').hidden=!live;
      set('sector',context.sector);
      f.fecha.min=today();
@@ -302,6 +329,13 @@
      list.append(dt,dd);
      summary+=dt.textContent+': '+dd.textContent+'\n';
    }
+   if(channelEnabled() && f.canal.value){
+     const dt=document.createElement('dt'),dd=document.createElement('dd');
+     dt.textContent='Cómo nos conociste';
+     dd.textContent=f.canal.selectedOptions[0].text+
+       (f.paginaAnterior.checked?' · Autorizaste incluir la página anterior si está disponible.':'');
+     list.append(dt,dd);
+   }
    $('summary').replaceChildren(list);
    for(const item of extraValues()){
      const [,scope,,spec]=lines[item.linea];
@@ -375,7 +409,7 @@
      const body=JSON.stringify(payload());
      await identify(body);
      if(active!==controller)return;
-     const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key,...(f.autorizacion.dataset.aviso?{'X-CI-Aviso':f.autorizacion.dataset.aviso}:{})},body,signal:controller.signal});
+     const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key,...(f.autorizacion.dataset.aviso?{'X-CI-Aviso':f.autorizacion.dataset.aviso}:{}),...channelHeaders()},body,signal:controller.signal});
      const data=await response.json().catch(()=>null);
      if(active!==controller)return;
      if(response.status===429){

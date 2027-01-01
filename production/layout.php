@@ -25,6 +25,7 @@ function routes(): array {
             $links['/admin/contenido']='Contenido';
             if(function_exists('noticias_disponibles') && noticias_disponibles()) $links['/admin/noticias']='Noticias';
         }
+        if($role==='admin' && function_exists('an_site') && an_site() && is_file(__DIR__.'/inteligencia.php')) $links['/admin/inteligencia']='Inteligencia comercial';
         if($role==='admin' && function_exists('an_site') && an_site()) $links['/admin/analitica']='Analítica';
         if(in_array($role,['admin','comercial'],true)) $links['/admin/solicitudes']='Solicitudes';
     }
@@ -40,6 +41,8 @@ function layout_start($title): void {
     <meta name="theme-color" content="#231e5c"><title><?=$training?'Pruebas · ':''?><?=h($title)?> | <?=$brand?></title>
     <link rel="icon" href="/assets/marca.webp"><link rel="stylesheet" href="/assets/console.css?v=270101b">
     <?php if($path==='/entregas'): ?><link rel="stylesheet" href="/assets/pulso/dashboard.css?v=261230d"><script src="/assets/pulso/dashboard.js?v=261230d" defer></script><?php endif; ?>
+    <?php if($path==='/admin/analitica'): ?><link rel="stylesheet" href="/assets/mapa.css?v=270101m"><?php endif; ?>
+    <?php if($path==='/admin/inteligencia'): ?><link rel="stylesheet" href="/assets/inteligencia.css?v=270101d"><?php endif; ?>
     <?php if($path==='/admin/noticias'): ?><link rel="stylesheet" href="/assets/noticias.css?v=270101c"><?php endif; ?>
     </head><body><?php if($training): ?>
     <aside class="training-banner" aria-label="Entorno de pruebas"><strong>Modo de prueba</strong> <span>Datos ficticios de proyectos y entregas.</span></aside>

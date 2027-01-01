@@ -89,6 +89,7 @@ class QuoteBrowser(unittest.TestCase):
         if request.method == 'POST' and request.url == ORIGIN+'/api/solicitudes':
             self.payloads.append(request.post_data_json)
             self.keys.append(request.headers.get('idempotency-key'))
+            self.headers=request.headers
             return route.fulfill(status=201, json={'reference':'CI-1234567890ABCDEF'})
         if request.method != 'GET' or not request.url.startswith(ORIGIN+'/'):
             return route.abort()
@@ -113,11 +114,19 @@ class QuoteBrowser(unittest.TestCase):
     def field(self, name):
         return self.page.locator('[name="'+name+'"]')
 
-    def send(self):
+    def send(self,channel=None,previous=False):
         self.field('porConfirmar').check()
         self.page.locator('section:visible button[type=submit]').click()
         for k in ('empresa','nombre','email'):
             self.field(k).fill(FORM[k])
+        if channel:
+            self.assertEqual(self.field('canal').input_value(),'')
+            self.assertFalse(self.field('paginaAnterior').is_visible())
+            self.field('canal').select_option(channel)
+            self.assertFalse(self.field('paginaAnterior').is_checked())
+            if previous:
+                self.field('paginaAnterior').check()
+            self.assertTrue(self.page.evaluate('document.body.scrollWidth<=innerWidth'))
         self.field('autorizacion').check()
         self.page.locator('section:visible button[type=submit]').click()
         self.page.locator('#cp-send').click()
@@ -128,6 +137,23 @@ class QuoteBrowser(unittest.TestCase):
         if HAS_PHP:
             self.assertIsNotNone(validate(data), data)
         return data
+
+    def test_source_only_with_consent(self):
+        self.page.set_viewport_size(dict(width=320,height=880))
+        prev=ORIGIN+'/soluciones/paneles-solares/?origen=privado#texto'
+        for selected,share,from_url,expected in [
+            (None,False,prev,None),('ia',False,prev,None),
+            ('google',True,prev,'/soluciones/paneles-solares/'),
+            ('google_maps',True,ORIGIN+'/pqr/',None),
+            ('otro',True,'https://example.invalid/',None)]:
+            self.page.goto(ORIGIN+'/cotizar/?linea=solar&canal=google',referer=from_url)
+            data=self.send(selected,share)
+            self.assertNotIn('canal',data)
+            self.assertNotIn('paginaAnterior',data)
+            self.assertEqual(self.headers.get('x-ci-canal'),selected and 'CI-CANAL-2027-01-01 '+selected)
+            self.assertEqual(self.headers.get('x-ci-pagina'),expected)
+            self.assertNotIn('privado',str(self.headers))
+            self.assertNotIn('privado',self.page.locator('#cp-summary').text_content())
 
     def test_quote_by_line(self):
         for i, line in enumerate(LINES):

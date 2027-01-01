@@ -99,8 +99,9 @@ class Oficial(unittest.TestCase):
             raise RuntimeError('No inició el servidor local de pruebas')
 
     def req(self, path='/', host=LIVE, *, method='GET', tls='on', origin=None, temp=False,
-            cookie=None, body=None, key=None):
+            cookie=None, body=None, key=None, extra_headers=None):
         headers = {'Host':host,'X-QA':self.env['QA_TOKEN']}
+        headers.update(extra_headers or {})
         if tls=='on':
             headers['X-QA-Https']='1'
         elif tls=='proxy':
@@ -153,7 +154,7 @@ class Oficial(unittest.TestCase):
             self.assertNotIn(p.name, {'connection.txt','config.php','activation.txt','aviso.php','indexable'})
             if p.suffix=='.sql':
                 self.assertEqual(p.parent,self.site/'app')
-                self.assertIn(p.name,{'seguimiento_comercial.sql','noticias.sql','analitica.sql'})
+                self.assertIn(p.name,{'seguimiento_comercial.sql','noticias.sql','analitica.sql','lead_attribution.sql'})
                 self.assertNotRegex(p.read_text(),r'(?i)\b(DROP|TRUNCATE|DELETE\s+FROM)\s')
         self.assertEqual(list((self.site/'web').rglob('*.php')), [self.site/'web/index.php'])
         for location, expected in [(self.site,BASE),(self.temp,ORIGINAL)]:
@@ -236,6 +237,50 @@ class Oficial(unittest.TestCase):
         self.assertEqual(code,201)
         code,_,repeat=self.req(api,TEMP,temp=True,method='POST',origin=ORIGINAL,body=data,key=key)
         self.assertEqual((code,repeat),(200,result))
+
+    @unittest.skipUnless(PORT,'Se requiere CI_QA_MYSQL_PORT')
+    def test_canal_declarado_voluntario(self):
+        data=json.dumps(dict(porConfirmar=True, modalidad='maquina', sector='otro',
+                             empresa='Ensayo', nombre='Prueba', autorizacion=True,
+                             email='prueba@example.invalid'))
+        def send(source=None,page=None,key=None,host=LIVE,notice=True,**headers):
+            if notice: headers['X-CI-Aviso']='CI-2027-01-01'
+            if source: headers['X-CI-Canal']='CI-CANAL-2027-01-01 '+source
+            if page: headers['X-CI-Pagina']=page
+            status,_,result=self.req('/api/solicitudes',host,method='POST',body=data,
+                    key=key or str(uuid.uuid4()),temp=host==TEMP,origin='https://'+host,extra_headers=headers)
+            self.assertIn(status,[200,201],result)
+            return json.loads(result)['reference']
+        def lookup(ref):
+            stmt="""$pdo->exec("USE `$name`");
+            $q=$pdo->prepare("SELECT source,landing,notice_version FROM lead_attribution WHERE reference=?");
+            $q->execute([getenv('CI_REF')]);echo json_encode($q->fetchAll(PDO::FETCH_NUM));"""
+            return json.loads(subprocess.check_output(['php','-r',DB+stmt],env=dict(self.env,CI_REF=ref)))
+        key=str(uuid.uuid4())
+        ref=send('google','/soluciones/paneles-solares/',key)
+        self.assertEqual(ref,send('otro','/',key))
+        self.assertEqual(lookup(ref),[['google','/soluciones/paneles-solares/','CI-CANAL-2027-01-01']])
+        for path in [None,'/pqr/','/pulso/','/admin/','/guias/inexistente/',
+                     '/noticias/borrador/','/soluciones/?q=texto','https://example.invalid/']:
+            self.assertEqual(lookup(send('ia',path)),[['ia',None,'CI-CANAL-2027-01-01']])
+        for ref in [send(None,'/'),send('falso'),send('otro',notice=False),
+                    send('google',host=TEMP),send('google',DNT='1'),
+                    send('google',**{'Sec-GPC':'1'}),send(**{'X-CI-Canal':'antiguo google'})]:
+            self.assertEqual(lookup(ref),[])
+        # El canal ya registrado no se añade después a un envío sin consentimiento.
+        key=str(uuid.uuid4())
+        untracked=send(key=key)
+        self.assertEqual(untracked,send('comercial','/',key))
+        self.assertEqual(lookup(untracked),[])
+        # Durante la actualización, recibir y confirmar cotizaciones tiene prioridad.
+        migration=(ROOT/'production/migrations/lead_attribution.sql').read_text().strip()
+        self.assertIn(migration,(ROOT/'production/leads.sql').read_text())
+        self.sql('$pdo->exec("USE `$name`");$pdo->exec("RENAME TABLE lead_attribution TO ci_old_attribution");')
+        try:
+            untracked=send('comercial','/')
+        finally:
+            self.sql('$pdo->exec("USE `$name`");$pdo->exec("RENAME TABLE ci_old_attribution TO lead_attribution");')
+        self.assertEqual(lookup(untracked),[])
 
     @unittest.skipUnless(PORT,'Se requiere CI_QA_MYSQL_PORT')
     def test_session_isolation(self):

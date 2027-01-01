@@ -16,3 +16,5 @@ dist/*
 *.docx
 *.zip
 release/
+
+**/search-console.json

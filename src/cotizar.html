@@ -110,6 +110,23 @@
           <label>Nombre y apellido<input autocomplete="name" name="nombre" maxlength="120" required></label>
           <label>Correo electrónico<input autocomplete="email" name="email" maxlength="254" type="email"></label>
           <label>Teléfono<input autocomplete="tel" name="telefono" maxlength="120" type="tel" inputmode="tel"></label>
+          <label class="cp-wide" id="cp-source" hidden>
+            <span>¿Cómo conociste a C.I. Centro? <span class="cp-optional">(opcional)</span></span>
+            <select name="canal" aria-describedby="cp-source-note" data-aviso="CI-CANAL-2027-01-01" autocomplete="off">
+              <option value="">Prefiero no responder</option>
+              <option value="google">Búsqueda de Google</option>
+              <option value="google_maps">Google Maps</option>
+              <option value="buscador">Otro buscador</option>
+              <option value="ia">Asistente de IA</option>
+              <option value="redes">Redes sociales</option>
+              <option value="referido">Recomendación</option>
+              <option value="comercial">Equipo comercial</option>
+              <option value="cliente">Ya soy cliente</option>
+              <option value="otro">Otro medio o no lo recuerdo</option>
+            </select>
+            <span class="cp-optional" id="cp-source-note">Al elegir un medio, autorizas a C.I. Centro a guardar tu respuesta con la solicitud para evaluar sus canales de atención.</span>
+          </label>
+          <label class="cp-check" id="cp-previous" hidden><input type="checkbox" name="paginaAnterior" autocomplete="off"><span>También autorizo incluir la página pública anterior de este sitio, si está disponible. Es opcional.</span></label>
           <label class="cp-check"><input type="checkbox" name="autorizacion" data-aviso="CI-2027-01-01" hidden><span>Autorizo a Comercializadora Industrial Centro S.A.S. a tratar mis datos para evaluar esta solicitud de cotización y contactarme. <a href="/privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a></span></label>
         </div>
         <div class="cp-actions"><button type="button" data-step="0">Volver</button><button type="submit">Revisar solicitud</button></div>

@@ -59,6 +59,7 @@ function analitica_inyectar(string $html,string $path,string $mode=''): string {
         || an_bot_or_optout() || ($_SERVER['REQUEST_METHOD']??'')!=='GET'
         || http_response_code()>=400 || empty($cfg['key'])) return $html;
     try {
+        if (function_exists('mapa_inyectar')) $html=mapa_inyectar($html,$path,$mode);
         $cfgAn=an_config();
         if (empty($cfgAn['enabled'])) return $html;
         if (!str_starts_with($path,'/noticias/') && !isset(cms_catalog()['pages'][$path])) return $html;
@@ -77,7 +78,7 @@ function analitica_inyectar(string $html,string $path,string $mode=''): string {
         $token=$payload.'.'.an_sign($payload);
         $out=str_replace('</head>','<link rel="stylesheet" href="/assets/analitica.css?v=270101"></head>',$out);
         $control='<aside id="ci-medicion" aria-label="Preferencias de medición" hidden>'
-          .'<div><strong>¿Nos permites medir el uso de la página?</strong>'
+          .'<div><strong>¿Nos permites medir también la lectura y el tiempo de actividad?</strong>'
           .'<p>Sumamos clics, zonas visibles, desplazamiento y tiempo de actividad. Excluimos formularios y áreas privadas. '
           .'Tu elección vale hasta 180 días en este navegador. Puedes cambiarla cuando quieras al pie de esta página. <a href="/privacidad/">Privacidad</a></p></div>'
           .'<div><button type="button" value="no">Rechazar</button><button type="button" value="si">Aceptar</button></div></aside>'
@@ -474,6 +475,15 @@ function analitica_admin(): void {
     global $user;
     if (($user['role']??'')!=='admin') abort_http(403);
     if (!an_site()) {echo '<p>Los informes están disponibles en la administración del sitio principal.</p>';return;}
+    if (function_exists('mapa_panel')) {
+        if (isset($_POST['mapa_accion'])) {
+            if ($_SERVER['REQUEST_METHOD']!=='POST' || empty($_SESSION['csrf']) || !is_string($_POST['_csrf']??null)
+                || !hash_equals($_SESSION['csrf'],$_POST['_csrf'])) abort_http(403);
+            mapa_admin_post();
+        }
+        mapa_panel();
+        echo '<h2>Analítica detallada con consentimiento</h2><p>El tiempo activo, la profundidad de lectura y las interacciones por sección requieren una autorización adicional. Este control es independiente del mapa agregado.</p>';
+    }
     $control=an_config();
     $issued=null;
     if ($_SERVER['REQUEST_METHOD']==='POST') {

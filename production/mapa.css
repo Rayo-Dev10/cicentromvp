@@ -1,0 +1,29 @@
+/* Analítica interna. Los números y las etiquetas acompañan al color. */
+.mapa { min-width: 0; overflow-wrap: anywhere; }
+.mapa h2, .mapa .mapa-state { margin: 0; }
+.mapa .mapa-state { margin-top: .4rem; color: var(--violet); font-weight: 700; }
+.mapa-top, .mapa-filter, .mapa figcaption, .mapa-scale { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.mapa-top, .mapa figcaption { justify-content: space-between; }
+.mapa-filter { align-items: end; padding: .9rem 0; }
+.mapa-filter label { flex: 1 1 12rem; min-width: 0; max-width: 100%; }
+.mapa-filter select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.mapa-empty { background: var(--soft); border-radius: 12px; padding: 1.1rem; }
+.mapa-empty p { margin: .35rem 0 0; }
+.mapa figure { margin: 1.25rem auto .75rem; max-width: 820px; }
+.mapa figcaption { margin-bottom: .85rem; }
+.mapa-grid { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: clamp(2px,.5vw,7px); }
+.mapa-grid span { display: grid; place-items: center; min-height: clamp(42px,7vw,75px); border-radius: 7px;
+  font-weight: 700; font-size: clamp(.72rem,1.5vw,1.1rem); font-variant-numeric: tabular-nums; }
+.mapa-c0 { background: #f1f3f8; color: #5b6280; }
+.mapa-c1 { background: #dce2fc; color: #241c58; }
+.mapa-c2 { background: #aaa8ef; color: #191544; }
+.mapa-c3 { background: #ffe16b; color: #381c30; }
+.mapa-c4 { background: #ff9b67; color: #401636; }
+.mapa-c5 { background: #a61037; color: #fff; }
+.mapa-scale { justify-content: center; gap: 3px; margin: .9rem 0; font-size: .84rem; font-weight: 700; }
+.mapa-scale span { padding: 0 .45rem; }
+.mapa-scale i { display: block; width: clamp(12px,3.2vw,34px); height: .68rem; border-radius: 3px; }
+@media (max-width: 520px) {
+  .mapa-filter label, .mapa-filter button { flex: 1 1 100%; }
+  .mapa-grid span { border-radius: 4px; }
+}
