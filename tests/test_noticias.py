@@ -182,7 +182,10 @@ class Noticias(unittest.TestCase):
         for _ in range(2):
             self.req(PANEL,data=prepare,expected=303)
         self.assertIn('0 de 2',self.req(PANEL))
-        self.change('open',expected=409)
+        # Aunque no se ofrezca el botón sin noticias, el servidor debe rechazar
+        # una solicitud de apertura válida con la selección vacía.
+        publish=self.form('publish',PRICE)
+        self.req(PANEL,data=dict(action='open',_csrf=publish['_csrf'],head=publish['head']),expected=409)
         self.change('publish',PRICE,expected=409)
         self.change('publish',PRICE,checked='yes')
         self.visible()
@@ -214,7 +217,7 @@ class Noticias(unittest.TestCase):
         self.req(PANEL,'editor',dict(publish,checked='yes'),403)
         self.req(PANEL+'?edit='+PRICE,'publicador',expected=403)
         self.req(PANEL,'publicador',self.form('save',PRICE,'editor'),403)
-        stale=self.form('open',role='publicador')
+        stale=dict(action='open',_csrf=publish['_csrf'],head=publish['head'])
         self.change('publish',PRICE,'publicador',checked='yes')
         self.req(PANEL,'publicador',stale,409)
         self.req(PANEL,'publicador',dict(publish,head=self.form('open')['head'],checked='yes'),409)
@@ -373,10 +376,18 @@ class Noticias(unittest.TestCase):
                 page.goto(self.local+PANEL)
                 page.get_by_role('button',name='Preparar noticias').click()
                 control=page.get_by_role('button',name='Encender sección')
-                self.assertTrue(control.is_disabled())
+                self.assertEqual(control.count(),0)
+                page.get_by_role('link',name='Elegir noticia').click()
+                self.assertEqual(urlsplit(page.url).fragment,'elegir-noticia')
                 page.locator('a[href$="?preview='+PRICE+'"]').click()
+                page.get_by_role('link',name='Ir a la aprobación').click()
+                self.assertEqual(urlsplit(page.url).fragment,'aprobar')
                 page.locator('input[name="checked"]').check()
                 page.get_by_role('button',name='Encender noticia').click()
+                self.assertTrue(control.is_enabled())
+                ready=page.locator('.n-head ul li')
+                self.assertEqual(ready.count(),1)
+                self.assertIn('Gasolina y ACPM en enero',ready.inner_text())
                 control.click()
                 page.locator('a[href="'+NEWS+'"]').first.click()
                 page.locator('main a[href="'+NEWS+PRICE+'/"]').click()
@@ -387,7 +398,17 @@ class Noticias(unittest.TestCase):
                 def check_cost(value):
                     amount=page.locator('#n-cost strong').inner_text()
                     self.assertEqual(int(re.sub(r'\D','',amount)),value)
+                for name,diesel,gasoline in [
+                    ('Cartagena',318000,1758000), ('Ibagué',329000,1767000),
+                    ('Pasto',329000,299000), ('Villavicencio',328000,1770000)
+                ]:
+                    city.select_option(label=name)
+                    page.locator('#n-fuel').select_option(label='ACPM')
+                    check_cost(diesel)
+                    page.locator('#n-fuel').select_option(label='Gasolina corriente')
+                    check_cost(gasoline)
                 city.select_option(label='Manizales')
+                page.locator('#n-fuel').select_option(label='ACPM')
                 check_cost(334000)
                 page.locator('#n-fuel').select_option(label='Gasolina corriente')
                 check_cost(1770000)

@@ -11,6 +11,8 @@ const NEWS_REFERENCES=[
     NEWS_JAN=>'CREG · Circular 393 de 2026 · Enero',
     NEWS_DEC=>'CREG · Circular 381 de 2026 · Diciembre (PDF)',
 ];
+// CREG 381 de 2026 (p. 3) y 393 de 2026. Por ciudad, ACPM y gasolina,
+// con los valores de diciembre y enero en pesos por galón, en ese orden.
 const NEWS_RATES = [
     'Manizales'=>[[11688, 12022], [16304, 18074]],
     'Pereira'=>[[11703, 12037], [16276, 18046]],
@@ -18,13 +20,13 @@ const NEWS_RATES = [
     'Bogotá'=>[[11616, 11944], [16331, 18101]],
     'Bucaramanga'=>[[11364, 11686], [16089, 17850]],
     'Cali'=>[[11763, 12100], [16339, 18111]],
-    'Cartagena'=>[[11255, 11574], [15921, 17679]],
+    'Cartagena'=>[[11256, 11574], [15921, 17679]],
     'Cúcuta'=>[[9486, 9800], [14281, 14570]],
-    'Ibagué'=>[[11612, 11936], [16245, 18012]],
+    'Ibagué'=>[[11607, 11936], [16245, 18012]],
     'Medellín'=>[[11641, 11973], [16251, 18019]],
     'Montería'=>[[11506, 11824], [16171, 17929]],
-    'Pasto'=>[[10516, 10858], [13920, 14219]],
-    'Villavicencio'=>[[11710, 12044], [16443, 18201]],
+    'Pasto'=>[[10529, 10858], [13920, 14219]],
+    'Villavicencio'=>[[11716, 12044], [16431, 18201]],
 ];
 const NEWS_SEEDS = [
     'precios-gasolina-acpm-enero-2027'=>[

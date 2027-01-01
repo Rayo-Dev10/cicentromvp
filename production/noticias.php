@@ -153,7 +153,7 @@ function noticias_cambiar(): void {
             }
             $now=$head['enabled']?time():null;
             q('UPDATE news_items SET enabled=1,published=COALESCE(published,?),updated=?,live=draft,revision=revision+1 WHERE slug=?',[$now,$now,$slug]);
-            $msg=$head['enabled']?'La noticia está publicada.':'Noticia encendida. Sigue oculta hasta que enciendas la sección.';
+            $msg=$head['enabled']?'La noticia está publicada.':'Noticia aprobada y encendida. Para publicarla, pulsa «Encender sección».';
         } elseif ($item && $action==='resume') {
             if ($item['enabled'] || !$item['live'] || field('version')!==(string)$item['live']) throw new DomainException($stale);
             $version=(int)$item['live'];
@@ -292,6 +292,7 @@ function noticias_admin(): void {
         <div class="n-actions">
           <?php if ($edit): ?><a class="button" href="<?=$base?>?edit=<?=h($slug)?>">Editar <?=$latest?'borrador':'el último borrador'?></a><?php endif; ?>
           <?php if (!$latest): ?><a href="<?=$preview?>">Ver último borrador</a><?php endif; ?>
+          <?php if ($publish && $latest && !$approved): ?><a href="#aprobar">Ir a la aprobación</a><?php endif; ?>
           <a href="#historial">Historial</a>
         </div>
         <?php if ($latest && $item['live'] && !$approved) noticias_comparar($t,noticias_revision($slug,(int)$item['live']));
@@ -299,9 +300,9 @@ function noticias_admin(): void {
         if ($publish && $latest && !$approved) {
             $missing=trim($t['sources'])==='';
             if ($missing && $t['widget']==='precios-2027') {
-                echo '<p class="notice">Faltan las fuentes del ajuste de precios. Añádelas antes de aprobar esta versión.</p>';
+                echo '<p class="notice" id="aprobar" tabindex="-1">Faltan las fuentes del ajuste de precios. Añádelas antes de aprobar esta versión.</p>';
             } else { ?>
-              <section class="panel"><h2>Revisar la versión <?=$version?></h2>
+              <section class="panel" id="aprobar" tabindex="-1"><h2>Revisar la versión <?=$version?></h2>
               <p><?=$head['enabled']?'Al aprobar, esta versión se verá de inmediato en el sitio.':'La sección está apagada. Esta versión se verá cuando enciendas la sección.'?></p>
               <?=noticias_form('publish',$head,$item)?><input type="hidden" name="version" value="<?=$version?>">
               <?php if ($missing): ?><label><input type="checkbox" required name="original" value="yes"> Es una explicación de elaboración propia que no requiere fuentes externas.</label><?php endif; ?>
@@ -325,11 +326,23 @@ function noticias_admin(): void {
         ORDER BY i.enabled DESC,r.saved_at DESC,i.slug')->fetchAll();
     $count=count(array_filter($rows,fn($i)=>$i['enabled']));
     ?><section class="panel n-head"><div><h2>Sección de noticias · <?=$head['enabled']?'Encendida':'Apagada'?></h2>
-    <p><?=$count?> de <?=count($rows)?> noticias encendidas. La portada aparece cuando la sección y al menos una noticia están encendidas.</p>
+    <p><?=$count?> de <?=count($rows)?> noticias encendidas.</p>
+    <?php if (!$count && $publish): ?>
+      <p><strong><?=$head['enabled']?'La portada está oculta porque no hay noticias encendidas.':'Primero enciende una noticia.'?></strong>
+      En el borrador que quieras publicar, pulsa <strong>Revisar para aprobar</strong>. Revisa el texto y las fuentes, marca la casilla y pulsa <strong>Encender noticia</strong>.
+      <?=$head['enabled']?'Se publicará de inmediato.':'Al volver aquí podrás pulsar «Encender sección».'?></p>
+      <?php if (array_filter($rows,fn($i)=>$i['live'])): ?><p>También puedes encender una versión aprobada sin publicar el borrador pendiente.</p><?php endif; ?>
+    <?php elseif (!$head['enabled'] && $count && $publish): ?>
+      <p><strong>Listas para publicar</strong></p>
+      <ul><?php foreach ($rows as $r) if ($r['enabled']): ?><li><?=h($r['approved_title'])?></li><?php endif; ?></ul>
+      <p>Al pulsar «Encender sección» solo se publicarán las versiones aprobadas de esta lista.</p>
+    <?php endif; ?>
     <p class="muted">Publicación automática desactivada. Apagar la sección conserva la selección de noticias.</p></div>
-    <?php if ($publish): ?><?=noticias_form($head['enabled']?'close':'open',$head)?><button <?=$count||$head['enabled']?'':'disabled'?>><?=$head['enabled']?'Apagar sección':'Encender sección'?></button></form><?php endif; ?>
+    <?php if ($publish && ($count || $head['enabled'])): ?><?=noticias_form($head['enabled']?'close':'open',$head)?><button><?=$head['enabled']?'Apagar sección':'Encender sección'?></button></form>
+    <?php elseif ($publish && $rows): ?><a href="#elegir-noticia" class="button">Elegir noticia</a><?php endif; ?>
     </section><div class="n-actions"><?php if ($edit): ?><a class="button" href="<?=$base?>?edit=">Nueva noticia</a><?php endif; ?>
     <?php if ($head['enabled']&&$count): ?><a href="/noticias/">Ver portada pública</a><?php endif; ?></div>
+    <?php if (!$count && $publish && $rows): ?><h2 id="elegir-noticia" tabindex="-1">Elige la noticia que quieres mostrar</h2><?php endif; ?>
     <?php foreach ($rows as $r): $slug=h($r['slug']); $pending=$r['draft']!=$r['live']; ?>
       <section class="panel n-head"><div><strong class="n-status <?=$r['enabled']&&$head['enabled']?'n-visible':''?>"><?=$r['enabled']?($head['enabled']?'Visible':'Encendida · Sección apagada'):'Apagada'?></strong>
       <h2><?=h($r['title'])?></h2><p><?=h($r['summary'])?></p>
