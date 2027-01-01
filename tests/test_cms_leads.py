@@ -113,13 +113,14 @@ class Site(unittest.TestCase):
         self.key=str(uuid.uuid4())
         self.role='admin'
 
-    def req(self,path,body=None):
+    def req(self,path,body=None,notice=None):
         raw=None
         is_api=path.startswith('/api/')
         if body is not None:
             raw=(json.dumps(body) if is_api else parse.urlencode(body,doseq=True)).encode()
         headers={'Origin':self.origin,'Content-Type':'application/json' if is_api else 'application/x-www-form-urlencoded',
                  'Idempotency-Key':self.key,'X-QA':self.token,'X-Role':self.role}
+        if notice is not None: headers['X-CI-Aviso']=notice
         try:
             response=self.client.open(request.Request(self.origin+path,data=raw,headers=headers),timeout=10)
         except error.HTTPError as e:
@@ -137,6 +138,19 @@ class Site(unittest.TestCase):
         self.assertEqual(status,200)
         return page
 
+    def test_0_notice(self):
+        api='/api/solicitudes'
+        self.assertEqual(self.req(api,FORM,'sin-vigencia')[0],422)
+        self.assertEqual(self.req(api,dict(FORM,autorizacion=False),'CI-2027-01-01')[0],400)
+        code,first=self.req(api,FORM,'CI-2027-01-01')
+        self.assertEqual(code,201)
+        self.assertEqual(self.req(api,FORM),(200,first))
+        self.assertEqual(self.req(api,dict(FORM,empresa='Cambio'))[0],409)
+        detail=self.req('/admin/solicitudes?ref='+json.loads(first)['reference'])[1]
+        self.assertIn('CI-2027-01-01',detail)
+        self.assertIn('web/cotizar',detail)
+        self.assertIn('Autorizo a Comercializadora Industrial Centro S.A.S.',detail)
+
     def test_1_leads(self):
         api='/api/solicitudes'
         status,obj=self.req(api,FORM)
@@ -146,6 +160,8 @@ class Site(unittest.TestCase):
         self.assertEqual(self.req(api,dict(FORM,autorizacion=False))[0],400)
         detail='/admin/solicitudes?ref='+json.loads(obj)['reference']
         self.assertIn('Empresa de prueba', self.req(detail)[1])
+        self.assertEqual(self.req(api,FORM,'CI-2027-01-01'),(200,obj))
+        self.assertIn('Sin versión registrada',self.req(detail)[1])
         self.assertIn('Estado guardado', self.req(detail,dict(action='stage',stage='ganada',revision=1,responsable='Usuario de ensayo',proxima='2027-05-30'))[1])
         self.assertIn('Usuario de ensayo',self.req(detail)[1])
         listing='/admin/solicitudes?buscar='+json.loads(obj)['reference']

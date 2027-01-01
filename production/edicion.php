@@ -1,6 +1,16 @@
 <?php
 declare(strict_types=1);
 
+// Solo se copian a borradores privados la primera vez que se prepara el módulo.
+// Los títulos, textos y enlaces de cada versión posterior pertenecen a la base.
+const NEWS_ADJUSTMENT='https://www.minenergia.gov.co/es/sala-de-prensa/noticias-index/gobierno-nacional-anuncia-ajuste-en-los-precios-de-la-gasolina-y-el-acpm-a-partir-del-1-de-enero-de-2027/';
+const NEWS_JAN='https://gestornormativo.creg.gov.co/gestor/entorno/docs/originales/Circular_CREG_393_2026/index.htm';
+const NEWS_DEC='https://gestornormativo.creg.gov.co/gestor/entorno/docs/originales/Circular_CREG_381_2026/Circular_CREG_381_2026.pdf#page=3';
+const NEWS_REFERENCES=[
+    NEWS_ADJUSTMENT=>'Ministerio de Minas y Energía · Ajuste del 1 de enero',
+    NEWS_JAN=>'CREG · Circular 393 de 2026 · Enero',
+    NEWS_DEC=>'CREG · Circular 381 de 2026 · Diciembre (PDF)',
+];
 const NEWS_RATES = [
     'Manizales'=>[[11688, 12022], [16304, 18074]],
     'Pereira'=>[[11703, 12037], [16276, 18046]],
@@ -35,7 +45,7 @@ Los valores de la CREG son referencias de mercado y pueden diferir del precio pa
 
 Para estimar el efecto en su empresa, multiplique la diferencia entre el precio anterior y el nuevo por los galones previstos en cada punto de abastecimiento. Así podrá separar el efecto del precio de los cambios en el consumo de sus vehículos.
 NOTA,
-        'sources'=>"https://www.minenergia.gov.co/es/sala-de-prensa/noticias-index/gobierno-nacional-anuncia-ajuste-en-los-precios-de-la-gasolina-y-el-acpm-a-partir-del-1-de-enero-de-2027/\nhttps://gestornormativo.creg.gov.co/gestor/entorno/docs/originales/Circular_CREG_393_2026/index.htm\nhttps://gestornormativo.creg.gov.co/gestor/entorno/docs/originales/Circular_CREG_381_2026/Circular_CREG_381_2026.pdf#page=3",
+        'sources'=>NEWS_ADJUSTMENT."\n".NEWS_JAN."\n".NEWS_DEC,
         'widget'=>'precios-2027'
     ],
     'precio-o-consumo-de-combustible'=>[

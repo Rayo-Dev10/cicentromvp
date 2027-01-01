@@ -35,4 +35,20 @@
 .n-head h2{margin:8px 0}
 .n-head .n-actions{margin-bottom:0}
 .n-form small{font-weight:400}
+.n-head .n-actions,.n-editor .n-form{margin-top:1.2rem}
+.n-head .n-actions a{padding:.5rem 0}
+.n-head .n-form{max-width:18rem}
+.n-status{display:inline-flex;padding:.28rem .78rem;border-radius:999px;color:#4f496c;background:#eeeff6;font-size:.86rem;margin-bottom:.6rem}
+.n-status.n-visible{color:#07523d;background:#def7ee}
+.n-story .n-sources small{display:block;margin-top:.35rem;color:#525772}
+.n-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr));gap:1rem}
+.n-pair>div{padding:1rem;background:#f5f6fb;border-radius:.8rem}
+.n-pair>div:last-child{background:#edf4ff}
+.n-pair p{white-space:pre-wrap;margin-top:.5rem}
+.n-diff summary{cursor:pointer}
+.n-editor textarea[readonly],.n-editor input[readonly]{background:#f5f6fb}
+.n-editor textarea[name=body]{line-height:1.6}
+.n-editor .n-form,.n-editor .n-form>label{gap:.6rem}
+.n-editor .n-form>label{display:grid}
+.n-editor .n-form>label textarea,.n-editor .n-form>label input{margin-top:0}
 @media(max-width:680px){.n-head{grid-template-columns:minmax(0,1fr)}.n-story p{font-size:1.04rem}.n-calc{margin-inline:-6px}}

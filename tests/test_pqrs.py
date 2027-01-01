@@ -19,12 +19,42 @@ PQR = ROOT / 'pqrs'
 URL = 'https://prueba.invalid/pqr/'
 HTML = (PQR / 'index.html').read_text(encoding='utf-8')
 RECEIPT = {'id': 'CIC-20261230-A1B2C3D4', 'fecha': '2026-12-30 08:14:00'}
+ESTABLE = ROOT / 'tests/pqrs_estable.cjs'
+
+
+def paquete_estable():
+    with tempfile.TemporaryDirectory() as tmp:
+        dest = Path(tmp) / 'estable'
+        subprocess.run([sys.executable, '-B', str(PQR / 'instalar.py'), str(dest), '--estable'],
+                       check=True, stdout=subprocess.DEVNULL)
+        return {p.relative_to(dest).as_posix(): p.read_bytes() for p in dest.rglob('*') if p.is_file()}
+
+
+def radicar_local(datos):
+    return json.loads(subprocess.run(['node', str(ESTABLE), '--desde-formulario'],
+                                    input=json.dumps(datos), text=True, check=True,
+                                    stdout=subprocess.PIPE).stdout)
 
 
 class Backend(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'Requiere Node.js')
     def test_apps_script(self):
         subprocess.run(['node', str(ROOT / 'tests/pqrs_simulador.cjs')], check=True)
+        subprocess.run(['node', str(ESTABLE)], check=True)
+
+    def test_paquete_estable(self):
+        archivos = paquete_estable()
+        self.assertEqual(set(archivos), {'AppsScript/Codigo.gs', 'AppsScript/index.html', 'cicentro-pqrs/web/index.html'})
+        self.assertEqual(archivos['AppsScript/Codigo.gs'], (PQR / 'estable/Codigo.gs').read_bytes())
+        html = archivos['cicentro-pqrs/web/index.html']
+        self.assertEqual(archivos['AppsScript/index.html'], html)
+        self.assertIn(b'<main data-pqrs="3-ticket">', html)
+        self.assertNotIn(b'script.google.com', html)
+        self.assertNotIn(b'nonce=', html)
+        if shutil.which('php'):
+            adapt = subprocess.run(['php','-r','require "production/pqrs.php";echo pqrs_copy(stream_get_contents(STDIN));'],
+                                   cwd=ROOT, input=html, capture_output=True,check=True)
+            self.assertEqual(adapt.stdout, html)
 
     def test_package(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -62,6 +92,8 @@ class Frontend(unittest.TestCase):
             if r.request.url == URL+'enviar.php' and r.request.method == 'POST':
                 self.posts.append(r.request.post_data_json)
                 result = responses.pop(0) if responses else RECEIPT
+                if callable(result):
+                    result = result(self.posts[-1])
                 return r.fulfill(status=503 if not result else 200, content_type='application/json', body=json.dumps(result))
             self.unknown.append(r.request.url)
             return r.abort()
@@ -122,6 +154,94 @@ class Frontend(unittest.TestCase):
         p.locator('#next').click()
         p.locator('[name=acepto]').check()
         p.locator('#next').click()
+
+    @unittest.skipUnless(shutil.which('node'), 'Requiere Node.js')
+    def test_formulario_estable_con_apps_script_31(self):
+        src = paquete_estable()['cicentro-pqrs/web/index.html'].decode()
+        claves = set()
+        for medio in ('Correo electrónico', 'Llamada telefónica', 'Otro'):
+            with self.subTest(medio=medio):
+                empresa = medio == 'Otro'
+                responses = [None, radicar_local]
+                if empresa:
+                    responses.insert(0,{'error':'Adjunte un PDF, JPG o PNG válido.'})
+                p = self.local(src, responses=responses, width=320)
+                self.assertFalse(p.evaluate('document.documentElement.scrollWidth>innerWidth'))
+                aviso = 'https://cicentro.com.co/privacidad/'
+                self.assertEqual(p.locator('#privacy-intro a:visible').get_attribute('href'), aviso)
+                self.assertLess(src.index('id="privacy-intro"'), src.index('id="types"'))
+                p.locator('#types input').first.check()
+                for area in ['Comercial','Facturación y cartera']:
+                    p.locator('#areas input[value="'+area+'"]').check()
+                p.locator('[name=fecha]').fill('2020-01-01')
+                p.locator('[name=descripcion]').fill('TEXTO_PRIVADO')
+                p.locator('[name=respuesta]').fill('Recibir respuesta')
+                if empresa:
+                    p.locator('[name=archivo]').set_input_files({
+                        'name':'prueba.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4\n%%EOF'
+                    })
+                p.locator('#next').click()
+                p.locator('[name=solicitante]').fill('Persona de prueba')
+                if empresa:
+                    p.locator('[name=representa]').check()
+                    p.locator('[name=razon]').fill('Empresa de prueba')
+                p.locator('[name=medio]').select_option(label=medio)
+                if medio == 'Otro':
+                    p.locator('[name=otroMedio]').fill('Canal de prueba')
+                for name, value in [('documento','0000000'),('correo','local@example.invalid'),('telefono','55555555')]:
+                    campo = p.locator('[name='+name+']')
+                    self.assertTrue(campo.is_visible() and campo.evaluate('n=>n.required'))
+                    p.locator('#next').click()
+                    self.assertTrue(campo.is_visible())
+                    campo.fill(value)
+                p.locator('#next').click()
+                self.assertIn('55555555',p.locator('#summary').inner_text())
+                self.assertIn('local@example.invalid',p.locator('#summary').inner_text())
+                self.assertIn('CI-2027-01-01',p.locator('#consent-note').inner_text())
+                self.assertIn('no incluye publicidad',p.locator('#consent-note').inner_text())
+                self.assertEqual(p.locator('#consent-note a:visible').get_attribute('href'),aviso)
+                aceptar = p.locator('[name=acepto]')
+                self.assertFalse(aceptar.is_checked())
+                p.locator('#next').click()
+                self.assertFalse(self.posts)
+                aceptar.check()
+                p.locator('#back').click()
+                p.locator('#next').click()
+                self.assertFalse(aceptar.is_checked())
+                aceptar.check()
+                p.locator('#next').click()
+                if empresa:
+                    p.locator('#error').wait_for()
+                    self.assertIn('Elige un PDF',p.locator('#error').inner_text())
+                    self.assertTrue(p.locator('#back').is_enabled())
+                    self.assertTrue(p.locator('#retry-help').is_hidden())
+                    self.posts.clear()
+                    p.locator('#next').click()
+                p.locator('#retry-help').wait_for()
+                self.assertTrue(p.locator('#back').is_disabled())
+                self.assertFalse(p.evaluate('Object.values(sessionStorage)'))
+                p.locator('#next').click()
+                p.locator('article').wait_for()
+                self.assertEqual(len(self.posts),2)
+                d = self.posts[0]
+                self.assertEqual(d,self.posts[1])
+                self.assertEqual(d['razon'],'Empresa de prueba' if empresa else 'Persona de prueba')
+                self.assertEqual(d['procesos'],'Comercial|Facturación y cartera')
+                self.assertEqual(d['conArchivo'],'si' if empresa else 'no')
+                self.assertEqual(d['acepto'],'si')
+                self.assertRegex(d['clave'],r'^01--[a-f0-9]{32}$')
+                self.assertNotIn(d['clave'],claves)
+                claves.add(d['clave'])
+                referencia = p.locator('#radicado').inner_text()
+                self.assertRegex(referencia,r'^CIC-20261231-[A-F0-9]{8}$')
+                self.assertNotIn('12:00',p.locator('#stamp').inner_text())
+                with p.expect_download() as pending:
+                    p.locator('#save-ticket').click()
+                self.assertEqual(pending.value.suggested_filename,'Comprobante-'+referencia+'.pdf')
+                self.assertTrue(pending.value.path().read_bytes().startswith(b'%PDF-'))
+                p.reload()
+                self.assertTrue(p.locator('form').is_visible())
+                self.assertFalse(self.unknown or self.errors)
 
     def test_receipt(self):
         p=self.local()

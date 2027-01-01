@@ -37,6 +37,21 @@ class Recorridos(unittest.TestCase):
             route.fulfill(path=f,content_type='text/html; charset=utf-8' if f.name=='index.html' else None)
         self.p.route('**/*',local)
 
+    def test_privacidad_movil(self):
+        p=self.p
+        p.set_viewport_size({'width':320,'height':680})
+        calls=[]
+        p.on('request',lambda r:calls.append(urlsplit(r.url).path))
+        for page in ['legal','privacidad']:
+            p.goto(HOST+'/'+page+'/')
+            self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth'),320,page)
+        p.evaluate("""localStorage.setItem('ci-medicion',JSON.stringify({aviso:'1',eleccion:'si'}))""")
+        p.locator('#ci-rechazar').click()
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.getItem('ci-medicion')).eleccion"),'no')
+        self.assertIn('rechazada',p.locator('#ci-eleccion').inner_text())
+        self.assertNotIn('/api/analitica',calls)
+        self.assertNotIn('/assets/analitica.js',calls)
+
     def test_sector_y_detalle(self):
         p=self.p
         total=0

@@ -32,14 +32,26 @@ function ci_user_send(int $id,string $email,string $url,string $code): string {
     global $db,$cfg;
     $pulso=$cfg['app']==='pulso';
     $brand=$pulso?'CI Pulso':'Panel web de C.I. Centro';
-    $help=$pulso?'Logística en liderlogistica@cicentro.com.co':'Comercial en lidercomercial@cicentro.com.co';
+    $help=$pulso?'Logística en '.PULSO_ACCESS_EMAIL:'Comercial en lidercomercial@cicentro.com.co';
+    $notice=$pulso
+        ? PULSO_SCOPE.' '.PULSO_DATA_USE."\n"
+          .'Tus derechos: '.PULSO_RIGHTS."\n"
+          .'Privacidad: '.PULSO_PRIVACY."\n"
+          .'Condiciones de CI Pulso: '.PULSO_TERMS."\n\n"
+        : '';
     $body="Te invitamos a activar tu cuenta en $brand. Tienes 24 horas para usar el código de esta invitación.\n\n"
+        .$notice
         ."1. Abre el formulario de activación en esta dirección.\n$url\n\n"
         ."2. Escribe el correo donde recibiste esta invitación y pega el código completo.\n\n$code\n\n"
         ."3. Ingresa la contraseña inicial que te entregaron por separado. Elige una contraseña personal de al menos 15 caracteres y repítela.\n\n"
         ."4. Una vez activada la cuenta, ingresa con tu correo y tu nueva contraseña.\n\n"
         ."Si te falta la contraseña inicial, el código venció o no esperabas esta invitación, escribe a $help. "
         ."No reenvíes este mensaje ni compartas códigos o contraseñas.";
+    if($pulso) {
+        $body.="\n\nPara dar de baja tu acceso, escribe a ".PULSO_ACCESS_EMAIL.'. '.PULSO_ACCESS_END
+            ."\nPara solicitar la supresión de tus datos personales, escribe a ".PULSO_PRIVACY_EMAIL
+            .' o presenta una PQRS en '.PULSO_PQRS;
+    }
     try {
         $sent=function_exists('mail') && @mail($email,$brand.' | Activar cuenta',$body,
             "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit");
@@ -198,6 +210,7 @@ function users_admin(): void {
       <h2>Invitar a una persona</h2>
       <p>El código dura 24 horas y llega únicamente al correo registrado. Entrega la clave inicial por un canal separado.</p>
       <?php if ($cfg['app']==='pulso'): ?><p class="muted">Asigna cada proyecto en <a href="/admin/datos">Proyectos y entregas</a> después de crear la cuenta.</p><?php endif; ?>
+      <?=pulso_access_notice()?>
       <form method="post" action="/admin/usuarios">
         <?=csrf()?><input type="hidden" name="action" value="create">
         <div class="grid">

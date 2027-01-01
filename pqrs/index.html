@@ -85,7 +85,8 @@ main.has-ticket{display:block;max-width:1080px;margin:0 auto 34px;color:#031e4c}
 <fieldset id="form-fields" disabled>
 <input hidden name="web" type="hidden" autocomplete="off"><input type="hidden" name="clave"><input type="hidden" name="procesos"><input type="hidden" name="conArchivo">
 <section><h2 tabindex="-1">¿Cómo podemos ayudarte?</h2>
-<p>Puedes radicar sin iniciar sesión. Completa los campos obligatorios y guarda tu radicado al terminar.</p>
+<p>Puedes radicar sin iniciar sesión. Guarda el número que recibirás al terminar.</p>
+<p id="privacy-intro">Antes de escribir, consulta el <a href="https://cicentro.com.co/privacidad/" target="_blank" rel="noopener noreferrer">aviso de privacidad</a>. Comercializadora Industrial Centro S.A.S. usará tus datos y soportes para registrar tu solicitud, asignarla al área responsable y responderte. Esta autorización no incluye publicidad.</p>
 <p class="help">¿Ya tienes un radicado? Escribe a <a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a> con el número. Evita reenviar soportes.</p>
 <fieldset><legend>Tipo de solicitud</legend><div class="grid" id="types"></div></fieldset>
 <fieldset><legend>Áreas relacionadas · elige una o varias</legend><div class="grid" id="areas"></div></fieldset>
@@ -93,15 +94,15 @@ main.has-ticket{display:block;max-width:1080px;margin:0 auto 34px;color:#031e4c}
 <label>Fecha de la situación<input type="date" name="fecha" required></label>
 <label>Descripción de la solicitud<textarea name="descripcion" rows="4" required maxlength="5000" placeholder="Cuéntanos qué ocurrió y dónde. Si se trata de una entrega, incluye el número de remisión."></textarea></label>
 <label>¿Qué solución o respuesta esperas recibir?<textarea name="respuesta" rows="2" required maxlength="3000"></textarea></label>
-<label>Soporte opcional · un PDF, JPG o PNG de hasta 10 MB<input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png"></label>
-<p>Incluye solo lo necesario para atender tu caso. Evita adjuntar copias de documentos de identidad o datos de otras personas.</p>
+<p class="help" id="file-note">Adjunta un soporte solo si es necesario. Oculta los datos de otras personas y evita incluir información médica, datos bancarios o copias de documentos de identidad.</p>
+<label>Soporte opcional · un PDF, JPG o PNG de hasta 10 MB<input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="file-note"></label>
 </section>
 <section hidden><h2 tabindex="-1">Datos de contacto</h2>
-<p>Usaremos estos datos para registrar tu caso, asignarlo al área responsable y responderte. <a href="https://cicentro.com.co/privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a>.</p>
+<p id="contact-note">Indica cómo prefieres recibir la respuesta y completa los datos de ese medio.</p>
 <label>Tu nombre completo<input name="solicitante" autocomplete="name" required maxlength="180"></label>
 <label><input name="representa" type="checkbox">Represento a una empresa</label>
 <label hidden>Razón social<input name="razon" autocomplete="organization" maxlength="180"></label>
-<label>Número de identificación o NIT (opcional)<input name="documento" maxlength="40" aria-describedby="identity-note"></label>
+<label><span id="identity-label">Número de identificación o NIT (opcional)</span><input name="documento" maxlength="40" aria-describedby="identity-note"></label>
 <p id="identity-note">Indícalo solo si ayuda a localizar una compra o un contrato.</p>
 <label>¿Cómo prefieres recibir la respuesta?<select name="medio" required><option value="">Elige un medio</option><option>Correo electrónico</option><option>Llamada telefónica</option><option>Otro</option></select></label>
 <label hidden>Correo electrónico<input type="email" name="correo" autocomplete="email" maxlength="180"></label>
@@ -111,8 +112,8 @@ main.has-ticket{display:block;max-width:1080px;margin:0 auto 34px;color:#031e4c}
 <section hidden><h2 tabindex="-1">Revisa tu solicitud</h2>
 <p>Comprueba el contenido y tus datos. Puedes corregirlos con «Atrás».</p>
 <div id="summary"></div>
-<p>Consulta el <a href="https://cicentro.com.co/privacidad/" target="_blank" rel="noopener">aviso de privacidad</a> antes de enviar la solicitud. Se abre en otra pestaña.</p>
-<label><input type="checkbox" name="acepto" value="si" required>Autorizo a Comercializadora Industrial Centro S.A.S. a tratar mis datos y soportes para registrar, gestionar y responder esta solicitud, de acuerdo con el aviso de privacidad.</label></section>
+<p id="consent-note">Lee el <a href="https://cicentro.com.co/privacidad/" target="_blank" rel="noopener noreferrer">aviso de privacidad</a> (versión <span id="notice-version">CI-2027-01-01</span>). Se abre en otra pestaña. Tu autorización no incluye publicidad.</p>
+<label><input type="checkbox" name="acepto" value="si" required autocomplete="off" aria-describedby="consent-note">Autorizo a Comercializadora Industrial Centro S.A.S. a tratar mis datos y soportes para registrar, gestionar y responder esta solicitud de acuerdo con el aviso de privacidad.</label></section>
 <div role="alert" id="error"></div>
 <p id="retry-help" class="help" hidden>Tu solicitud sigue en esta página. Reintenta sin recargarla o pide confirmar el registro en <a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a>. No vuelvas a enviar soportes por correo.</p>
 <nav><button id="back" type="button">Atrás</button><button id="next" type="submit">Continuar →</button></nav>
@@ -160,12 +161,27 @@ main.has-ticket{display:block;max-width:1080px;margin:0 auto 34px;color:#031e4c}
 (() => {
 'use strict';
 const q=s=>document.querySelector(s),f=q('form'),e=f.elements,steps=f.querySelectorAll('section'),next=q('#next'),back=q('#back'),err=q('#error');
-const storageKey='ci.pqrs.pendiente.v4',recovery=q('#recovery'),ticket=q('article'),help=q('#retry-help');
+const estable=q('main').dataset.pqrs==='3-ticket';
+const storageKey=estable?null:'ci.pqrs.pendiente.v4',recovery=q('#recovery'),ticket=q('article'),help=q('#retry-help');
 const token=/^(?:[a-f0-9]{36}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/;
-let i=0,pending='';
-try{pending=sessionStorage.getItem(storageKey)||''}catch{}
+let i=0,pending='',uncertain=false;
+if(storageKey)try{pending=sessionStorage.getItem(storageKey)||''}catch{}
 if(!token.test(pending))pending='';
-e.clave.value=pending||(crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>x.toString(16).padStart(2,'0')).join(''));
+const randomHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
+if(estable){
+ // Apps Script 3.1 conserva «Sí» en N y la clave de 36 caracteres en R.
+ // 01-- identifica este aviso y nunca se reutilizará para otro. El resto son 128 bits
+ // aleatorios, iguales en cada reintento. Es un indicio del formulario usado, no una
+ // firma ni una verificación independiente del consentimiento por parte del servidor.
+ const versions=new Map([['CI-2027-01-01','01--']]);
+ const prefix=versions.get(q('#notice-version').textContent);
+ if(!prefix)throw Error('Falta la versión del aviso de privacidad.');
+ e.clave.value=prefix+randomHex(16);
+ e.documento.required=true;
+ q('#identity-label').textContent='Número de identificación o NIT';
+ q('#identity-note').textContent='Escribe solo el número. No adjuntes una copia del documento.';
+ q('#contact-note').textContent='Para registrar tu caso necesitamos tu correo y tu teléfono. Elige el medio por el que prefieres recibir la respuesta.';
+}else e.clave.value=pending||(crypto.randomUUID?crypto.randomUUID():randomHex(18));
 e.fecha.max=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota'}).format(new Date());
 function choices(id,list,attrs){q(id).innerHTML=list.map(x=>'<label><input '+attrs+' value="'+x+'">'+x+'</label>').join('')}
 choices('#types',['Petición','Queja','Reclamo','Sugerencia','Felicitación'],'type="radio" name="tipo" required');
@@ -175,7 +191,7 @@ function sync(){
  e.procesos.value=a.join('|');
  q('#areas input').setCustomValidity(a.length?'':'Elige al menos un área.');
  for(const [el,on] of [[e.otroProceso,a.includes('Otro')],[e.razon,e.representa.checked],[e.otroMedio,e.medio.value==='Otro'],
-                     [e.correo,e.medio.value==='Correo electrónico'],[e.telefono,e.medio.value==='Llamada telefónica']]){
+                     [e.correo,estable||e.medio.value==='Correo electrónico'],[e.telefono,estable||e.medio.value==='Llamada telefónica']]){
   el.required=on;el.parentElement.hidden=!on;el.disabled=!on;
  }
  const file=e.archivo.files[0];
@@ -195,15 +211,38 @@ function show(n){
   q('#summary').textContent=[read('tipo')+' · '+read('fecha'),read('procesos').split('|').join(', ')+' '+read('otroProceso'),read('descripcion'),
    'Respuesta esperada: '+read('respuesta'),'Adjunto: '+(e.archivo.files[0]?.name||'Ninguno'),
    ['solicitante','razon','documento'].map(read).filter(Boolean).join(' · '),
-   [read('medio'),read('correo')||read('telefono')||read('otroMedio')].join(' · ')].join('\n\n');
+   [read('medio'),read('otroMedio'),read('correo'),read('telefono')].filter(Boolean).join(' · ')].join('\n\n');
  }
  if(n||document.activeElement!==document.body)steps[i].querySelector('h2').focus();
 }
 async function send(data){
  if(window.google?.script?.run)return new Promise((ok,fail)=>google.script.run.withSuccessHandler(ok).withFailureHandler(fail).radicar(data));
  const response=await fetch(location.pathname.replace(/(?:\/index\.html|\/)?$/,'/enviar.php'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store',redirect:'error'});
+ if(estable&&response.status===413)return {error:'El adjunto supera el límite permitido.'};
  if(!response.ok)throw Error();
  return response.json();
+}
+// Solo un rechazo explícito de validación permite corregir una solicitud 3.1.
+// Un fallo de red o una respuesta desconocida podrían llegar después del registro.
+function validationMessage(message){
+ if(typeof message!=='string')return '';
+ if(message.startsWith('Revise el campo '))return 'Revisa los campos obligatorios y sus límites de caracteres.';
+ if(message.startsWith('La fecha de la situación supera'))return 'Elige una fecha que no sea posterior a hoy en Colombia.';
+ return new Map([
+  ['Solicitud bloqueada. Desactive el autocompletado y reintente.','Desactiva el autocompletado y vuelve a intentarlo.'],
+  ['Marque la autorización de datos personales.','Lee el aviso y marca la autorización para radicar tu solicitud.'],
+  ['Identificador de envío inválido. Recargue la página.','El identificador del envío no es válido. Recarga la página.'],
+  ['Seleccione el tipo de solicitud.','Elige el tipo de solicitud.'],
+  ['Seleccione el medio de respuesta.','Elige un medio de respuesta.'],
+  ['Revise los procesos seleccionados.','Revisa las áreas seleccionadas.'],
+  ['Revise el correo electrónico y su dominio.','Revisa tu correo electrónico y su dominio.'],
+  ['Ingrese un teléfono de al menos siete dígitos.','Escribe un teléfono de al menos siete dígitos.'],
+  ['Seleccione una fecha válida en el calendario.','Elige una fecha válida en el calendario.'],
+  ['El adjunto supera el límite permitido.','Elige un archivo más pequeño o continúa sin adjunto.'],
+  ['El archivo supera 10 MB.','Elige un archivo de hasta 10 MB o continúa sin adjunto.'],
+  ['Adjunte un PDF, JPG o PNG válido.','Elige un PDF, JPG o PNG válido o continúa sin adjunto.'],
+  ['El adjunto no llegó. Vuelva a seleccionarlo.','No recibimos tu adjunto. Vuelve a seleccionarlo.']
+ ]).get(message)||'';
 }
 // Inicio de comprobante. Solo se utiliza el resultado confirmado por el servidor.
 function receiptDate(id,stamp){
@@ -292,11 +331,11 @@ function receipt(result){
  f.hidden=q('aside').hidden=true;
  if(q('#recovery'))q('#recovery').hidden=true;
  q('main').classList.add('has-ticket');q('article').hidden=false;
- try{if(typeof storageKey!=='undefined')sessionStorage.removeItem(storageKey)}catch{}
+ try{if(typeof storageKey!=='undefined'&&storageKey)sessionStorage.removeItem(storageKey)}catch{}
  q('#ticket-title').focus();window.scrollTo(0,0);
 }
 // Fin de comprobante
-q('#check').onclick=async()=>{
+if(!estable)q('#check').onclick=async()=>{
  const status=q('#recovery-status'),check=q('#check');
  check.disabled=true;status.textContent='Consultando…';
  try{
@@ -322,19 +361,38 @@ f.onsubmit=async ev=>{
  try{
   const data={};
   for(const k of ['clave','tipo','procesos','otroProceso','fecha','descripcion','respuesta','solicitante','razon','documento','correo','telefono','medio','otroMedio','conArchivo','web'])data[k]=read(k);
-  data.acepto=e.acepto.checked?'si':'no';data.representa=e.representa.checked?'si':'no';
+  data.acepto=e.acepto.checked?'si':'no';
+  if(estable){
+   // E es «Nombre o razón social». Una persona natural solo escribe su nombre una vez.
+   if(!e.representa.checked)data.razon=data.solicitante;
+  }else data.representa=e.representa.checked?'si':'no';
   const file=e.archivo.files[0];
   if(file)data.archivo=await new Promise((resolve,reject)=>{
    const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);
   });
-  try{sessionStorage.setItem(storageKey,data.clave)}catch{
+  if(storageKey)try{sessionStorage.setItem(storageKey,data.clave)}catch{
    help.firstChild.textContent='Tu navegador no permite recuperar este intento si cierras o recargas la página. Reintenta sin recargar o pide confirmar el registro en ';
   }
+  // El servidor 3.1 no ofrece consulta por clave ni compara dos versiones del contenido.
+  // Tras perder la respuesta permitimos repetir el mismo envío, sin alterar los datos.
+  const retrying=uncertain;
+  if(estable)uncertain=true;
   const result=await send(data);
-  if(result.error){err.textContent=result.error;help.hidden=result.estado==='invalido';return}
+  if(result.error){
+   if(estable){
+    const reason=validationMessage(result.error);
+    uncertain=retrying||!reason;
+    err.textContent=uncertain?'No pudimos confirmar la radicación.':reason;
+    help.hidden=!uncertain;
+   }else{
+    err.textContent=result.error;
+    help.hidden=result.estado==='invalido';
+   }
+   return;
+  }
   receipt(result);
  }catch{err.textContent='No pudimos confirmar la radicación.';help.hidden=false}
- finally{next.disabled=back.disabled=false;next.textContent='Reintentar'}
+ finally{next.disabled=false;back.disabled=uncertain;next.textContent='Reintentar'}
 };
 function start(){sync();show(0);q('#form-fields').disabled=false;f.hidden=false}
 if(pending)recovery.hidden=false;

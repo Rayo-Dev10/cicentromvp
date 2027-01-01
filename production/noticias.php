@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require_once __DIR__.'/edicion.php';
 const NEWS_BASE='/admin/noticias';
+const NEWS_FIELDS=['title'=>'Título','summary'=>'Resumen','body'=>'Texto del artículo','sources'=>'Fuentes'];
+const NEWS_CONFLICT='Otra persona guardó cambios en esta noticia. Abre la última versión y coteja los dos textos antes de continuar.';
 
 // No hay ruta de publicación automática. Las propuestas externas se mantienen
 // fuera de news_items y nunca participan en consultas públicas.
@@ -49,24 +51,49 @@ function noticias_escribir(string $slug,int $v,array $text): void {
 function noticias_entrada(): array {
     $values=[];
     foreach (['title'=>140,'summary'=>320,'body'=>14000,'sources'=>6000] as $key=>$limit) {
+        $label=NEWS_FIELDS[$key];
+        if (!is_string($_POST[$key]??null)) throw new DomainException('Revisa el campo «'.$label.'».');
         $v=trim(str_replace(["\r\n","\r"],"\n",field($key)));
-        if (($key!=='sources' && $v==='') || !mb_check_encoding($v,'UTF-8') || mb_strlen($v)>$limit ||
-            preg_match('/[\x00-\x08\x0B-\x1F\x7F]/',$v) ||
-            (in_array($key,['title','summary'],true) && str_contains($v,"\n")))
-            throw new DomainException('Revisa la longitud y el contenido de los campos.');
+        if ($key!=='sources' && $v==='') throw new DomainException('Completa el campo «'.$label.'».');
+        if (!mb_check_encoding($v,'UTF-8') || mb_strlen($v)>$limit || preg_match('/[\x00-\x08\x0B-\x1F\x7F]/',$v))
+            throw new DomainException('Revisa el campo «'.$label.'». Admite hasta '.$limit.' caracteres de texto.');
+        if (in_array($key,['title','summary'],true) && str_contains($v,"\n"))
+            throw new DomainException('Escribe «'.$label.'» en una sola línea.');
         $values[$key]=$v;
     }
     $links=[];
-    foreach (explode("\n",$values['sources']) as $url) {
+    foreach (explode("\n",$values['sources']) as $line=>$url) {
         $url=trim($url);
         if ($url==='') continue;
         if (strlen($url)>1000 || !filter_var($url,FILTER_VALIDATE_URL) || parse_url($url,PHP_URL_SCHEME)!=='https'
             || parse_url($url,PHP_URL_USER)!==null || !str_contains((string)parse_url($url,PHP_URL_HOST),'.'))
-            throw new DomainException('Usa una dirección HTTPS completa por línea para citar las fuentes.');
+            throw new DomainException('Revisa la línea '.($line+1).' de «Fuentes». Usa una dirección HTTPS completa por línea, sin credenciales.');
         $links[]=$url;
     }
     $values['sources']=implode("\n",array_unique($links));
     return $values;
+}
+// El alta inicial y la acción manual comparten el mismo control. Los DDL
+// se ejecutan fuera de la transacción y nunca se restablecen notas existentes.
+function noticias_preparar(): void {
+    global $user,$db;
+    if (($user['role']??'')!=='admin' || !noticias_disponibles()) abort_http(403);
+    foreach (explode(';',file_get_contents(__DIR__.'/noticias.sql')) as $sql)
+        if (trim($sql)!=='') $db->exec($sql);
+    $db->beginTransaction();
+    try {
+        $head=noticias_estado(true);
+        if (!$head) throw new DomainException('No fue posible preparar Noticias.');
+        if (!$head['initialized']) {
+            foreach (NEWS_SEEDS as $key=>$seed) noticias_escribir($key,1,$seed);
+            q('UPDATE news_settings SET initialized=1, revision=revision+1 WHERE id=1');
+            audit('noticias.prepare','seccion');
+        }
+        $db->commit();
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        throw $e;
+    }
 }
 function noticias_cambiar(): void {
     global $db,$user;
@@ -75,63 +102,85 @@ function noticias_cambiar(): void {
     $edit=in_array($role,['admin','editor'],true);
     $publish=in_array($role,['admin','publicador'],true);
     if ($action==='prepare') {
-        if ($role!=='admin') abort_http(403);
-        foreach (explode(';',file_get_contents(__DIR__.'/noticias.sql')) as $sql)
-            if (trim($sql)!=='') $db->exec($sql);
-    } elseif (in_array($action,['save','restore'],true) ? !$edit : !$publish) abort_http(403);
+        noticias_preparar();
+        $_SESSION['flash']='La sección está preparada. Revisa los borradores antes de publicarlos.';
+        redirect_to(NEWS_BASE);
+    }
+    if (in_array($action,['save','restore'],true) ? !$edit : !$publish) abort_http(403);
     $db->beginTransaction();
     $head=noticias_estado(true);
-    $slug=trim(field('slug'));
+    $slug=in_array($action,['open','close'],true)?'':trim(field('slug'));
+    $version=null;
     $target=NEWS_BASE;
     $stale='La edición cambió en otra sesión. Actualiza la página y comprueba la última versión.';
     if (!$head) throw new DomainException('Primero prepara la sección.');
-    if ($action==='prepare') {
-        if (!$head['initialized']) {
-            foreach (NEWS_SEEDS as $key=>$seed) noticias_escribir($key,1,$seed);
-            q('UPDATE news_settings SET initialized=1, revision=revision+1 WHERE id=1');
+    // Guardar o recuperar un borrador no altera lo publicado. Los cambios de
+    // otra noticia no deben invalidar una edición de texto en curso.
+    if (!$head['initialized'] || (!in_array($action,['save','restore'],true) && field('head')!==(string)$head['revision']))
+        throw new DomainException($stale);
+    if ($action==='open' || $action==='close') {
+        $on=$action==='open';
+        if ($on && !q('SELECT COUNT(*) FROM news_items WHERE enabled=1 AND live IS NOT NULL')->fetchColumn())
+            throw new DomainException('Primero enciende al menos una noticia. La sección sigue apagada.');
+        q('UPDATE news_settings SET enabled=?,revision=revision+1 WHERE id=1',[(int)$on]);
+        if ($on) {
+            $now=time();
+            q('UPDATE news_items SET published=COALESCE(published,?),updated=COALESCE(updated,?) WHERE enabled=1 AND live IS NOT NULL',[$now,$now]);
         }
-        $msg='La sección está preparada. Revisa los borradores antes de publicarlos.';
+        $msg=$on?'Sección encendida. Solo se ven las noticias encendidas.':'Sección apagada. Conservamos la selección de noticias.';
     } else {
-        if (!$head['initialized'] || field('head')!==(string)$head['revision']) throw new DomainException($stale);
-        if ($action==='open' || $action==='close') {
-            $on=$action==='open';
-            if ($on && !q('SELECT COUNT(*) FROM news_items WHERE enabled=1 AND live IS NOT NULL')->fetchColumn())
-                throw new DomainException('Primero enciende al menos una noticia. La sección sigue apagada.');
-            q('UPDATE news_settings SET enabled=?,revision=revision+1 WHERE id=1',[(int)$on]);
-            if ($on) {
-                $now=time();
-                q('UPDATE news_items SET published=COALESCE(published,?),updated=COALESCE(updated,?) WHERE enabled=1 AND live IS NOT NULL',[$now,$now]);
+        if (!preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/',$slug) || strlen($slug)>100)
+            throw new DomainException('Usa letras minúsculas sin tildes, números y guiones simples en la dirección.');
+        $item=q('SELECT * FROM news_items WHERE slug=? FOR UPDATE',[$slug])->fetch();
+        if ($action==='save' && $item && field('revision')==='0')
+            throw new DomainException('Esta dirección ya está en uso. Escribe otra para crear la noticia.');
+        if (field('revision')!==(string)($item['revision']??0)) throw new DomainException(NEWS_CONFLICT,409);
+        if ($action==='save') {
+            $version=1+(int)($item['draft']??0);
+            noticias_escribir($slug,$version,noticias_entrada());
+            $msg='Borrador guardado. La versión que ve el público sigue igual.';
+            $target.='?preview='.$slug.'&v='.$version;
+        } elseif ($item && $action==='publish') {
+            if (field('version')!==(string)$item['draft'] || $item['live']===$item['draft']) throw new DomainException($stale);
+            if (field('checked')!=='yes') throw new DomainException('Confirma que revisaste el texto y las fuentes.');
+            $version=(int)$item['draft'];
+            $draft=noticias_revision($slug,$version);
+            if (trim($draft['sources'])==='') {
+                if ($item['widget']==='precios-2027')
+                    throw new DomainException('Cita las fuentes del ajuste de precios antes de aprobar esta noticia.');
+                if (field('original')!=='yes')
+                    throw new DomainException('Cita las fuentes o confirma que es una explicación de elaboración propia.');
             }
-            $msg=$on?'Sección encendida. Solo se ven las noticias encendidas.':'Sección apagada. Conservamos la selección de noticias.';
-        } else {
-            if (!preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/',$slug) || strlen($slug)>100)
-                throw new DomainException('Usa letras minúsculas sin tildes, números y guiones simples en la dirección.');
-            $item=q('SELECT * FROM news_items WHERE slug=? FOR UPDATE',[$slug])->fetch();
-            if (field('revision')!==(string)($item['revision']??0)) throw new DomainException($stale);
-            if ($action==='save') {
-                $v=1+(int)($item['draft']??0);
-                noticias_escribir($slug,$v,noticias_entrada());
-                $msg='Borrador guardado. La versión que ve el público sigue igual.';
-                $target.='?preview='.$slug;
-            } elseif ($item && $action==='publish') {
-                if (field('checked')!=='yes') throw new DomainException('Confirma que revisaste el texto y las fuentes.');
-                $now=$head['enabled']?time():null;
-                q('UPDATE news_items SET enabled=1, published=COALESCE(published,?),updated=IF(live=draft,updated,?),live=draft,revision=revision+1 WHERE slug=?',[$now,$now,$slug]);
-                $msg=$head['enabled']?'La noticia está publicada.':'Noticia encendida. Sigue oculta hasta que enciendas la sección.';
-            } elseif ($item && $action==='off') {
-                q('UPDATE news_items SET enabled=0, revision=revision+1 WHERE slug=?',[$slug]);
-                $msg='Noticia apagada. Las demás conservan su estado.';
-            } elseif ($item && $action==='restore' && $edit) {
-                $old=noticias_revision($slug,(int)field('version'));
-                noticias_escribir($slug,1+(int)$item['draft'],$old);
-                $msg='Recuperamos la versión como borrador.';
-                $target.='?preview='.$slug;
-            } else throw new DomainException('Operación no disponible.');
-            // Evita que una aprobación de portada en otra pestaña incluya una selección que no se revisó.
-            q('UPDATE news_settings SET revision=revision+1 WHERE id=1');
-        }
+            $now=$head['enabled']?time():null;
+            q('UPDATE news_items SET enabled=1,published=COALESCE(published,?),updated=?,live=draft,revision=revision+1 WHERE slug=?',[$now,$now,$slug]);
+            $msg=$head['enabled']?'La noticia está publicada.':'Noticia encendida. Sigue oculta hasta que enciendas la sección.';
+        } elseif ($item && $action==='resume') {
+            if ($item['enabled'] || !$item['live'] || field('version')!==(string)$item['live']) throw new DomainException($stale);
+            $version=(int)$item['live'];
+            $now=$head['enabled']?time():null;
+            q('UPDATE news_items SET enabled=1,published=COALESCE(published,?),updated=COALESCE(updated,?),revision=revision+1 WHERE slug=?',[$now,$now,$slug]);
+            $msg='Se encendió la versión aprobada '.$version.'.'.($head['enabled']?'':' La sección sigue apagada.');
+        } elseif ($item && $action==='off') {
+            if (!$item['enabled']) throw new DomainException($stale);
+            $version=$item['live'];
+            q('UPDATE news_items SET enabled=0, revision=revision+1 WHERE slug=?',[$slug]);
+            $msg='Noticia apagada. Las demás conservan su estado.';
+        } elseif ($item && $action==='restore' && $edit) {
+            if (!preg_match('/\A[1-9][0-9]*\z/',field('version')) || (int)field('version')>=(int)$item['draft'])
+                throw new DomainException('Selecciona una versión anterior del historial.');
+            $old=noticias_revision($slug,(int)field('version'));
+            $version=1+(int)$item['draft'];
+            noticias_escribir($slug,$version,$old);
+            $msg='Recuperamos la versión como borrador.';
+            $target.='?preview='.$slug.'&v='.$version;
+        } else throw new DomainException('Operación no disponible.');
+        // Evita que una aprobación de portada en otra pestaña incluya una selección que no se revisó.
+        q('UPDATE news_settings SET revision=revision+1 WHERE id=1');
     }
-    audit('noticias.'.$action,$slug?:'seccion');
+    $subject=$slug!==''?$slug:'seccion';
+    if ($version!==null) $subject.=' · v'.$version;
+    if ($action==='restore') $subject.=' desde v'.field('version');
+    audit('noticias.'.$action,$subject);
     $db->commit();
     $_SESSION['flash']=$msg;
     redirect_to($target);
@@ -142,79 +191,159 @@ function noticias_form(string $action,array $head,?array $item=null): string {
         '<input type="hidden" name="revision" value="'.(int)($item['revision']??0).'">'.
         ($item?'<input type="hidden" name="slug" value="'.h($item['slug']).'">':'');
 }
+function noticias_editor(array $head,?array $item,array $text,?DomainException $error=null): void {
+    $conflict=$error?->getCode()===409;
+    $slug=$item['slug']??'';
+    ?>
+    <section class="panel n-editor"><h2><?=$item?'Editar borrador':'Nueva noticia'?></h2>
+    <?php if ($error): ?><p role="alert"><?=h($error->getMessage())?> Los cambios siguen en esta página. Aún no se guardaron.</p><?php endif; ?>
+    <?php if ($conflict): ?>
+      <p>Esta copia es de consulta. Copia lo que quieras conservar y
+        <a href="<?=NEWS_BASE?>?edit=<?=h($slug)?>" target="_blank" rel="noopener">abre la última versión en otra pestaña</a>.</p>
+      <div class="n-form">
+    <?php else: ?>
+      <?php if ($item): ?><p>Dirección permanente <code>/noticias/<?=h($slug)?>/</code></p><?php endif; ?>
+      <p>Guardar crea una versión privada. <?php if ($item && $item['enabled'] && $head['enabled']): ?>La versión <?=$item['live']?> seguirá visible hasta que se apruebe un cambio.<?php else: ?>La noticia seguirá oculta hasta que estén encendidas la versión aprobada y la sección.<?php endif; ?></p>
+      <?=noticias_form('save',$head,$item)?>
+      <?php if (!$item): ?><label>Dirección después de /noticias/
+      <small>Usa minúsculas sin tildes, números y guiones. La dirección queda fija al guardar.</small>
+      <input required name="slug" maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="costos-de-transporte" value="<?=h($text['slug']??'')?>" autocapitalize="none" spellcheck="false"></label><?php endif; ?>
+    <?php endif; ?>
+    <?php $readonly=$conflict?'readonly':''; ?>
+    <label>Título<input <?=$readonly?> required maxlength="140" name="title" value="<?=h($text['title']??'')?>"></label>
+    <label>Resumen <small>Un solo párrafo de hasta 320 caracteres, sin saltos de línea.</small>
+      <textarea <?=$readonly?> name="summary" required rows="3" maxlength="320"><?=h($text['summary']??'')?></textarea></label>
+    <label>Texto del artículo <small>Separa los párrafos con una línea en blanco. Para cada subtítulo escribe ## y un espacio antes del texto.</small>
+      <textarea <?=$readonly?> required name="body" rows="14" maxlength="14000"><?=h($text['body']??'')?></textarea></label>
+    <label>Fuentes <small>Pega un enlace HTTPS por línea. Para noticias con cifras o anuncios, cita la publicación original.</small>
+      <textarea <?=$readonly?> name="sources" rows="4" maxlength="6000" spellcheck="false"><?=h($text['sources']??'')?></textarea></label>
+    <?php if (($item['widget']??'')==='precios-2027'): ?>
+      <p class="muted">La comparación histórica solo aparece al citar las dos circulares de la CREG de diciembre de 2026 y enero de 2027. Revisa las referencias en la vista previa.</p>
+    <?php endif; ?>
+    <?php if ($conflict): ?></div><?php else: ?><button>Guardar borrador</button></form><?php endif; ?>
+    </section><?php
+}
+function noticias_comparar(array $draft,array $approved): void {
+    $changes=array_filter(NEWS_FIELDS,fn($key)=>$draft[$key]!==$approved[$key],ARRAY_FILTER_USE_KEY);
+    if (!$changes) {
+        echo '<p>El texto y las fuentes coinciden con la última versión aprobada.</p>';
+        return;
+    }
+    ?><details class="panel n-diff"><summary>Comparar con la versión aprobada <?=$approved['version']?> · <?=h(implode(', ',array_values($changes)))?></summary>
+    <?php foreach ($changes as $key=>$label): ?><h3><?=h($label)?></h3><div class="n-pair">
+      <?php foreach (['Aprobada'=>$approved,'En revisión'=>$draft] as $name=>$row): ?>
+        <div><strong><?=$name?> · Versión <?=$row['version']?></strong><p><?=h($row[$key]!==''?$row[$key]:'Sin fuentes externas')?></p></div>
+      <?php endforeach; ?>
+    </div><?php endforeach; ?></details><?php
+}
 function noticias_admin(): void {
-    global $user;
+    global $user,$db;
     if (!cms_staff()) abort_http(403);
     if (!noticias_disponibles()) abort_http(404);
-    if ($_SERVER['REQUEST_METHOD']==='POST') noticias_cambiar();
-    $head=noticias_estado();
     $edit=in_array($user['role'],['admin','editor'],true);
     $publish=in_array($user['role'],['admin','publicador'],true);
+    if ($_SERVER['REQUEST_METHOD']==='POST') {
+        try { noticias_cambiar(); }
+        catch (DomainException $error) {
+            if ($db->inTransaction()) $db->rollBack();
+            if (!$edit || field('action')!=='save') throw $error;
+            $head=noticias_estado();
+            if (empty($head['initialized'])) throw $error;
+            $item=field('revision')==='0'?null:q('SELECT * FROM news_items WHERE slug=?',[trim(field('slug'))])->fetch();
+            if ($item===false) throw $error;
+            if ($item && field('revision')!==(string)$item['revision']) $error=new DomainException(NEWS_CONFLICT,409);
+            http_response_code($error->getCode()===409?409:422);
+            $text=[];
+            foreach (['slug',...array_keys(NEWS_FIELDS)] as $key) $text[$key]=field($key);
+            echo '<a href="'.NEWS_BASE.'">← Volver a Noticias</a>';
+            noticias_editor($head,$item,$text,$error);
+            return;
+        }
+    }
+    $head=noticias_estado();
     if (empty($head['initialized'])) {
         echo '<section class="panel"><h2>Noticias del sector</h2><p>La sección está apagada. Al prepararla se crean dos borradores privados.</p>';
         echo $user['role']==='admin'?noticias_form('prepare',[]).'<button>Preparar noticias</button></form>':'Una persona con perfil administrador debe preparar la sección.';
         echo '</section>';return;
     }
     $slug=$_GET['preview']??$_GET['edit']??'';
-    if (!is_string($slug)) abort_http(400);
+    if (!is_string($slug) || isset($_GET['edit'],$_GET['preview']) || (isset($_GET['v']) && !isset($_GET['preview']))) abort_http(400);
     $item=$slug!==''?q('SELECT * FROM news_items WHERE slug=?',[$slug])->fetch():null;
     if ($slug!=='' && !$item) abort_http(404);
     $base=NEWS_BASE;
     if (isset($_GET['edit'])||isset($_GET['preview'])) {
+        if (isset($_GET['edit']) && !$edit) abort_http(403);
         $version=(int)($item['draft']??0);
         if (isset($_GET['preview'])) {
-            if (!$item || (isset($_GET['v'])&&!is_string($_GET['v']))) abort_http(404);
+            if (!$item || (isset($_GET['v']) && (!is_string($_GET['v']) || !preg_match('/\A[1-9][0-9]*\z/',$_GET['v'])))) abort_http(404);
             $version=(int)($_GET['v']??$version);
         }
         $t=$item?noticias_revision($slug,$version):[];
         echo '<a href="'.$base.'">← Volver a Noticias</a>';
         if (isset($_GET['edit'])) {
-            if (!$edit) abort_http(403);
-            ?><section class="panel"><h2><?=$item?'Editar borrador':'Nueva noticia'?></h2>
-            <?=noticias_form('save',$head,$item)?>
-            <?php if (!$item): ?><label>Dirección después de /noticias/<input required name="slug" maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="costos-de-transporte"></label><?php endif; ?>
-            <label>Título<input required maxlength="140" name="title" value="<?=h($t['title']??'')?>"></label>
-            <label>Resumen<textarea name="summary" required rows="3" maxlength="320"><?=h($t['summary']??'')?></textarea></label>
-            <label>Texto del artículo <small>Separa los párrafos con una línea en blanco. Empieza los subtítulos con ## y un espacio.</small>
-            <textarea required name="body" rows="14" maxlength="14000"><?=h($t['body']??'')?></textarea></label>
-            <label>Fuentes <small>Un enlace HTTPS por línea</small><textarea name="sources" rows="4" maxlength="6000"><?=h($t['sources']??'')?></textarea></label>
-            <button>Guardar borrador</button></form></section><?php return;
+            noticias_editor($head,$item,$t);
+            return;
         }
-        echo '<p class="notice">Vista previa privada · Versión '.$version.'</p>';
-        noticias_articulo($t);
-        if ($edit) echo '<p><a href="'.$base.'?edit='.h($slug).'">Editar borrador</a></p>';
-        if ($publish && $version===(int)$item['draft']) {
-            echo noticias_form('publish',$head,$item).'<label><input type="checkbox" required name="checked" value="yes"> Revisé el texto, los datos y las fuentes</label><button>'.
-                ($item['enabled']?'Publicar esta versión':'Encender noticia').'</button></form>';
-            if (!$head['enabled']) echo '<p>Para que se vea en el sitio también debes encender la sección.</p>';
-        } elseif ($edit && $version!==(int)$item['draft']) {
+        $latest=$version===(int)$item['draft'];
+        $approved=$version===(int)$item['live'];
+        $visible=$approved && $item['enabled'] && $head['enabled'];
+        $preview=$base.'?preview='.h($slug);
+        ?><p class="notice">Vista previa privada · Versión <?=$version?> · <?=$visible?'Visible en el sitio':($approved?'Aprobada y oculta':($latest?'Borrador pendiente':'Versión anterior'))?></p>
+        <div class="n-actions">
+          <?php if ($edit): ?><a class="button" href="<?=$base?>?edit=<?=h($slug)?>">Editar <?=$latest?'borrador':'el último borrador'?></a><?php endif; ?>
+          <?php if (!$latest): ?><a href="<?=$preview?>">Ver último borrador</a><?php endif; ?>
+          <a href="#historial">Historial</a>
+        </div>
+        <?php if ($latest && $item['live'] && !$approved) noticias_comparar($t,noticias_revision($slug,(int)$item['live']));
+        noticias_articulo($t,true);
+        if ($publish && $latest && !$approved) {
+            $missing=trim($t['sources'])==='';
+            if ($missing && $t['widget']==='precios-2027') {
+                echo '<p class="notice">Faltan las fuentes del ajuste de precios. Añádelas antes de aprobar esta versión.</p>';
+            } else { ?>
+              <section class="panel"><h2>Revisar la versión <?=$version?></h2>
+              <p><?=$head['enabled']?'Al aprobar, esta versión se verá de inmediato en el sitio.':'La sección está apagada. Esta versión se verá cuando enciendas la sección.'?></p>
+              <?=noticias_form('publish',$head,$item)?><input type="hidden" name="version" value="<?=$version?>">
+              <?php if ($missing): ?><label><input type="checkbox" required name="original" value="yes"> Es una explicación de elaboración propia que no requiere fuentes externas.</label><?php endif; ?>
+              <label><input type="checkbox" required name="checked" value="yes"> Revisé el texto, los datos y las fuentes de la versión <?=$version?>.</label>
+              <button><?=$item['enabled']?'Publicar esta versión':'Encender noticia'?></button></form></section>
+            <?php }
+        }
+        if ($edit && !$latest) {
             echo noticias_form('restore',$head,$item).'<input type="hidden" name="version" value="'.$version.'"><button>Recuperar como borrador</button></form>';
         }
-        echo '<details><summary>Historial de versiones</summary>';
-        foreach (q('SELECT version,saved_at FROM news_revisions WHERE slug=? ORDER BY version DESC',[$slug]) as $row)
-            echo '<p><a href="'.$base.'?preview='.h($slug).'&amp;v='.(int)$row['version'].'">Versión '.(int)$row['version'].'</a> · '.h($row['saved_at']).'</p>';
-        echo '</details>';return;
+        ?><section id="historial" class="panel"><h2>Historial de versiones</h2>
+        <p>Recuperar una versión crea un nuevo borrador y conserva la publicación actual.</p>
+        <ul><?php foreach (q('SELECT version,saved_at FROM news_revisions WHERE slug=? ORDER BY version DESC',[$slug]) as $row): ?>
+            <li><a href="<?=$preview?>&amp;v=<?=$row['version']?>">Versión <?=$row['version']?></a> · <?=h($row['saved_at'])?>
+            <?=$row['version']===$item['draft']?' · Última guardada':''?><?=$row['version']===$item['live']?' · Aprobada':''?></li>
+        <?php endforeach; ?></ul></section><?php return;
     }
-    $rows=q('SELECT i.*, r.title,r.summary FROM news_items i JOIN news_revisions r ON i.slug=r.slug AND r.version=i.draft ORDER BY i.enabled DESC,r.saved_at DESC,i.slug')->fetchAll();
+    $rows=q('SELECT i.*,r.title,r.summary,a.title AS approved_title FROM news_items i
+        JOIN news_revisions r ON i.slug=r.slug AND r.version=i.draft
+        LEFT JOIN news_revisions a ON i.slug=a.slug AND a.version=i.live
+        ORDER BY i.enabled DESC,r.saved_at DESC,i.slug')->fetchAll();
     $count=count(array_filter($rows,fn($i)=>$i['enabled']));
     ?><section class="panel n-head"><div><h2>Sección de noticias · <?=$head['enabled']?'Encendida':'Apagada'?></h2>
     <p><?=$count?> de <?=count($rows)?> noticias encendidas. La portada aparece cuando la sección y al menos una noticia están encendidas.</p>
-    <p>Publicación automática desactivada</p></div>
+    <p class="muted">Publicación automática desactivada. Apagar la sección conserva la selección de noticias.</p></div>
     <?php if ($publish): ?><?=noticias_form($head['enabled']?'close':'open',$head)?><button <?=$count||$head['enabled']?'':'disabled'?>><?=$head['enabled']?'Apagar sección':'Encender sección'?></button></form><?php endif; ?>
     </section><div class="n-actions"><?php if ($edit): ?><a class="button" href="<?=$base?>?edit=">Nueva noticia</a><?php endif; ?>
     <?php if ($head['enabled']&&$count): ?><a href="/noticias/">Ver portada pública</a><?php endif; ?></div>
-    <?php foreach ($rows as $r): $slug=h($r['slug']); ?>
-      <section class="panel n-head"><div><strong><?=$r['enabled']?($head['enabled']?'Visible':'Encendida · Sección apagada'):'Apagada'?></strong>
-      <?php if ($r['enabled'] && $r['draft']!=$r['live']): ?><p>Versión <?=$r['live']?> encendida · El título y el resumen corresponden al borrador pendiente.</p><?php endif; ?>
+    <?php foreach ($rows as $r): $slug=h($r['slug']); $pending=$r['draft']!=$r['live']; ?>
+      <section class="panel n-head"><div><strong class="n-status <?=$r['enabled']&&$head['enabled']?'n-visible':''?>"><?=$r['enabled']?($head['enabled']?'Visible':'Encendida · Sección apagada'):'Apagada'?></strong>
       <h2><?=h($r['title'])?></h2><p><?=h($r['summary'])?></p>
-      <p>Borrador <?=$r['draft']?> · <?=$r['live']?'Última versión aprobada '.$r['live']:'Sin publicar'?></p>
-      <div class="n-actions"><a href="<?=$base?>?preview=<?=$slug?>">Vista previa</a>
+      <p class="muted"><?=$pending?'Borrador '.$r['draft']:'Versión aprobada '.$r['live']?> · <code>/noticias/<?=$slug?>/</code></p>
+      <?php if ($pending && $r['live']): ?><p>Última versión aprobada · <?=$r['live']?> · <?=h($r['approved_title'])?></p><?php endif; ?>
+      <div class="n-actions"><a href="<?=$base?>?preview=<?=$slug?>"><?=$pending&&$publish?'Revisar para aprobar':'Vista previa'?></a>
       <?php if ($edit): ?><a href="<?=$base?>?edit=<?=$slug?>">Editar</a><?php endif; ?>
+      <?php if ($pending && $r['live']): ?><a href="<?=$base?>?preview=<?=$slug?>&amp;v=<?=$r['live']?>">Ver versión aprobada</a><?php endif; ?>
       <?php if ($head['enabled']&&$r['enabled']): ?><a href="/noticias/<?=$slug?>/">Ver publicación</a><?php endif; ?></div></div>
-      <?php if ($publish && $r['enabled']): ?><?=noticias_form('off',$head,$r)?><button class="secondary">Apagar noticia</button></form><?php endif; ?></section>
+      <?php if ($publish && $r['enabled']): ?><?=noticias_form('off',$head,$r)?><button class="secondary">Apagar noticia</button></form>
+      <?php elseif ($publish && $r['live']): ?><?=noticias_form('resume',$head,$r)?><input type="hidden" name="version" value="<?=$r['live']?>"><button>Encender versión aprobada <?=$r['live']?></button>
+      <?php if ($pending): ?><small>El borrador <?=$r['draft']?> seguirá privado.</small><?php endif; ?></form><?php endif; ?></section>
     <?php endforeach;
 }
-
 function noticias_menu(string $html): string {
     $link='<a href="/noticias/">Noticias del sector</a>';
     $html=str_replace('<h3>Empresa</h3>','<h3>Empresa</h3>'.$link,$html);
@@ -223,8 +352,8 @@ function noticias_menu(string $html): string {
     return $html;
 }
 function noticias_calculo(): void {
-    ?><section class="n-calc" data-track="calculadora-precios"><h2>Calcule el cambio en su factura</h2>
-    <p>Referencias de venta al público de la CREG. El cálculo mantiene el mismo volumen en ambos meses.</p>
+    ?><section class="n-calc" data-track="calculadora-precios"><h2>Compare las referencias de la CREG</h2>
+    <p>Esta estimación compara diciembre de 2026 y enero de 2027 con el mismo volumen de consumo. Los valores son referencias del sector. Para conocer las condiciones de su operación, solicite una cotización.</p>
     <div class="n-fields" hidden>
       <label>Ciudad<select id="n-city"><?php foreach (NEWS_RATES as $name=>$rates): ?>
       <option value="<?=h(json_encode($rates))?>"><?=h($name)?></option><?php endforeach; ?></select></label>
@@ -235,9 +364,9 @@ function noticias_calculo(): void {
     <details><summary>Ver las 13 ciudades</summary>
     <table><caption>Pesos por galón en enero de 2027</caption><thead><tr><th scope="col">Ciudad</th><th scope="col">ACPM</th><th scope="col">Gasolina corriente</th></tr></thead><tbody>
     <?php foreach (NEWS_RATES as $name=>$r): ?><tr><th scope="row"><?=h($name)?></th><td>$<?=number_format($r[0][1],0,',','.')?></td><td>$<?=number_format($r[1][1],0,',','.')?></td></tr><?php endforeach; ?>
-    </tbody></table></details></section><script defer src="/assets/noticias.js?v=270101"></script><?php
+    </tbody></table></details></section><script defer src="/assets/noticias.js?v=270101b"></script><?php
 }
-function noticias_articulo(array $row): void {
+function noticias_articulo(array $row,bool $preview=false): void {
     ?><article class="n-story" data-track="nota">
     <header><p class="n-eyebrow">C.I. Centro Combustibles<?php if (!empty($row['published'])): ?> · <time datetime="<?=date('c',(int)$row['published'])?>"><?=date('d/m/Y',(int)$row['published'])?></time><?php endif; ?></p>
     <h1><?=h($row['title'])?></h1><p class="n-deck"><?=h($row['summary'])?></p></header>
@@ -245,16 +374,17 @@ function noticias_articulo(array $row): void {
         if (str_starts_with($part,'## ')) echo '<h2>'.h(substr($part,3)).'</h2>';
         else echo '<p>'.nl2br(h($part),false).'</p>';
     }
-    if ($row['widget']==='precios-2027') noticias_calculo();
-    if ($row['sources']!=='') {
+    $sources=array_filter(explode("\n",$row['sources']));
+    // El comparador histórico depende de las dos circulares de esta versión,
+    // nunca de las fuentes de un borrador posterior.
+    if ($row['widget']==='precios-2027' && !array_diff([NEWS_JAN,NEWS_DEC],$sources)) noticias_calculo();
+    if ($sources) {
         echo '<aside class="n-sources" data-track="fuentes"><h2>Fuentes</h2><ul>';
-        foreach (explode("\n",$row['sources']) as $link) {
-            $label=parse_url($link,PHP_URL_HOST);
-            if ($row['widget']==='precios-2027') {
-                $index=array_search($link,explode("\n",NEWS_SEEDS['precios-gasolina-acpm-enero-2027']['sources']),true);
-                if ($index!==false) $label=['Ministerio de Minas y Energía · Ajuste del 1 de enero','CREG · Circular 393 de 2026 · Enero','CREG · Circular 381 de 2026 · Diciembre (PDF)'][$index];
-            }
-            echo '<li><a rel="noopener noreferrer" href="'.h($link).'">'.h($label).'</a></li>';
+        foreach ($sources as $link) {
+            $label=NEWS_REFERENCES[$link]??parse_url($link,PHP_URL_HOST);
+            echo '<li><a rel="noopener noreferrer" href="'.h($link).'">'.h($label).'</a>';
+            if ($preview) echo '<small>'.h($link).'</small>';
+            echo '</li>';
         }
         echo '</ul></aside>';
     }
@@ -274,7 +404,7 @@ function noticias_publicas(string $path,array $notes,array $catalog,array $state
         if (!$row) abort_http(404);
     }
     $title=$row['title']??'Noticias del sector';
-    $description=$row['summary']??'Precios de combustibles en Colombia y guías para planear las compras de su operación.';
+    $description=$row['summary']??'Actualidad del sector energético en Colombia y guías para planear el abastecimiento de su operación.';
     $url=$origin.$path;
     $publisher=['@type'=>'Organization','name'=>'C.I. Centro Combustibles','url'=>$origin.'/','logo'=>$origin.'/assets/marca.webp'];
     $data=['@context'=>'https://schema.org','@type'=>$row?'NewsArticle':'CollectionPage','url'=>$url,
@@ -296,7 +426,7 @@ function noticias_publicas(string $path,array $notes,array $catalog,array $state
     <meta property="og:description" content="<?=h($description)?>"><meta property="og:url" content="<?=h($url)?>">
     <meta property="og:type" content="<?=$row?'article':'website'?>"><meta property="og:image" content="<?=h($data['image'])?>">
     <meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/assets/marca.webp">
-    <link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/noticias.css?v=270101">
+    <link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/noticias.css?v=270101b">
     <script type="application/ld+json"><?=json_encode($data,JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)?></script>
     <script defer src="/assets/site.js"></script></head><body data-mode="live">
     <?=isset($top[1])?$top[1].'</header>':'<a href="/">C.I. Centro</a>'?>

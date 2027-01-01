@@ -3,6 +3,8 @@ declare(strict_types=1);
 require_once __DIR__.'/notificar.php';
 
 // El controlador valida sesión y CSRF antes de llamar a leads_admin().
+const LEADS_NOTICE = 'CI-2027-01-01';
+const LEADS_AUTHORIZATION = 'Autorizo a Comercializadora Industrial Centro S.A.S. a tratar mis datos para evaluar esta solicitud de cotización y contactarme.';
 const LEADS_STAGES = [
     'recibida'=>'Recibida','viabilidad'=>'En evaluación','en_gestion'=>'En gestión',
     'propuesta'=>'Propuesta enviada','ganada'=>'Ganada','descartada'=>'Descartada'
@@ -125,7 +127,11 @@ function leads_response(int $status, array $data): void {
 function leads_replay(string $token, string $payload): void {
     $existing=q('SELECT reference,payload FROM leads WHERE token=?',[$token])->fetch();
     if (!$existing) return;
-    if ($existing['payload']!==$payload) leads_response(409,['error'=>'La referencia de envío ya está en uso.']);
+    // Un reintento tras actualizar el aviso conserva la evidencia original.
+    $previous=json_decode($existing['payload'],true,512,JSON_THROW_ON_ERROR);
+    $current=json_decode($payload,true,512,JSON_THROW_ON_ERROR);
+    unset($previous['aviso'],$current['aviso']);
+    if ($previous!==$current) leads_response(409,['error'=>'La referencia de envío ya está en uso.']);
     leads_response(200,['reference'=>$existing['reference']]);
 }
 function leads_api(): void {
@@ -155,6 +161,15 @@ function leads_api(): void {
         $input=json_decode($raw,true,5,JSON_THROW_ON_ERROR);
         if (!is_array($input)) throw new InvalidArgumentException();
         $data=leads_document($input);
+        // Solo los formularios que declaran esta versión generan ese asiento.
+        // Se admiten pestañas anteriores sin atribuirles una autorización posterior.
+        $noticeId=$_SERVER['HTTP_X_CI_AVISO']??'';
+        if ($noticeId!=='' && $noticeId!==LEADS_NOTICE) {
+            leads_response(422,['field'=>'aviso','error'=>'Actualiza el formulario y revisa el aviso de privacidad.']);
+        }
+        if ($noticeId===LEADS_NOTICE) {
+            $data['aviso']=['version'=>LEADS_NOTICE,'canal'=>'web/cotizar','texto'=>LEADS_AUTHORIZATION];
+        }
         $payload=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
         if (function_exists('cms_line_published')) {
             foreach ([$data,...($data['adicionales']??[])] as $part) {
@@ -329,6 +344,9 @@ function leads_admin(): void {
             $value=leads_value($data[$k]);
             echo '<dt><strong>'.$label.'</strong></dt><dd>'.nl2br(h($value===''?'—':$value)).'</dd>';
         }
+        $receipt=$data['aviso']??null;
+        echo '<dt><strong>Aviso de privacidad</strong></dt><dd>'.
+            (is_array($receipt)?h(($receipt['version']??'').' · '.($receipt['canal']??'')).'<br>'.h($receipt['texto']??''):'Sin versión registrada').'</dd>';
         if (!empty($data['adicionales'])) {
             echo '<dt><strong>Líneas adicionales</strong></dt><dd>'.nl2br(h(leads_extra_text($data))).'</dd>';
         }

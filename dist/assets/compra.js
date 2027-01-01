@@ -375,7 +375,7 @@
      const body=JSON.stringify(payload());
      await identify(body);
      if(active!==controller)return;
-     const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body,signal:controller.signal});
+     const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key,...(f.autorizacion.dataset.aviso?{'X-CI-Aviso':f.autorizacion.dataset.aviso}:{})},body,signal:controller.signal});
      const data=await response.json().catch(()=>null);
      if(active!==controller)return;
      if(response.status===429){

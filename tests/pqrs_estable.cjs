@@ -12,6 +12,49 @@ vm.runInNewContext(original+';globalThis.ops={radicar,reintentar_,seguimiento_,a
 const start=()=>{rows=[Array(20).fill('')];mails=[];clock='2026-12-31'};
 function fixture(procesos){return{clave:crypto.randomUUID(),procesos:procesos.join('|'),otroProceso:'Comercial, Otro — Logística y transporte',fecha:clock,tipo:'Petición',correo:'local@example.invalid',telefono:'0000000',acepto:'si',descripcion:'TEXTO_PRIVADO',respuesta:'Escrito',medio:'Correo electrónico',solicitante:'prueba',documento:'N/D',razon:'N/D'}}
 function verify(msg,areas){const a=[...new Set(areas.flatMap(x=>expected[x]).map(x=>x+'@cicentro.com.co'))].sort();assert(msg);assert.deepEqual(msg.to.split(',').sort(),a.length?a:[iso]);assert.equal(msg.cc,a.length?iso:undefined);assert(!msg.bcc&&!msg.attachments&&!msg.body.includes('TEXTO_PRIVADO')&&!msg.body.includes('local@example.invalid'));}
+if(process.argv.includes('--desde-formulario')){
+ // Reproducir un POST sintético de Chromium contra el código de producción, sin
+ // contactar a Google. Los únicos archivos, filas y correos viven en este proceso.
+ start();
+ const f=JSON.parse(readFileSync(0,'utf8')),files=[];
+ env.Utilities.base64Decode=text=>[...Buffer.from(text,'base64')];
+ env.Utilities.newBlob=(bytes,type,name)=>({
+  getBytes:()=>bytes,getName:()=>name,
+  setName(v){name=v;return this},setContentType(v){type=v;return this}
+ });
+ env.DriveApp={getFolderById:()=>({createFile(blob){
+  files.push(blob);
+  return {getUrl:()=>'https://drive.invalid/privado'};
+ }})};
+ assert.match(f.clave,/^01--[a-f0-9]{32}$/);
+ for(const k of ['acepto','correo','telefono','documento','razon']){
+  assert(m.radicar({...f,[k]:''}).error,k);
+ }
+ assert.equal(rows.length,1);assert.equal(mails.length,0);
+ const r=m.radicar(f);assert(r.id,r.error);
+ assert.equal(m.radicar(f).id,r.id);
+ assert.equal(rows.length,2);assert.equal(rows[1].length,20);
+ const row=rows[1];
+ assert.equal(row[0],r.id);assert.equal(row[3],f.solicitante);
+ assert.equal(row[4],f.razon);assert.equal(row[5],f.documento);
+ assert.equal(row[6],f.correo);assert.equal(row[7],f.telefono);
+ assert.equal(row[12],f.medio==='Otro'?f.otroMedio:f.medio);
+ assert.equal(row[13],'Sí');assert.equal(row[17],f.clave);
+ assert.equal(row[15],'Recibida');assert.equal(row[16],'Enviada');
+ assert.equal(files.length,f.archivo?1:0);
+ if(f.archivo){
+  assert.equal(files[0].getName(),r.id+'.pdf');
+  assert.equal(Buffer.from(files[0].getBytes()).toString('base64'),f.archivo);
+  assert.equal(row[14],'https://drive.invalid/privado');
+ }else assert.equal(row[14],'');
+ const areas=f.procesos.split('|');
+ assert.equal(mails.length,1);verify(mails[0],areas);
+ clock='2027-01-12';m.seguimiento_();m.seguimiento_();
+ assert.equal(mails.length,2);verify(mails[1],areas);
+ row[15]='Resuelta';clock='2027-01-13';m.seguimiento_();
+ assert.equal(mails.length,2);
+ process.stdout.write(JSON.stringify(r));
+}else{
 for(let bits=1;bits<128;bits++){
  start();const a=choices.filter((_,i)=>bits&1<<i),f=fixture(a);const r=m.radicar(f);assert(r.id,r.error);assert.equal(m.radicar(f).id,r.id);assert.equal(rows.length,2);assert.equal(mails.length,1);verify(mails[0],a);
  for (let d of [1,10,11,12,13,14,15,16,17,18]){
@@ -26,3 +69,4 @@ for(const status of ['Resuelto',' Resuelta ',' RESUELTO ','resuelta','resuelto']
  start();fail=true;m.radicar(fixture(['Comercial']));m.radicar(fixture(['Logística y transporte']));rows[1][15]=status;fail=false;quota=0;m.reintentar_();assert.equal(rows[1][16],'Cerrada');assert.equal(rows[2][16],'Pendiente');assert.equal(mails.length,0);quota=100;m.reintentar_();m.reintentar_();verify(mails[0],['Logística y transporte']);assert.equal(mails.length,1);assert.equal(rows[2][16],'Enviada');clock='2027-01-12';m.seguimiento_();m.seguimiento_();assert.equal(mails.length,2);verify(mails[1],['Logística y transporte']);assert.equal(rows[1][18],'')
 }
 console.log('5 estados de cierre antes del reintento, con cuota y sin cuota, pasan. El caso abierto sigue su flujo.');
+}

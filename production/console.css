@@ -347,6 +347,18 @@ body {
 .training-banner~main .entry-form .access-context{border-inline-start:4px solid var(--gold);padding-inline-start:10px}
 .entry-form .access-first{border-radius:10px;background:#f3f2ff;padding:14px;margin:0 0 16px}
 .entry-form .access-first a{font-weight:700}
+.console .pulso-notice {
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  background: var(--soft);
+  border-inline-start: 3px solid var(--violet);
+  border-radius: 0 10px 10px 0;
+}
+.console p + .pulso-notice { margin-top: 14px; }
+.console .pulso-notice p { font-size: 14px; line-height: 1.5; }
+.console .pulso-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.console .pulso-links a { display: inline-flex; align-items: center; min-height: 28px; }
+.console .pulso-notice ~ .muted + h2 { margin-top: 24px; }
 .entry-form .portal-options{margin-top:22px}
 .entry-form .portal-options a.button{height:auto;text-align:center;white-space:normal;min-height:48px}
 .entry-form .stack small{margin-top:-10px}

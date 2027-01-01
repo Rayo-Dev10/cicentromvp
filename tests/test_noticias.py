@@ -188,7 +188,8 @@ class Noticias(unittest.TestCase):
         self.visible()
         self.change('open')
         self.visible(PRICE)
-        self.change('publish',OTHER,checked='yes')
+        self.change('publish',OTHER,checked='yes',expected=409)
+        self.change('publish',OTHER,checked='yes',original='yes')
         self.visible(PRICE,OTHER)
         self.change('off',PRICE)
         self.visible(OTHER)
@@ -224,20 +225,23 @@ class Noticias(unittest.TestCase):
 
     def test_versiones_y_entrada(self):
         self.change('prepare')
-        self.change('publish',OTHER,checked='yes')
+        old_publish=self.form('publish',OTHER)
+        self.change('publish',OTHER,checked='yes',original='yes')
         self.change('open')
         path=NEWS+OTHER+'/'
         previous=self.req(path)
-        old_publish=self.form('publish',OTHER)
         source='https://fuente.invalid/informe'
         new=dict(title='Reporte de ensayo',summary='Resumen del reporte',
                  body='## Nuevo apartado\n\nContenido de ensayo <em>literal</em>.',
                  sources=source+'\n'+source)
         for invalid in ({'sources':'http://fuente.invalid/'},{'sources':'https://user@fuente.invalid/'},
                         {'title':'dos\nlíneas'},{'summary':'x'*321},{'body':' '}):
-            self.change('save',OTHER,'editor',expected=409,**dict(new,**invalid))
+            self.change('save',OTHER,'editor',expected=422,**dict(new,**invalid))
         self.change('save',OTHER,'editor',**new)
-        self.assertIn('Reporte de ensayo',self.req(PANEL+'?preview='+OTHER,'publicador'))
+        preview=self.req(PANEL+'?preview='+OTHER,'publicador')
+        self.assertIn('Reporte de ensayo',preview)
+        self.assertIn('Comparar con la versión aprobada 1',preview)
+        self.assertIn('<small>'+source+'</small>',preview)
         self.req(PANEL,'publicador',dict(old_publish,checked='yes'),409)
         self.assertEqual(previous,self.req(path))
         self.assertNotIn(new['title'],self.req('/llms.txt'))
@@ -252,18 +256,21 @@ class Noticias(unittest.TestCase):
         self.assertNotIn('name="checked"',self.req(PANEL+'?preview='+OTHER+'&v=1'))
         self.change('restore',OTHER,'editor',version=1)
         self.assertEqual(live,self.req(path))
-        self.change('publish',OTHER,'publicador',checked='yes')
-        self.assertNotIn(new['title'],self.req(path))
         self.assertIn('Borrador 3',self.req(PANEL))
+        self.change('publish',OTHER,'publicador',checked='yes',original='yes')
+        self.assertNotIn(new['title'],self.req(path))
+        self.assertIn('Versión aprobada 3',self.req(PANEL))
 
     def test_nueva_noticia(self):
         self.change('prepare')
         note={'slug':'nota-de-prueba','title':'Cálculo & presupuesto','summary':'Un ejemplo.',
               'body':'Ejercicio de cálculo.','sources':'https://fuente.invalid/test'}
         data=self.form('save',role='editor')
-        self.req(PANEL,'editor',dict(data,**dict(note,slug='Título sin formato')),409)
+        self.req(PANEL,'editor',dict(data,**dict(note,slug='Título sin formato')),422)
         self.req(PANEL,'editor',dict(data,**note),303)
-        self.req(PANEL,'editor',dict(data,**note),409)
+        duplicate=self.req(PANEL,'editor',dict(data,**note),422)
+        self.assertIn('dirección ya está en uso',duplicate)
+        self.assertIn('Cálculo &amp; presupuesto',duplicate)
         slug=note['slug']
         self.req(NEWS+slug+'/',expected=404)
         self.change('publish',slug,checked='yes')
@@ -272,6 +279,83 @@ class Noticias(unittest.TestCase):
         self.assertIn('Cálculo &amp; presupuesto',page)
         self.assertNotIn('id="n-cost"',page)
         self.assertIn('Publicación automática desactivada',self.req(PANEL))
+
+    def test_reactivar_solo_la_ultima_aprobada(self):
+        self.change('prepare')
+        self.change('publish',PRICE,checked='yes')
+        self.change('publish',OTHER,checked='yes',original='yes')
+        self.change('open')
+        path=NEWS+PRICE+'/'
+        old=self.req(path)
+        self.assertIn('id="n-cost"',old)
+        draft=dict(title='Revisión privada',summary='Resumen privado',
+                   body='Documento aún en edición.',sources='https://ejemplo.invalid/fuente')
+        self.change('save',PRICE,'editor',**draft)
+        self.assertNotIn('id="n-cost"',self.req(PANEL+'?preview='+PRICE))
+        self.change('off',PRICE)
+        self.visible(OTHER)
+        resume=self.form('resume',PRICE,'publicador')
+        self.req(PANEL,'editor',resume,403)
+        self.req(PANEL,'publicador',dict(resume,version='2'),409)
+        self.change('close')
+        self.req(PANEL,'publicador',resume,409)
+        self.change('resume',PRICE,'publicador')
+        self.visible()
+        self.change('open')
+        self.visible(PRICE,OTHER)
+        self.assertEqual(old,self.req(path))
+        self.assertIn(draft['title'],self.req(PANEL+'?preview='+PRICE))
+        self.assertNotIn(draft['title'],self.req('/llms.txt'))
+        self.assertNotIn(draft['title'],self.req(NEWS))
+        publish=self.form('publish',PRICE,'publicador')
+        self.req(PANEL,'publicador',dict(publish,version='1',checked='yes'),409)
+        self.change('publish',PRICE,'publicador',checked='yes')
+        self.assertIn(draft['title'],self.req(path))
+        self.assertNotIn('id="n-cost"',self.req(path))
+        self.visible(PRICE,OTHER)
+
+    def test_no_perder_el_texto_al_corregir_o_coeditar(self):
+        self.change('prepare')
+        draft=dict(title='Texto propio',summary='Un resumen.',
+                   body='Dato pendiente </textarea><em>texto</em>',sources='http://ejemplo.invalid')
+        data=self.form('save',PRICE,'editor')
+        error=self.req(PANEL,'editor',dict(data,**draft),422)
+        self.assertIn('línea 1',error)
+        self.assertIn('Dato pendiente &lt;/textarea&gt;&lt;em&gt;',error)
+        self.assertIn('Guardar borrador',error)
+        self.assertNotIn('Dato pendiente',self.req(PANEL+'?preview='+PRICE))
+        draft['sources']='https://ejemplo.invalid/informe'
+        # Editar otra noticia no invalida los campos de este editor.
+        self.change('save',OTHER,'editor',**dict(draft,title='Otra noticia'))
+        saved=self.req(PANEL,'editor',dict(data,**draft),303)
+        self.assertEqual(saved,PANEL+'?preview='+PRICE+'&v=2')
+        rejected=self.req(PANEL,'editor',dict(data,**dict(draft,title='Versión en conflicto')),409)
+        self.assertIn('Versión en conflicto',rejected)
+        self.assertIn('readonly',rejected)
+        self.assertNotIn('Guardar borrador',rejected)
+        self.assertIn('Texto propio',self.req(saved))
+        self.assertNotIn('Versión en conflicto',self.req(PANEL+'?preview='+PRICE))
+        self.req(PANEL+'?preview='+PRICE+'&v=2abc',expected=404)
+        self.req(PANEL+'?preview='+PRICE+'&edit='+PRICE,expected=400)
+        self.visible()
+
+    def test_fuentes_antes_de_aprobar_y_acceso_a_borradores(self):
+        self.change('prepare')
+        draft=dict(title='Reporte sectorial',summary='Dato en verificación.',
+                   body='Contenido pendiente.',sources='')
+        self.change('save',PRICE,'editor',**draft)
+        page=self.req(PANEL+'?preview='+PRICE)
+        self.assertIn('Faltan las fuentes',page)
+        self.assertNotIn('name="checked"',page)
+        self.assertNotIn('id="n-cost"',page)
+        data=self.form('save',PRICE)
+        self.req(PANEL,'publicador',dict(data,action='publish',version=2,checked='yes',original='yes'),409)
+        for role in ('cliente','comercial',''):
+            self.req(PANEL+'?preview='+PRICE,role,expected=403)
+            self.req(PANEL+'?edit='+PRICE,role,expected=403)
+        self.req(PANEL,'editor',dict(data,_csrf='',**draft),403)
+        self.req(NEWS+PRICE+'/?preview=1',expected=404)
+        self.visible()
 
 
     @unittest.skipUnless(sync_playwright and os.getenv('CI_QA_CHROMIUM'), 'Requiere Chromium local')
@@ -322,6 +406,35 @@ class Noticias(unittest.TestCase):
                 page.goto(self.local+PANEL)
                 page.get_by_role('button',name='Apagar noticia').click()
                 self.assertEqual(page.goto(self.local+NEWS).status,404)
+                # Editar una noticia que tuvo una publicación previa. Corregir
+                # un enlace debe conservar los cuatro campos del formulario.
+                page.goto(self.local+PANEL)
+                page.locator('a[href$="?edit='+PRICE+'"]').click()
+                content=dict(title='Cambio editorial',summary='Resumen corregido',
+                             body='## Texto revisado\n\nPárrafo con datos sintéticos.',
+                             sources='http://ejemplo.invalid/informe')
+                for field,value in content.items():
+                    page.locator('[name="'+field+'"]').fill(value)
+                save=page.get_by_role('button',name='Guardar borrador')
+                save.click()
+                page.get_by_role('alert').wait_for()
+                for field,value in content.items():
+                    self.assertEqual(page.locator('[name="'+field+'"]').input_value(),value)
+                page.locator('[name="sources"]').fill('https://ejemplo.invalid/informe')
+                save.click()
+                page.locator('.n-diff summary').click()
+                self.assertIn(content['title'],page.locator('.n-diff').inner_text())
+                self.assertFalse(page.evaluate('document.documentElement.scrollWidth > innerWidth'))
+                page.goto(self.local+PANEL)
+                page.get_by_role('button',name='Encender versión aprobada 1').click()
+                self.assertNotIn(content['title'],self.req(NEWS+PRICE+'/'))
+                page.locator('a[href$="?preview='+PRICE+'"]').click()
+                page.locator('input[name="checked"]').check()
+                page.get_by_role('button',name='Publicar esta versión').click()
+                page.get_by_role('link',name='Ver publicación').click()
+                self.assertEqual(page.locator('.n-story h1').inner_text(),content['title'])
+                self.assertEqual(page.locator('.n-sources a').get_attribute('href'),'https://ejemplo.invalid/informe')
+                self.assertEqual(page.locator('#n-cost').count(),0)
                 self.assertFalse(errors,errors)
             finally:
                 browser.close()
