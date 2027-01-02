@@ -41,6 +41,16 @@ class Catalogo(unittest.TestCase):
         self.assertIn("ev_note($pk,'cambio_drive')",s)
         self.assertIn("hash_file('sha256',$asset)",php('evidencias'))
 
+    def test_busqueda_y_enlace_privado(self):
+        s=php('evidencias')
+        self.assertIn("'sector'=>EV_SECTORS",s)
+        self.assertIn("COLLATE utf8mb4_unicode_ci LIKE ? ESCAPE '!'",s)
+        self.assertIn('ev_search($needle,$args)',s)
+        self.assertIn("ev_link_id(ev_input('link',900))",s)
+        self.assertIn("'folderName'=>$label],true)",s)
+        self.assertNotIn('file_get_contents',s)
+        self.assertNotIn('curl_',s)
+
     @unittest.skipUnless(shutil.which('php'),'Requiere PHP CLI')
     def test_funciones_sin_base_de_datos(self):
         script="""<?php
@@ -54,6 +64,13 @@ $user['role']='editor';
 check_it(!isset(routes()[EV_PANEL]) && !gsc_oauth_manage());
 $user['role']='admin';$cfg['app']='pulso';
 check_it(!isset(routes()[EV_PANEL]) && !gsc_oauth_manage());
+$args=[];
+check_it(str_contains(ev_search('MINERÍA',$args),'sector=?') && in_array('mineria',$args,true));
+$args=[];check_it(ev_search('EV-00038',$args)==='id=?' && $args===[38]);
+check_it(ev_link_id('https://drive.google.com/file/d/file_id_123456/view?usp=sharing')==='file_id_123456');
+foreach(['https://drive.google.com.example.com/file/d/file_id_123456','https://drive.google.com/drive/folders/folder_1234'] as $bad){
+    try{ev_link_id($bad);throw new Exception('Enlace inválido');}catch(DomainException $ok){}
+}
 check_it(ev_kind('image/webp')==='foto' && ev_kind('application/zip')==='');
 check_it(ev_folder('https://drive.google.com/drive/u/2/folders/folder_1234?x=1')==='folder_1234');
 foreach (['../folder_1234','https://wrong.example/drive/folders/folder_1234','1'] as $bad){
