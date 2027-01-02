@@ -48,7 +48,7 @@ class Organico(unittest.TestCase):
         for path, doc in self.public.items():
             with self.subTest(path=path):
                 self.assertEqual(doc.graph()['Organization'], brand)
-                self.assertIn('tel:' + brand['telephone'], links(doc.root))
+                self.assertIn('https://wa.me/' + brand['telephone'].lstrip('+'), links(doc.root))
                 self.assertIn('mailto:' + brand['email'], links(doc.root))
                 self.assertEqual(len(doc.main.findall('.//h1')), 1)
                 self.assertNotIn('lorem ipsum', visible(doc.main).casefold())

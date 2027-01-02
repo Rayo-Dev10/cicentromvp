@@ -122,6 +122,11 @@ def a(i,s='',cls='',params=''):
   if i==15 and s in ('Consultar un soporte','Contactar a Logística','Reportar una diferencia','Solicitar revisión'):params='#logistica'
   if i==12 and s=='Ubicar la sede':params='#sede'
  return f'<a{mod(i)} href="{esc(href(i)+params)}" class="{cls}">{s or titles[i]}</a>'
+def whatsapp(phone):
+ digits=phone.replace(' ','')
+ assert re.fullmatch(r'3[0-9]{9}',digits)
+ icon='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#128c50" stroke="white" stroke-width="1.3" d="M2 22l1.45-5.2A10 10 0 1 1 7.3 20.6Z"/><path fill="white" d="M8 6.5q.8-.3 1.15.45l1.05 2.4q.15.4-.25.9l-.85 1q1.3 2.55 4.05 3.65l1.15-1.35q.25-.35.75-.15l2.35 1.1q.45.2.28.96-.42 2.7-3.65 2-4.55-1.2-7.13-5.89Q5.15 8.6 7.4 6.6Z"/></svg>'
+ return f'<a class="ci-wa" href="https://wa.me/57{digits}" aria-label="WhatsApp +57 {phone}">{icon}+57 {phone}</a>'
 def ct(i,s,kind='',q=''):return a(i,s,'btn '+kind,q)
 def links(*btns):return '<div class="actions">'+''.join(btns)+'</div>'
 def kicker(t):return f'<div class="kicker">{t}</div>'
@@ -168,7 +173,7 @@ def nav(pageid):
 def footer():
  def col(n,ls):return '<div><h3>'+n+'</h3>'+''.join(a(i,t) for i,t in ls if CASE or i!=23)+'</div>'
  return f'''<footer><div class="wrap">
-<div class="footgrid"><div><h3>C.I. Centro Combustibles</h3><p>Km 11, vía al Magdalena<br>Manizales, Caldas · Colombia</p><a href="tel:+573128711065">+57 312 871 1065</a><a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a></div>
+<div class="footgrid"><div><h3>C.I. Centro Combustibles</h3><p>Km 11, vía al Magdalena<br>Manizales, Caldas · Colombia</p>{whatsapp('310 334 2007')}<a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a></div>
 {col('Soluciones',[(2,'Servicios y productos'),(5,'Sectores'),(8,'Cómo entregamos'),(13,'Cobertura'),(14,'Cotización')])}
 {col('Empresa',[(12,'Quiénes somos'),(23,'Experiencias'),(16,'Ficha para Compras'),(24,'Guías técnicas'),(26,'Calidad y seguridad')])}
 {col('Canales',[(15,'Atención'),(PQR,'Radicar PQRS'),(10,'CI Pulso'),(TIENDA,'Tienda de suministros'),(UNIVERSIDAD,'Universidad para colaboradores'),('https://instagram.com/ci_centro','Instagram')])}</div>
@@ -424,7 +429,12 @@ home=f'''<section class="home">
 <p>Desde Manizales llevamos ACPM a maquinaria y tanques. También ofrecemos energía solar, respaldo eléctrico y mantenimiento industrial.</p>
 {links(ct(14,"Solicitar cotización"),ct(2,"Ver soluciones","glass"))}</div>
 <div class="quick"><div class="wrap">{a(13,ic('pin')+'Consultar cobertura')}{a(16,ic('doc')+'Ficha para Compras')}{a(PQR,ic('headset')+'Radicar PQRS')}</div></div></section>
-{customer_marks()}{intro_links(illustrated=True)}<section class="wrap band" data-module="sectores">{kicker('Sectores')}<div class="spread"><h2>¿En qué sector trabajas?</h2>{a(5,'Explorar sectores','line')}</div>
+{customer_marks()}
+<section class="ci-stats" aria-label="C.I. Centro en cifras"><div class="wrap">
+<p><strong>+<span>9</span> M</strong> Galones suministrados al año</p>
+<p><strong>+<span>1,5</span> M</strong> Kilómetros recorridos</p>
+<p><strong>+<span>20</span></strong> Años de experiencia</p>
+</div></section>{intro_links(illustrated=True)}<section class="wrap band" data-module="sectores">{kicker('Sectores')}<div class="spread"><h2>¿En qué sector trabajas?</h2>{a(5,'Explorar sectores','line')}</div>
 {directory(True)}</section>'''
 page(1,'ACPM a boca de máquina y a tanque, energía y servicios industriales para empresas en Colombia. Consulta la cobertura o prepara una ficha para Compras.',
  home+f'<div data-service="{paths[37]}">'+story('linea-solar','Energía solar','¿Qué parte del consumo ocurre durante el día?',
@@ -537,7 +547,7 @@ for i,file,desc in [(13,'cobertura','Consulta la cobertura de entregas o visitas
  if LIVE:
   page(i,desc,(SRC/(file+'.html')).read_text()+(nextlinks('¿Buscas otro servicio?',(2,'Servicios y productos'),(14,'Solicitar una propuesta')) if i==13 else ''))
  else:
-  intro=mast('Comercial','Cotiza por teléfono o correo','Indica el servicio que te interesa, el municipio y la fecha prevista. Puedes preparar la consulta con la ficha de tu área.',links(ct('tel:+573128711065','Llamar a Comercial','ink'),a('mailto:lidercomercial@cicentro.com.co','lidercomercial@cicentro.com.co','line')),'flota')
+  intro=mast('Comercial','Cotiza por WhatsApp o correo','Indica el servicio que te interesa, el municipio y la fecha prevista. Puedes preparar la consulta con la ficha de tu área.',links(whatsapp('310 334 2007'),a('mailto:lidercomercial@cicentro.com.co','lidercomercial@cicentro.com.co','line')),'flota')
   if i==13:intro=mast('Cobertura','¿Llegamos hasta tu proyecto?','Logística evalúa la ruta, el acceso del vehículo y la ventana para recibir el producto. La disponibilidad se confirma después de revisar cada sede.',links(ct(14,'Consultar a Comercial','ink'),a(15,'Directorio','line')),'via')
   if i==14:
    page(i,desc,intro+intro_links()+nextlinks('Para tu compra',(16,'Ficha de proveedor'),(24,'Guías de compra')))
@@ -550,8 +560,7 @@ def phonegroup():
  body='<section class="wrap directory">'
  for area,need,email,phone,txt in areas:
   anchor={'liderlogistica':'logistica','lidermantenimiento':'mantenimiento'}.get(email,email)
-  if email=='comercial':email='lidercomercial'
-  body+=f'''<article id="{anchor}"><div>{kicker(area)}<h2>{need}</h2><p>{txt}</p></div><div><a href="tel:+57{phone.replace(" ","")}">{ic("phone")} +57 {phone}</a><a href="mailto:{email}@cicentro.com.co">{ic("mail")} {email}@cicentro.com.co</a></div></article>'''
+  body+=f'''<article id="{anchor}"><div>{kicker(area)}<h2>{need}</h2><p>{txt}</p></div><div>{whatsapp(phone)}<a href="mailto:{email}@cicentro.com.co">{ic("mail")} {email}@cicentro.com.co</a></div></article>'''
  return body+'</section>'
 page(15,'Teléfonos y correos de Comercial, Logística, Facturación, Mantenimiento, Compras y Talento Humano de C.I. Centro en Manizales.',mast('Atención','¿Con quién necesitas hablar?','Elige el área que gestiona tu solicitud. Para una entrega en curso, comunícate directamente con Logística.',links(ct(14,'Cotizar una compra nueva','ink'),a(12,'Ubicar la sede','line')))+f'<section class="wrap pqr-band" data-module="pqr"><div><h2>¿Quieres presentar una PQRS?</h2><p>Presenta una petición, queja, reclamo, sugerencia o felicitación. Guarda el comprobante que recibirás al finalizar. Si ya tienes un radicado, escribe a <a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a> con ese número. No necesitas adjuntar los soportes otra vez.</p></div>{ct(PQR,"Radicar PQRS")}</section>'+phonegroup()+nextlinks('Recursos de consulta',(10,'CI Pulso'),(25,'Cotejar una remisión')))
 
@@ -599,9 +608,9 @@ def supplier():
   ('lidermantenimiento','Equipos e instalaciones','almacenamiento mantenimiento microfiltracion'),
  ]:
   team,phone=directory[email]
-  address=('lidercomercial' if email=='comercial' else email)+'@cicentro.com.co'
+  address=email+'@cicentro.com.co'
   rule=f' data-sup-lines="{scope}"' if scope else ''
-  contacts.append(f'''<div{rule}><dt>{esc(team)}</dt><dd>{esc(task)}</dd><dd>{a('tel:+57'+phone.replace(' ',''),ic('phone')+'+57 '+phone)}{a('mailto:'+address,ic('mail')+address)}</dd></div>''')
+  contacts.append(f'''<div{rule}><dt>{esc(team)}</dt><dd>{esc(task)}</dd><dd>{whatsapp(phone)}{a('mailto:'+address,ic('mail')+address)}</dd></div>''')
  options=''.join(f'<label data-service="{paths[LINE_IDS[slug]]}"><input type="checkbox" name="linea" value="{slug}" aria-controls="linea-{slug}"> <span>{esc(line.etiqueta)}</span></label>' for slug,line in LINEAS.items())
  sections=''.join(supplier_line(slug,line) for slug,line in LINEAS.items())
  request_offer=commercial_mail('Consulta de compra para C.I. Centro','Buenos días. Quisiera consultar la disponibilidad y las condiciones de compra para mi empresa. ¿Qué información adicional necesitan para preparar la propuesta? Gracias.')
@@ -689,7 +698,7 @@ def info(i,title,lead,items):
  if i==19:sections+=creditos_fotos()
  page(i,lead,'<article class="wrap guide legal">'+kicker('C.I. Centro Combustibles')+f'<h1>{title}</h1><p class="big">{lead}</p>'+sections+a(15,'Canales de atención','line')+'</article>')
 info(18,'Privacidad',f'{RAZON} trata tus datos para responder a tus solicitudes, preparar cotizaciones y gestionar el acceso a los proyectos de tu empresa.',[
- ('responsable','Quién responde por tus datos',f'{RAZON} · NIT {NIT}. {SEDE}. '+a('tel:+573128711065','+57 312 871 1065')+'. '+privacy_email+'.'),
+ ('responsable','Quién responde por tus datos',f'{RAZON} · NIT {NIT}. {SEDE}. '+whatsapp('310 334 2007')+'. '+privacy_email+'.'),
  ('derechos','Consulta, corrección y supresión','Para conocer, actualizar o rectificar tus datos, solicitar prueba de tu autorización, preguntar por su uso, revocarla o pedir la supresión cuando proceda, escribe a '+privacy_email+' o dirígete a nuestra sede. Puedes solicitar gratuitamente la política de tratamiento vigente por estos medios. Indica tu nombre, cómo contactarte, qué necesitas y, si existe, la referencia del caso. Verificaremos tu identidad antes de entregar información. Si tu reclamo sigue sin resolverse, puedes acudir a la Superintendencia de Industria y Comercio después de agotar el trámite correspondiente.'),
  ('cotizaciones','Cuando pides una cotización','Comercial usa los datos de tu empresa, tu nombre, un correo o teléfono y la información del proyecto para evaluar tu solicitud y contactarte. Puede consultar a Logística o al equipo técnico para revisar la viabilidad. Solicitar una propuesta no te inscribe en campañas publicitarias.'),
  *([('canal','Cómo conociste a C.I. Centro','Si eliges un medio en el formulario de cotización, guardamos tu respuesta con la referencia de la solicitud para evaluar nuestros canales de atención. Solo si marcas la casilla adicional podemos incluir la página pública anterior de este sitio. Omitimos parámetros, búsquedas y direcciones externas. Puedes cotizar sin responder ni marcar la casilla.')] if LIVE and HOST=='https://cicentro.com.co' else []),
@@ -703,7 +712,7 @@ info(18,'Privacidad',f'{RAZON} trata tus datos para responder a tus solicitudes,
  ('version','Versión del aviso',NOTICE+' del 1 de enero de 2027. Este aviso resume el tratamiento de datos en los canales web de C.I. Centro.')
 ])
 info(19,'Información legal',f'{RAZON} · NIT {NIT}',[
- ('contacto','Identificación y contacto',SEDE+'. '+a('tel:+573128711065','+57 312 871 1065')+' · '+privacy_email+' '+a(16,'Ficha de proveedor')),
+ ('contacto','Identificación y contacto',SEDE+'. '+whatsapp('310 334 2007')+' · '+privacy_email+' '+a(16,'Ficha de proveedor')),
  ('cotizacion','Cómo solicitar una propuesta','Este sitio recibe solicitudes de cotización. Comercial revisa contigo el alcance, la disponibilidad, las condiciones de entrega y la vigencia de la propuesta. Consultar cobertura o enviar una solicitud no confirma un pedido ni un despacho. Las condiciones se acuerdan para cada proyecto. '+a(14,'Solicitar cotización')),
  ('ci-pulso','Condiciones de uso de CI Pulso','C.I. Centro habilita el acceso por invitación para las personas designadas por cada empresa. Crea tu contraseña personal al activar la cuenta. No compartas claves ni códigos. Consulta únicamente los proyectos asignados y protege los informes que descargues. Si cambia la persona encargada, pierdes el acceso o necesitas solicitar una baja, escribe a Logística en '+logistica_email+'.'),
  ('entregas','Alcance del historial','El portal permite consultar los consumos registrados en nuestras entregas. El detalle disponible depende de los registros de la operación, de la información suministrada por el proveedor de medición electrónica y del último corte incorporado. La ausencia de un registro no implica consumo cero. Para revisar una diferencia, informa a Logística el proyecto, la fecha y la remisión.'),
@@ -748,7 +757,7 @@ def html(i,desc,body):
  elif i==10:metatitle='CI Pulso | Control de entregas de combustible'
  else:metatitle=esc(name+(' | C.I. Centro' if i in TITULOS or i in SECTOR_VIEW else ' | C.I. Centro Combustibles'))
  brand={'name':'C.I. Centro Combustibles','alternateName':'C.I. Centro'}
- ld=[{'@type':'Organization','@id':HOST+'/#empresa',**brand,'legalName':RAZON,'taxID':NIT,'url':HOST+'/','logo':HOST+'/assets/marca.webp','telephone':'+573128711065','email':'lidercomercial@cicentro.com.co','address':{'@type':'PostalAddress','addressLocality':'Manizales','addressRegion':'Caldas','addressCountry':'CO','streetAddress':'Km 11, vía al Magdalena'}}]
+ ld=[{'@type':'Organization','@id':HOST+'/#empresa',**brand,'legalName':RAZON,'taxID':NIT,'url':HOST+'/','logo':HOST+'/assets/marca.webp','telephone':'+573103342007','email':'lidercomercial@cicentro.com.co','address':{'@type':'PostalAddress','addressLocality':'Manizales','addressRegion':'Caldas','addressCountry':'CO','streetAddress':'Km 11, vía al Magdalena'}}]
  # Vincular la identidad comercial y los recursos públicos sin crear sucursales,
  # coberturas, tarifas, reseñas, fechas ni acreditaciones que no figuren en el sitio.
  empresa={'@id':HOST+'/#empresa'}
@@ -827,8 +836,8 @@ def html(i,desc,body):
 <script type="application/ld+json">{data}</script>
 </head><body data-mode="{'live' if LIVE else 'contact'}" data-page="{i}"{mod(i)}>{content}</body></html>'''
  if not opt.offline:
-  markup=re.sub(r'(/assets/(?:site\.js|sectores\.css))"',r'\1?v=270101s"',markup)
-  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101f2"')
+  markup=re.sub(r'(/assets/(?:site\.js|sectores\.css))"',r'\1?v=270101wa"',markup)
+  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101wa"')
   markup=markup.replace('/assets/compra.js"', '/assets/compra.js?v=270101lista"')
   markup=markup.replace('/assets/portafolio.css"', '/assets/portafolio.css?v=261231f1"')
   markup=re.sub(r'(/assets/proveedor\.(?:js|css))"',r'\1?v=261230v4"',markup)

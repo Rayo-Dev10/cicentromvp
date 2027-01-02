@@ -250,3 +250,26 @@
   if(page===16&&e.target.closest('[data-print]'))signal('imprimir_ficha')
  })
 })();
+
+;(() => {
+ const band=document.querySelector('.ci-stats');
+ if(!band || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+ const items=Array.from(band.querySelectorAll('strong span'),el=>{
+   el.parentElement.setAttribute('aria-label',el.parentElement.textContent);
+   return {el,label:el.textContent,value:Number(el.textContent.replace(',','.'))};
+ });
+ const observer=new IntersectionObserver(entries=>{
+   if(!entries.some(e=>e.isIntersecting))return;
+   observer.disconnect();
+   const start=performance.now();
+   function tick(now){
+     const t=Math.min(1,Math.max(0,(now-start)/1450));
+     for(const {el,value,label} of items){
+       el.textContent=t===1?label:(value*(1-(1-t)**3)).toFixed(label.includes(',')?1:0).replace('.',',');
+     }
+     if(t<1)requestAnimationFrame(tick);
+   }
+   requestAnimationFrame(tick);
+ },{threshold:0.15});
+ observer.observe(band);
+})();
