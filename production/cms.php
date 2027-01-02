@@ -232,6 +232,17 @@ function cms_html(string $route,string $source,array $catalog,array $state,strin
                 $item['position']=count($items)+1;
                 $items[]=$item;
             }
+            // Una ruta reducida a un único elemento no es válida para Google.
+            if (count($items)<2) {
+                unset($ld['@graph'][$key]);
+                foreach ($ld['@graph'] as $index=>$node) {
+                    if (($node['@type']??'')==='WebPage' && isset($entry['@id'])
+                        && ($node['breadcrumb']['@id']??null)===$entry['@id']) {
+                        unset($ld['@graph'][$index]['breadcrumb']);
+                    }
+                }
+                continue;
+            }
             $ld['@graph'][$key]['itemListElement']=$items;
         }
         $ld['@graph']=array_values($ld['@graph']);

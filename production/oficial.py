@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 from package import SRC, package
+from imagenes import optimizar
 
 
 def prepare(out: Path, index: bool = False):
@@ -24,6 +25,7 @@ def prepare(out: Path, index: bool = False):
     shutil.copy2(SRC / 'oficial/db.php', app / 'db.php')
     if index:
         (app / 'indexable').write_text('1\n')
+    optimizar(dest)
     return dest
 
 

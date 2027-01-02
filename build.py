@@ -170,13 +170,18 @@ def nav(pageid):
 <header class="bar"><div class="wrap navrow"><a class="logo" href="/" aria-label="C.I. Centro Combustibles · Inicio">{photo('marca','C.I. Centro Combustibles',visible=True)}</a>
 <nav aria-label="Principal" id="nav">{body}<div class="onlymob">{a(13,'Cobertura')}{a(15,'Atención')}{a(PQR,'Radicar PQRS')}{a(16,'Ficha para Compras')}{a(24,'Guías técnicas')}</div></nav>
 <div class="userlinks">{a(15,ic('headset')+'Atención','att')}{ct(14,'Cotizar','navbtn',('?linea='+BY_PAGE[pageid]) if pageid in BY_PAGE else sector_params(pageid))}<button id="burger" aria-label="Menú principal" aria-expanded="false" aria-controls="nav">{ic('menu')}{ic('close')}</button></div></div></header>'''
+REDES_OFICIALES={
+ 'Facebook':'https://www.facebook.com/cicentro/',
+ 'Instagram':'https://www.instagram.com/ci_centro/',
+ 'YouTube':'https://www.youtube.com/@cicentrocombustibles3167',
+}
 def footer():
  def col(n,ls):return '<div><h3>'+n+'</h3>'+''.join(a(i,t) for i,t in ls if CASE or i!=23)+'</div>'
  return f'''<footer><div class="wrap">
 <div class="footgrid"><div><h3>C.I. Centro Combustibles</h3><p>Km 11, vía al Magdalena<br>Manizales, Caldas · Colombia</p>{whatsapp('310 334 2007')}<a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a></div>
 {col('Soluciones',[(2,'Servicios y productos'),(5,'Sectores'),(8,'Cómo entregamos'),(13,'Cobertura'),(14,'Cotización')])}
 {col('Empresa',[(12,'Quiénes somos'),(23,'Experiencias'),(16,'Ficha para Compras'),(24,'Guías técnicas'),(26,'Calidad y seguridad')])}
-{col('Canales',[(15,'Atención'),(PQR,'Radicar PQRS'),(10,'CI Pulso'),(TIENDA,'Tienda de suministros'),(UNIVERSIDAD,'Universidad para colaboradores'),('https://instagram.com/ci_centro','Instagram')])}</div>
+{col('Canales',[(15,'Atención'),(PQR,'Radicar PQRS'),(10,'CI Pulso'),(TIENDA,'Tienda de suministros'),(UNIVERSIDAD,'Universidad para colaboradores'),*[(url,label) for label,url in REDES_OFICIALES.items()]])}</div>
 <div class="footlow"><span>© 2027 {RAZON} · NIT {NIT}</span>{a(18,'Privacidad')}{a(19,'Información legal')}{a(19,'Créditos fotográficos','','#fotografias')}</div></div></footer>'''
 def trail_label(i):
  return {1:'Inicio',2:'Soluciones'}.get(i,titles[i])
@@ -761,8 +766,9 @@ def html(i,desc,body):
  # Vincular la identidad comercial y los recursos públicos sin crear sucursales,
  # coberturas, tarifas, reseñas, fechas ni acreditaciones que no figuren en el sitio.
  empresa={'@id':HOST+'/#empresa'}
- ld[0].update({'sameAs':['https://instagram.com/ci_centro'],
-               'contactPoint':{'@type':'ContactPoint','contactType':'Ventas','availableLanguage':'es',
+ ld[0].update({'sameAs':list(REDES_OFICIALES.values()),
+               'description':'C.I. Centro Combustibles suministra ACPM a boca de máquina y ofrece almacenamiento, mantenimiento industrial y soluciones de energía solar.',
+               'contactPoint':{'@type':'ContactPoint','contactType':'Ventas','availableLanguage':'es','url':HOST+paths[15],
                                'telephone':ld[0]['telephone'],'email':ld[0]['email']}})
  ld.append({'@type':'WebSite','@id':HOST+'/#sitio',**brand,
             'url':HOST+'/','publisher':empresa,'inLanguage':'es-CO'})
@@ -790,7 +796,7 @@ def html(i,desc,body):
   web['mainEntity']={'@id':url+'#articulo'}
   headline=unescape(re.search(r'<h1>([^<]+)</h1>',body)[1])
   ld.append({'@type':'Article','@id':url+'#articulo','url':url,'headline':headline,'description':desc,
-             'author':empresa,'publisher':empresa,'image':image,'inLanguage':'es-CO','mainEntityOfPage':{'@id':url+'#pagina'}})
+             'author':{**empresa,'@type':'Organization','name':brand['name'],'url':HOST+'/'},'publisher':empresa,'image':image,'inLanguage':'es-CO','mainEntityOfPage':{'@id':url+'#pagina'}})
  extra='compra' if LIVE and i in (13,14) else ''
  head=f'<link rel="stylesheet" href="/assets/{extra}.css"><script defer src="/assets/{extra}.js"></script>' if extra else ''
  if i==TIENDA:head+='<link rel="stylesheet" href="/assets/tienda.css?v=270101t"><script defer src="/assets/tienda.js?v=270101t"></script>'
@@ -831,13 +837,13 @@ def html(i,desc,body):
 <meta name="twitter:title" content="{metatitle}"><meta name="twitter:description" content="{esc(desc)}">
 <meta name="twitter:image" content="{image}"><meta name="twitter:image:alt" content="{esc(image_alt)}">
 {'<link rel="preload" as="image" type="image/webp" href="/assets/portada.webp" fetchpriority="high">' if i==1 else ''}
-<link rel="icon" type="image/webp" href="/assets/marca.webp"><link rel="preload" href="/assets/bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="icon" type="image/webp" href="/assets/marca.webp"><link rel="preload" href="/assets/bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/assets/base.css"><noscript><style>#burger,.expand{{display:none!important}}@media(max-width:995px){{.bar{{position:static}}.navrow{{height:auto;flex-wrap:wrap}}#nav{{display:grid;grid-template-columns:1fr 1fr;position:static;order:3;width:100%;padding:8px 0;box-shadow:none}}.onlymob{{grid-column:1/-1}}.onlymob a{{display:inline-block;margin-right:12px}}.navgroup>a{{white-space:normal}}}}</style></noscript><script src="/assets/site.js" defer></script>{head}
 <script type="application/ld+json">{data}</script>
 </head><body data-mode="{'live' if LIVE else 'contact'}" data-page="{i}"{mod(i)}>{content}</body></html>'''
  if not opt.offline:
-  markup=re.sub(r'(/assets/(?:site\.js|sectores\.css))"',r'\1?v=270101wa"',markup)
-  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101wa"')
+  markup=re.sub(r'(/assets/(?:site\.js|sectores\.css))"',r'\1?v=270101seo"',markup)
+  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101seo"')
   markup=markup.replace('/assets/compra.js"', '/assets/compra.js?v=270101lista"')
   markup=markup.replace('/assets/portafolio.css"', '/assets/portafolio.css?v=261231f1"')
   markup=re.sub(r'(/assets/proveedor\.(?:js|css))"',r'\1?v=261230v4"',markup)

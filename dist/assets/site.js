@@ -2,13 +2,13 @@
  const all=s=>Array.from(document.querySelectorAll(s)), nav=document.querySelector('#nav'), burger=document.querySelector('#burger');
  const expanders=all('.expand');
  function fold(except=null){
-   for(const b of expanders)if(b!==except){
+   for(const b of expanders)if(b!==except&&b.getAttribute('aria-expanded')==='true'){
      b.setAttribute('aria-expanded','false');
      document.getElementById(b.getAttribute('aria-controls')).hidden=true;
    }
  }
  function closeNav(){
-   fold(); nav.classList.remove('shown');burger.setAttribute('aria-expanded','false');
+   fold(); if(!nav.classList.contains('shown'))return; nav.classList.remove('shown');burger.setAttribute('aria-expanded','false');
  }
  burger.addEventListener('click',()=>{
    if(nav.classList.contains('shown'))return closeNav();
@@ -98,9 +98,9 @@
    // Desactivar el anclaje antes de reordenar evita seguir la tarjeta anterior.
    track.setAttribute("data-loop","");
    track.replaceChildren(...cards);
-   track.scrollLeft=0;
+   let firstMeasure=true;
    let enabled=!motion.matches,inView=!('IntersectionObserver' in window),hover=false;
-   let step=0,end=0,frame=0,prev=0,x=0;
+   let step=0,end=0,frame=0,prev=0,x=0,lastPixel=-1;
    const tick=time=>{
      // Reutilizar cada enlace evita copias en el foco y en los lectores de pantalla.
      x+=Math.min(70,prev?time-prev:0)*.023;
@@ -109,7 +109,10 @@
        track.append(track.firstElementChild);
        x-=Math.min(step,end);
      }
-     track.scrollLeft=x;
+     if(Math.round(x)!==lastPixel){
+       lastPixel=Math.round(x);
+       track.scrollLeft=lastPixel;
+     }
      frame=requestAnimationFrame(tick);
    };
    const sync=()=>{
@@ -121,12 +124,14 @@
      track.toggleAttribute('data-loop',!nav.hidden);
      if(!enabled||nav.hidden||!inView||hover||document.hidden||step<=0||end<=0)return;
      x=track.scrollLeft;
+     lastPixel=Math.round(x);
      frame=requestAnimationFrame(tick);
    };
    const measure=()=>{
      const [a,b]=track.children;
      step=b?b.getBoundingClientRect().left-a.getBoundingClientRect().left:0;
      end=track.scrollWidth-track.clientWidth;
+     if(firstMeasure){track.scrollLeft=0;firstMeasure=false}
      nav.hidden=step<=0||end<3;
      sync();
    };
@@ -153,8 +158,7 @@
      new IntersectionObserver(entries=>{inView=entries.at(-1).isIntersecting;sync()}).observe(track);
    }
    if('ResizeObserver' in window)new ResizeObserver(measure).observe(track);
-   else window.addEventListener('resize',measure);
-   measure();
+   else {window.addEventListener('resize',measure);measure()}
  }
  const filters=document.querySelector('.si-filter');
  if(filters){
@@ -253,7 +257,8 @@
 
 ;(() => {
  const band=document.querySelector('.ci-stats');
- if(!band || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ if(!band || !window.IntersectionObserver || reduced.matches) return;
  const items=Array.from(band.querySelectorAll('strong span'),el=>{
    el.parentElement.setAttribute('aria-label',el.parentElement.textContent);
    return {el,label:el.textContent,value:Number(el.textContent.replace(',','.'))};
@@ -263,9 +268,10 @@
    observer.disconnect();
    const start=performance.now();
    function tick(now){
-     const t=Math.min(1,Math.max(0,(now-start)/1450));
+     const t=reduced.matches?1:Math.min(1,Math.max(0,(now-start)/1450));
      for(const {el,value,label} of items){
-       el.textContent=t===1?label:(value*(1-(1-t)**3)).toFixed(label.includes(',')?1:0).replace('.',',');
+       const next=t===1?label:(value*(1-(1-t)**3)).toFixed(label.includes(',')?1:0).replace('.',',');
+       if(el.textContent!==next)el.textContent=next;
      }
      if(t<1)requestAnimationFrame(tick);
    }

@@ -130,6 +130,40 @@ class Descubrimiento(unittest.TestCase):
                 self.assertEqual((photo['width'], photo['height']), size)
                 self.assertEqual(tuple(int(doc.meta('og:image:'+k)) for k in ('width','height')), size)
 
+    def test_identidad_y_referencias_jsonld(self):
+        profiles = {'https://www.facebook.com/cicentro/',
+                    'https://www.instagram.com/ci_centro/',
+                    'https://www.youtube.com/@cicentrocombustibles3167'}
+        def objects(value):
+            if isinstance(value, dict):
+                yield value
+                value = value.values()
+            elif not isinstance(value, list):
+                return
+            for child in value:
+                yield from objects(child)
+        for path, doc in self.docs.items():
+            with self.subTest(path=path):
+                data = json.loads(doc.root.find('.//script[@type="application/ld+json"]').text)
+                self.assertEqual(data['@context'], 'https://schema.org')
+                graph = doc.graph()
+                ids = [node['@id'] for node in data['@graph']]
+                self.assertEqual(len(ids), len(set(ids)))
+                for node in objects(data):
+                    if set(node) == {'@id'}:
+                        self.assertIn(node['@id'], ids)
+                org = graph['Organization']
+                self.assertCountEqual(org['sameAs'], profiles)
+                self.assertEqual(org['url'], ORIGIN+'/')
+                self.assertTrue((self.web / urlsplit(org['logo']).path.lstrip('/')).is_file())
+                contact = org['contactPoint']
+                self.assertEqual(contact['telephone'], org['telephone'])
+                self.assertIn(urlsplit(contact['url']).path, self.docs)
+                if 'Article' in graph:
+                    author = graph['Article']['author']
+                    for key in ('@id', '@type', 'name', 'url'):
+                        self.assertEqual(author[key], org[key])
+
     def test_relaciones_y_articulos(self):
         articles = set()
         for path, doc in self.docs.items():
