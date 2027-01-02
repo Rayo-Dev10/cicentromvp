@@ -1,0 +1,30 @@
+.ev {overflow-wrap:anywhere}
+.ev h2 {font-size:clamp(1.2rem,2.3vw,1.6rem)}
+.ev h3 {font-size:1.08rem;line-height:1.35;margin:12px 0 8px}
+.ev .ev-tabs {display:flex;flex-wrap:wrap;gap:22px;border-bottom:1px solid var(--line);margin:18px 0 24px}
+.ev-tabs a {text-decoration:none;padding:10px 0;font-weight:700}
+.ev-tabs a[aria-current] {border-bottom:3px solid var(--cherry);color:var(--ink)}
+.ev .ev-search,.ev-stats,.ev-cards {display:grid;gap:15px;grid-template-columns:repeat(auto-fit,minmax(min(100%,224px),1fr));align-items:end}
+.ev .ev-search {margin-block:16px}
+.ev .panel form.ev-search {margin:0}
+.ev-stats {align-items:stretch;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ev-stats>div,.ev-cards article {border-radius:15px;padding:clamp(14px,2.1vw,23px);background:white;border:1px solid var(--line)}
+.ev-stats>div:first-child {background:var(--ink);color:white}
+.ev-stats strong {font-size:2rem;display:block;line-height:1.2}
+.ev-stats>div:first-child strong {color:var(--gold)}
+.ev-stats span {font-size:.88rem}
+.ev-heading {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;}
+.ev-heading h2 {margin-block:8px}
+.ev-cards {grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));align-items:stretch;margin:15px 0}
+.ev-cards article {display:flex;flex-direction:column;min-width:0}
+.ev-cards p,.ev-cards small {font-size:.88rem;color:var(--muted);margin:4px 0 8px}
+.ev article>.ev-heading:last-child {border-top:1px solid var(--line);padding-top:14px;margin-top:auto;font-size:.9rem}
+.ev-state {border-radius:8px;background:var(--soft);font-size:.79rem;font-weight:700;padding:4px 9px}
+.ev-aprobado {background:#ddf5ed;color:#115342}
+.ev-pendiente {background:#fff1cb;color:#755400}
+.ev-interno {background:#eceaff;color:#352973}
+.ev .ev-check {display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+.ev :is(input,select,button) {max-width:100%}
+@media(max-width:700px){.ev-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ev .ev-cover {display:block;width:100%;max-height:360px;object-fit:contain;margin:8px 0 16px;background:var(--soft);border-radius:10px}
+.ev article .ev-cover {aspect-ratio:16/9;object-fit:cover;margin-top:0}

@@ -26,6 +26,9 @@ function routes(): array {
             if(function_exists('noticias_disponibles') && noticias_disponibles()) $links['/admin/noticias']='Noticias';
         }
         if($role==='admin' && function_exists('an_site') && an_site() && is_file(__DIR__.'/inteligencia.php')) $links['/admin/inteligencia']='Inteligencia comercial';
+        if($role==='admin' && ($cfg['origin']??'')==='https://cicentro.com.co' &&
+            strtolower((string)($user['email']??''))==='analistadata@cicentro.com.co' &&
+            is_file(__DIR__.'/evidencias.php')) $links['/admin/evidencias']='CI Evidencias';
         if($role==='admin' && function_exists('an_site') && an_site()) $links['/admin/analitica']='Analítica';
         if(in_array($role,['admin','comercial'],true)) $links['/admin/solicitudes']='Solicitudes';
     }
@@ -44,6 +47,7 @@ function layout_start($title): void {
     <?php if($path==='/admin/analitica'): ?><link rel="stylesheet" href="/assets/mapa.css?v=270101m"><?php endif; ?>
     <?php if($path==='/admin/inteligencia'): ?><link rel="stylesheet" href="/assets/inteligencia.css?v=270101bing"><?php endif; ?>
     <?php if($path==='/admin/noticias'): ?><link rel="stylesheet" href="/assets/noticias.css?v=270101c"><?php endif; ?>
+    <?php if($path==='/admin/evidencias'): ?><link rel="stylesheet" href="/assets/evidencias.css?v=270101"><?php endif; ?>
     </head><body><?php if($training): ?>
     <aside class="training-banner" aria-label="Entorno de pruebas"><strong>Modo de prueba</strong> <span>Datos ficticios de proyectos y entregas.</span></aside>
     <?php endif; ?><header class="mast"><div><a href="/" aria-label="Inicio"><img src="/assets/marca.webp" alt="C.I. Centro"></a>

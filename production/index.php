@@ -77,6 +77,10 @@ if(!$pulso && $path==='/admin/inteligencia/google/retorno'){
     header('Referrer-Policy: no-referrer');
     if(!$user) redirect_to('/ingresar');
     require_once $app.'/search_console.php';
+    if(is_string($_GET['state']??null) && strlen($_GET['state'])===46 && str_starts_with($_GET['state'],'ev_')){
+        require_once $app.'/ev_drive.php';
+        ev_drive_callback();
+    }
     gsc_oauth_callback();
 }
 $path=rtrim($path,'/')?:'/';
@@ -134,6 +138,7 @@ try{
         case '/admin/solicitudes': require $app.'/leads.php';leads_admin();break;
         case '/admin/noticias': noticias_admin();break;
         case '/admin/inteligencia': require $app.'/inteligencia.php';ic_admin();break;
+        case '/admin/evidencias': require_once $app.'/evidencias.php';ev_admin();break;
         case '/admin/analitica': analitica_admin();break;
         case '/admin/contenido': cms_admin();break;
         case '/cuenta': account();break;

@@ -23,3 +23,6 @@ release/
 **/client_secret*.json
 **/oauth-client*.json
 **/credentials.json
+
+# Inventario privado por instalación. Solo metadatos.
+**/ev-inicial.json
