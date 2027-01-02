@@ -41,6 +41,12 @@ class Catalogo(unittest.TestCase):
         self.assertIn("ev_note($pk,'cambio_drive')",s)
         self.assertIn("hash_file('sha256',$asset)",php('evidencias'))
 
+    def test_origen_para_formularios_del_panel(self):
+        self.assertIn('Referrer-Policy: same-origin',php('evidencias'))
+        self.assertNotIn('Referrer-Policy: no-referrer',php('evidencias'))
+        self.assertIn('Referrer-Policy: no-referrer',php('ev_drive'))
+        self.assertIn("$_SERVER['HTTP_ORIGIN']!==$cfg['origin']",php('index'))
+
     def test_busqueda_y_enlace_privado(self):
         s=php('evidencias')
         self.assertIn("'sector'=>EV_SECTORS",s)

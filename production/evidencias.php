@@ -250,7 +250,7 @@ function ev_drive_ui():void {
 function ev_admin():void {
     global $post;
     ev_drive_guard();
-    header('Referrer-Policy: no-referrer');
+    header('Referrer-Policy: same-origin');
     ev_schema();
     ev_seed();
     if($post){
