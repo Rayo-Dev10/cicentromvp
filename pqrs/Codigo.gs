@@ -151,6 +151,38 @@ function hoja_(){return SpreadsheetApp.openById(PropertiesService.getScriptPrope
 function doGet(){
   return HtmlService.createHtmlOutputFromFile('index').setTitle('PQRS | C.I. Centro Combustibles').addMetaTag('viewport','width=device-width, initial-scale=1');
 }
+function ACTIVAR_CIERRES(){
+ admin_();
+ const h=hoja_(),b=h.getParent(),titulo='Fecha y hora de resolución (Colombia)';
+ if(h.getRange('P1').getValue()!=='Estado')throw Error('Revise P');
+ if(h.getMaxColumns()<22)h.insertColumnsAfter(h.getMaxColumns(),22-h.getMaxColumns());
+ const v=h.getRange('V1');
+ if(v.getValue()!==titulo&&!h.getRange('V:V').isBlank())throw Error('V ocupada');
+ v.setValue(titulo).setBackground('#231e5c').setFontColor('white').setFontWeight('bold');
+ h.setColumnWidth(22,270);
+ if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='cierrePQRS_'&&t.getTriggerSourceId()===b.getId()))ScriptApp.newTrigger('cierrePQRS_').forSpreadsheet(b).onEdit().create();
+ console.log('Registro automático de cierres activo en V');
+}
+function cierrePQRS_(e){
+ const a=e.range,h=a.getSheet(),momento=Utilities.formatDate(new Date(),ZONA,'yyyy-MM-dd HH:mm:ss');
+ if(a.getColumn()>16||a.getLastColumn()<16||h.getName()!=='PQRS'||h.getParent().getId()!==PropertiesService.getScriptProperties().getProperty('libro'))return;
+ const lock=LockService.getScriptLock();
+ lock.waitLock(30000);
+ try{
+  const fin=Math.min(a.getLastRow(),h.getLastRow()),cerrado=v=>/^resuelt[oa]$/i.test(String(v).trim());
+  for(let i=Math.max(a.getRow(),2);i<=fin;i++){
+   if(!/^CIC-\d{8}-[A-F0-9]{8}$/.test(h.getRange(i,1).getValue()))continue;
+   const v=h.getRange(i,22),estado=h.getRange(i,16).getValue();
+   if(!cerrado(estado)){if(!v.isBlank())v.clearContent();continue}
+   if(v.isBlank()&&!(a.getNumRows()===1&&cerrado(e.oldValue)))v.setNumberFormat('@').setValue(momento);
+  }
+  SpreadsheetApp.flush();
+ }finally{lock.releaseLock()}
+}
+function fechaCierre_(h,r){
+ const v=h.getMaxColumns()>=22?h.getRange(r,22).getValue():'';
+ return /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(v)?v:'';
+}
 function rastrear_(codigo){
  const id=String(codigo||'').trim().toUpperCase(),falta={error:'Sin coincidencia',estado:'ausente'};
  if(!/^CIC-\d{8}-[A-F0-9]{8}$/.test(id))return falta;
@@ -165,7 +197,7 @@ function rastrear_(codigo){
   const estado=String(h.getRange(r,16).getValue()).trim().toLowerCase();
   const nombre=new Map([['recibida','Recibida'],['en gestión','En gestión'],['en gestion','En gestión'],['resuelto','Resuelto'],['resuelta','Resuelto']]).get(estado);
   if(!nombre||!Number.isInteger(dias)||!/^\d{4}-\d\d-\d\d$/.test(limite)||new Date(limite).toISOString().slice(0,10)!==limite||h.getRange(r,1).getValue()!==id)throw Error();
-  return {id,estado:{nombre,limite,dias}};
+  return {id,estado:{nombre,limite,dias,cierre:nombre==='Resuelto'?fechaCierre_(h,r):''}};
  }catch(e){return {error:'Consulta no disponible'};}
 }
 function radicar(f){

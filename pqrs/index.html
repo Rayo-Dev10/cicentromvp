@@ -233,7 +233,11 @@ async function track(){
   if(result.estado==='ausente'){out.textContent='No encontramos el radicado. Comprueba el número en tu comprobante.';return}
   const {nombre,limite,dias}=result.estado||{};
   if(result.id!==id||!['Recibida','En gestión','Resuelto'].includes(nombre)||!Number.isInteger(dias)||!/^\d{4}-\d{2}-\d{2}$/.test(limite))throw Error();
-  if(nombre==='Resuelto'){out.textContent='Estado: Resuelto.';return}
+  if(nombre==='Resuelto'){
+   const sello=/^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}:\d{2})$/.exec(result.estado.cierre||'');
+   out.textContent='Estado: Resuelto.'+(sello?' Fecha y hora de resolución: '+sello[3]+'/'+sello[2]+'/'+sello[1]+' a las '+sello[4]+' (hora de Colombia).':'');
+   return
+  }
   const fecha=limite.split('-').reverse().join('/');
   const plazo=dias<0?'El plazo venció. Tu solicitud sigue abierta.':dias===0?'El plazo vence hoy.':dias===1?'El plazo vence mañana.':'El plazo de respuesta es de '+dias+' días calendario o menos.';
   out.textContent='Estado: '+nombre+'. '+plazo+' Fecha límite: '+fecha+' (Colombia).';
