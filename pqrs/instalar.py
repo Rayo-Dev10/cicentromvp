@@ -37,7 +37,7 @@ def preparar(destino: Path, nuevo: bool = False, estable: bool = False) -> None:
     if nuevo:
         print('Configura CI_PQRS_EXEC o cicentro-pqrs/pqrs-exec.txt fuera de web.')
     elif estable:
-        print('Si ya usas Apps Script 3.1, copia solo cicentro-pqrs/web/index.html. Conserva enviar.php y la implementación /exec.')
+        print('Actualiza primero Codigo.gs en la misma implementación de Apps Script. Después copia solo cicentro-pqrs/web/index.html. Conserva enviar.php y la implementación /exec.')
     else:
         print('Actualiza primero Apps Script. Copia solo index.html y conserva enviar.php.')
 

@@ -151,7 +151,25 @@ function hoja_(){return SpreadsheetApp.openById(PropertiesService.getScriptPrope
 function doGet(){
   return HtmlService.createHtmlOutputFromFile('index').setTitle('PQRS | C.I. Centro Combustibles').addMetaTag('viewport','width=device-width, initial-scale=1');
 }
+function rastrear_(codigo){
+ const id=String(codigo||'').trim().toUpperCase(),falta={error:'Sin coincidencia',estado:'ausente'};
+ if(!/^CIC-\d{8}-[A-F0-9]{8}$/.test(id))return falta;
+ try{
+  const h=hoja_(),n=h.getLastRow();
+  if(n<2)return falta;
+  const encontrado=h.getRange(2,1,n-1,1).createTextFinder(id).matchEntireCell(true).findNext();
+  if(!encontrado)return falta;
+  const r=encontrado.getRow(),fecha=v=>v instanceof Date?Utilities.formatDate(v,ZONA,'yyyy-MM-dd'):String(v||'').slice(0,10);
+  const inicio=fecha(h.getRange(r,2).getValue()),limite=fecha(h.getRange(r,20).getValue())||sumar_(inicio,15);
+  const hoy=fecha(new Date()),dias=(Date.parse(limite)-Date.parse(hoy))/86400000;
+  const estado=String(h.getRange(r,16).getValue()).trim().toLowerCase();
+  const nombre=new Map([['recibida','Recibida'],['en gestión','En gestión'],['en gestion','En gestión'],['resuelto','Resuelto'],['resuelta','Resuelto']]).get(estado);
+  if(!nombre||!Number.isInteger(dias)||!/^\d{4}-\d\d-\d\d$/.test(limite)||new Date(limite).toISOString().slice(0,10)!==limite||h.getRange(r,1).getValue()!==id)throw Error();
+  return {id,estado:{nombre,limite,dias}};
+ }catch(e){return {error:'Consulta no disponible'};}
+}
 function radicar(f){
+  if(f&&f.accion==="seguimiento")return rastrear_(f.radicado);
   try{
     if(!f||typeof f!=='object')throw Error('PQRS: Solicitud ilegible.');
     if(f.accion==='consultar')return consultar_(f.clave);
