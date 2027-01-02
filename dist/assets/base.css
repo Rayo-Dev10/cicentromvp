@@ -58,7 +58,7 @@ p{color:var(--text);text-wrap:pretty}
 .kicker:before{content:"";background:var(--cherry);width:32px;height:3px;flex:none}
 .home,.panorama{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;color:white;background:#0a1334}
 .home{min-height:clamp(645px,calc(100svh - var(--bar)),1020px)}
-.landscape,.panorama>img,.home:before,.panorama:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-position:60% center}
+.landscape,.panorama>img,.panorama>.ci-photo>img,.home:before,.panorama:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-position:60% center}
 .home:before,.panorama:before{content:'';z-index:-1;background:linear-gradient(90deg,rgba(8,11,40,.9),rgba(11,17,48,.64) 32%,rgba(7,14,35,.05) 64%),linear-gradient(0deg,rgba(7,12,39,.87),transparent 36%)}
 .intro{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:clamp(58px,7.5vh,120px) 0}
 .home .kicker,.stripe .kicker,.panorama .kicker{color:white}
@@ -133,7 +133,7 @@ p{color:var(--text);text-wrap:pretty}
 .team img{height:auto;min-height:0;border-radius:18px}
 .team .wrap{padding-block:28px}
 .panorama{justify-content:flex-end;min-height:clamp(520px,65vh,840px);padding-block:clamp(54px,6vw,96px)}
-.panorama>img{object-position:50% 53%}
+.panorama>img,.panorama>.ci-photo>img{object-position:50% 53%}
 .panorama:before{background:linear-gradient(90deg,#070b2ed9,transparent 90%),linear-gradient(transparent,#090c35ab)}
 .panorama h1{max-width:16ch;font-size:clamp(3.3rem,5.1vw,5.7rem)}
 .panorama p{max-width:49ch}
@@ -201,7 +201,7 @@ footer a,footer p{display:block;color:#d3d5e9;margin:10px 0;font-size:.94rem;ove
  .intro{animation:welcome .85s ease-out both}
  @keyframes welcome{0%{transform:translateY(15px);opacity:.4}}
  @supports (animation-timeline:view()){
- .stage figure>img{animation:field linear both;animation-timeline:view();animation-range:entry 0% exit 90%}
+ .stage figure>img,.stage figure>.ci-photo>img{animation:field linear both;animation-timeline:view();animation-range:entry 0% exit 90%}
  @keyframes field{from{transform:scale(1.17)}to{transform:scale(1)}}
  .stage figcaption{animation:welcome linear both;animation-timeline:view();animation-range:entry 0% entry 95%}
  }
@@ -441,3 +441,5 @@ a.ci-wa[href] svg{width:1.16em;height:1.16em;flex:none;stroke:none}
 .ci-stats strong{display:block;font-size:clamp(2.4rem,5vw,4.5rem);line-height:1.1;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:#ffda32;margin-bottom:10px}
 .ci-stats p+p{border-left:1px solid #ffffff38}
 @media(max-width:600px){.ci-stats .wrap{grid-template-columns:1fr;gap:20px}.ci-stats p+p{border:0;border-top:1px solid #ffffff38;padding-top:20px}}
+
+picture.ci-photo{display:contents}

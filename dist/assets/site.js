@@ -1,3 +1,26 @@
+// <picture> elige por compatibilidad, pero una descarga dañada no cambia de formato.
+(() => {
+ function recover(img) {
+   if (!img || img.tagName !== 'IMG' || !img.complete || img.naturalWidth) return;
+   const source = img.closest('picture.ci-photo')?.querySelector('source[type="image/avif"]');
+   if (source && /\.avif(?:$|[?#])/.test(img.currentSrc)) {
+     source.remove();
+     return;
+   }
+   if (img.hasAttribute('srcset') && img.getAttribute('src')?.startsWith('/assets/')) {
+     const variant = img.currentSrc && img.currentSrc !== img.src;
+     img.removeAttribute('srcset');
+     if (variant) return;
+   }
+   const fallback = img.dataset.jpeg;
+   if (!fallback || !fallback.startsWith('/assets/variantes/')) return;
+   delete img.dataset.jpeg;
+   if (source) source.remove();
+   img.src = fallback;
+ }
+ document.addEventListener('error', e => recover(e.target), true);
+ document.querySelectorAll('img[data-jpeg],img[srcset]').forEach(recover);
+})();
 (() => {
  const all=s=>Array.from(document.querySelectorAll(s)), nav=document.querySelector('#nav'), burger=document.querySelector('#burger');
  const expanders=all('.expand');

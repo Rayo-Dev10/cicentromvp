@@ -141,7 +141,7 @@ SECTORES = {
         ],
         'faq': [
             ('¿Pueden evaluar una granja con recepción en el perímetro?', 'Sí. Cuando el vehículo debe permanecer fuera de la granja, Logística revisa si el punto de recepción autorizado es accesible desde el perímetro. Confirmamos la viabilidad antes de fijar la visita.'),
-            ('¿Una misma solicitud puede incluir la granja y la incubadora?', 'Sí. Puedes seleccionar varias sedes y distinguir las cantidades por establecimiento. Si los horarios de recepción son distintos, revisaremos si las dos visitas caben en una misma jornada.'),
+            ('¿Una misma solicitud puede incluir la granja y la incubadora?', 'Sí. En los detalles de la cotización marca «Necesito atención en varias sedes». En «Detalles y otras sedes», indica el municipio y la cantidad para cada establecimiento. Si los horarios de recepción son distintos, revisaremos si las dos visitas caben en una misma jornada.'),
         ],
         'accion': '¿Una sola planta abastece a varios galpones? Cuenta una sola vez el combustible que recibirá su tanque.',
         'cta': 'Cotizar para mi granja',

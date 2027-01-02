@@ -168,7 +168,7 @@ def nav(pageid):
   body+=f'<div{mod(i)} class="navgroup {on}">'+a(i,n)+exp+'</div>'
  return f'''<a class="skip" href="#main">Saltar al contenido</a>
 <header class="bar"><div class="wrap navrow"><a class="logo" href="/" aria-label="C.I. Centro Combustibles · Inicio">{photo('marca','C.I. Centro Combustibles',visible=True)}</a>
-<nav aria-label="Principal" id="nav">{body}<div class="onlymob">{a(13,'Cobertura')}{a(15,'Atención')}{a(PQR,'Radicar PQRS')}{a(16,'Ficha para Compras')}{a(24,'Guías técnicas')}</div></nav>
+<nav aria-label="Principal" id="nav">{body}<div class="onlymob">{a(13,'Cobertura')}{a(15,'Atención')}{a(PQR,'Radicar o consultar PQRS')}{a(16,'Ficha para Compras')}{a(24,'Guías técnicas')}</div></nav>
 <div class="userlinks">{a(15,ic('headset')+'Atención','att')}{ct(14,'Cotizar','navbtn',('?linea='+BY_PAGE[pageid]) if pageid in BY_PAGE else sector_params(pageid))}<button id="burger" aria-label="Menú principal" aria-expanded="false" aria-controls="nav">{ic('menu')}{ic('close')}</button></div></div></header>'''
 REDES_OFICIALES={
  'Facebook':'https://www.facebook.com/cicentro/',
@@ -181,7 +181,7 @@ def footer():
 <div class="footgrid"><div><h3>C.I. Centro Combustibles</h3><p>Km 11, vía al Magdalena<br>Manizales, Caldas · Colombia</p>{whatsapp('310 334 2007')}<a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a></div>
 {col('Soluciones',[(2,'Servicios y productos'),(5,'Sectores'),(8,'Cómo entregamos'),(13,'Cobertura'),(14,'Cotización')])}
 {col('Empresa',[(12,'Quiénes somos'),(23,'Experiencias'),(16,'Ficha para Compras'),(24,'Guías técnicas'),(26,'Calidad y seguridad')])}
-{col('Canales',[(15,'Atención'),(PQR,'Radicar PQRS'),(10,'CI Pulso'),(TIENDA,'Tienda de suministros'),(UNIVERSIDAD,'Universidad para colaboradores'),*[(url,label) for label,url in REDES_OFICIALES.items()]])}</div>
+{col('Canales',[(15,'Atención'),(PQR,'Radicar o consultar PQRS'),(10,'CI Pulso'),(TIENDA,'Tienda de suministros'),(UNIVERSIDAD,'Universidad para colaboradores'),*[(url,label) for label,url in REDES_OFICIALES.items()]])}</div>
 <div class="footlow"><span>© 2027 {RAZON} · NIT {NIT}</span>{a(18,'Privacidad')}{a(19,'Información legal')}{a(19,'Créditos fotográficos','','#fotografias')}</div></div></footer>'''
 def trail_label(i):
  return {1:'Inicio',2:'Soluciones'}.get(i,titles[i])
@@ -433,7 +433,7 @@ home=f'''<section class="home">
 <h1><span data-edit="p1.title">Energía y servicios industriales</span><span aria-hidden="true">.</span></h1>
 <p>Desde Manizales llevamos ACPM a maquinaria y tanques. También ofrecemos energía solar, respaldo eléctrico y mantenimiento industrial.</p>
 {links(ct(14,"Solicitar cotización"),ct(2,"Ver soluciones","glass"))}</div>
-<div class="quick"><div class="wrap">{a(13,ic('pin')+'Consultar cobertura')}{a(16,ic('doc')+'Ficha para Compras')}{a(PQR,ic('headset')+'Radicar PQRS')}</div></div></section>
+<div class="quick"><div class="wrap">{a(13,ic('pin')+'Consultar cobertura')}{a(16,ic('doc')+'Ficha para Compras')}{a(PQR,ic('headset')+'Radicar o consultar PQRS')}</div></div></section>
 {customer_marks()}
 <section class="ci-stats" aria-label="C.I. Centro en cifras"><div class="wrap">
 <p><strong>+<span>9</span> M</strong> Galones suministrados al año</p>
@@ -535,7 +535,7 @@ def journey():
  return block+'</div>'
 page(8,'Cómo se registra una entrega de ACPM a maquinaria y cómo revisar el volumen de las tirillas frente al total de la remisión.',
  mast('Cómo entregamos','Del equipo a la remisión','En el suministro a boca de máquina puedes revisar cada entrega por equipo. Conoce los datos de la tirilla y cómo comprobar el total de la remisión.',links(ct(25,'Conciliar una remisión','ink'),a(4,'¿Recibes en tanque?','line')))+journey()+
- nextlinks('Para revisar una entrega',(href(15)+'#logistica','Consultar con Logística'),(PQR,'Radicar una PQRS'),(10,'Consultar acceso a CI Pulso'),(26,'Calidad y seguridad')))
+ nextlinks('Para revisar una entrega',(href(15)+'#logistica','Consultar con Logística'),(PQR,'Radicar o consultar una PQRS'),(10,'Consultar acceso a CI Pulso'),(26,'Calidad y seguridad')))
 if CASE:
  page(23,'Experiencias de suministro de ACPM en Colombia. Abastecimiento de maquinaria, flotas, tanques y plantas eléctricas, mantenimiento y control de entregas.',field_experience())
 
@@ -567,7 +567,7 @@ def phonegroup():
   anchor={'liderlogistica':'logistica','lidermantenimiento':'mantenimiento'}.get(email,email)
   body+=f'''<article id="{anchor}"><div>{kicker(area)}<h2>{need}</h2><p>{txt}</p></div><div>{whatsapp(phone)}<a href="mailto:{email}@cicentro.com.co">{ic("mail")} {email}@cicentro.com.co</a></div></article>'''
  return body+'</section>'
-page(15,'Teléfonos y correos de Comercial, Logística, Facturación, Mantenimiento, Compras y Talento Humano de C.I. Centro en Manizales.',mast('Atención','¿Con quién necesitas hablar?','Elige el área que gestiona tu solicitud. Para una entrega en curso, comunícate directamente con Logística.',links(ct(14,'Cotizar una compra nueva','ink'),a(12,'Ubicar la sede','line')))+f'<section class="wrap pqr-band" data-module="pqr"><div><h2>¿Quieres presentar una PQRS?</h2><p>Presenta una petición, queja, reclamo, sugerencia o felicitación. Guarda el comprobante que recibirás al finalizar. Si ya tienes un radicado, escribe a <a href="mailto:lidercomercial@cicentro.com.co">lidercomercial@cicentro.com.co</a> con ese número. No necesitas adjuntar los soportes otra vez.</p></div>{ct(PQR,"Radicar PQRS")}</section>'+phonegroup()+nextlinks('Recursos de consulta',(10,'CI Pulso'),(25,'Cotejar una remisión')))
+page(15,'Encuentra el canal de C.I. Centro para consultar una entrega, dar seguimiento a una PQRS o hablar con Comercial, Logística, Facturación y otras áreas.',mast('Atención','¿Con quién necesitas hablar?','Elige el área que gestiona tu solicitud. Para una entrega en curso, comunícate directamente con Logística.',links(ct(14,'Cotizar una compra nueva','ink'),a(12,'Ubicar la sede','line')))+f'<section class="wrap pqr-band" data-module="pqr"><div><h2>Radicación y seguimiento de PQRS</h2><p>Presenta una petición, queja, reclamo, sugerencia o felicitación. Al terminar, guarda el comprobante con tu número de radicado.</p><p><strong>¿Ya tienes un radicado?</strong> Abre el canal de PQRS, pega el número completo y selecciona «Consultar estado». No necesitas llenar el formulario otra vez.</p><p>Si tu solicitud sigue abierta, verás el plazo de respuesta. Si ya se resolvió, verás la fecha y hora de cierre cuando estén registradas.</p></div>{ct(PQR,"Radicar o consultar PQRS")}</section>'+phonegroup()+nextlinks('Recursos de consulta',(10,'CI Pulso'),(25,'Cotejar una remisión')))
 
 def printbar():
  return '<div class="printbar actions"><button type="button" class="btn ink" data-print>'+ic('print')+'Imprimir o guardar PDF</button><button class="btn light" data-share>'+ic('link')+'Copiar enlace</button><span role="status"></span></div>'
@@ -619,7 +619,7 @@ def supplier():
  options=''.join(f'<label data-service="{paths[LINE_IDS[slug]]}"><input type="checkbox" name="linea" value="{slug}" aria-controls="linea-{slug}"> <span>{esc(line.etiqueta)}</span></label>' for slug,line in LINEAS.items())
  sections=''.join(supplier_line(slug,line) for slug,line in LINEAS.items())
  request_offer=commercial_mail('Consulta de compra para C.I. Centro','Buenos días. Quisiera consultar la disponibilidad y las condiciones de compra para mi empresa. ¿Qué información adicional necesitan para preparar la propuesta? Gracias.')
- more=''.join(a(i,label+ic('arr')) for i,label in [(12,'Nuestra empresa'),(13,'Cobertura'),(26,'Calidad y seguridad'),(24,'Guías para comparar ofertas'),(23,'Experiencia'),(15,'Directorio completo'),(PQR,'Radicar PQRS')])
+ more=''.join(a(i,label+ic('arr')) for i,label in [(12,'Nuestra empresa'),(13,'Cobertura'),(26,'Calidad y seguridad'),(24,'Guías para comparar ofertas'),(23,'Experiencia'),(15,'Directorio completo'),(PQR,'Radicar o consultar PQRS')])
  quote=ct(14,'Cotizar en línea','ink') if LIVE else ''
  offer=f'<a data-sup-mail class="line" href="{esc(request_offer)}">{ic("mail")}Solicitar por correo</a>'
  return f'''<article class="wrap supplier" data-supplier>
@@ -707,7 +707,7 @@ info(18,'Privacidad',f'{RAZON} trata tus datos para responder a tus solicitudes,
  ('derechos','Consulta, corrección y supresión','Para conocer, actualizar o rectificar tus datos, solicitar prueba de tu autorización, preguntar por su uso, revocarla o pedir la supresión cuando proceda, escribe a '+privacy_email+' o dirígete a nuestra sede. Puedes solicitar gratuitamente la política de tratamiento vigente por estos medios. Indica tu nombre, cómo contactarte, qué necesitas y, si existe, la referencia del caso. Verificaremos tu identidad antes de entregar información. Si tu reclamo sigue sin resolverse, puedes acudir a la Superintendencia de Industria y Comercio después de agotar el trámite correspondiente.'),
  ('cotizaciones','Cuando pides una cotización','Comercial usa los datos de tu empresa, tu nombre, un correo o teléfono y la información del proyecto para evaluar tu solicitud y contactarte. Puede consultar a Logística o al equipo técnico para revisar la viabilidad. Solicitar una propuesta no te inscribe en campañas publicitarias.'),
  *([('canal','Cómo conociste a C.I. Centro','Si eliges un medio en el formulario de cotización, guardamos tu respuesta con la referencia de la solicitud para evaluar nuestros canales de atención. Solo si marcas la casilla adicional podemos incluir la página pública anterior de este sitio. Omitimos parámetros, búsquedas y direcciones externas. Puedes cotizar sin responder ni marcar la casilla.')] if LIVE and HOST=='https://cicentro.com.co' else []),
- ('pqrs','Cuando radicas una PQRS','Usamos la identificación, los datos de contacto, el relato y los soportes que aportas para distinguir tu caso, asignarlo, responder y hacer seguimiento. El equipo de mejora continua y los responsables autorizados tienen acceso al registro. Para consultar el estado, envía tu radicado a '+privacy_email+' sin reenviar archivos. Evita incluir datos sensibles, documentos de identidad o información de terceros que no sea necesaria.'),
+ ('pqrs','Cuando radicas una PQRS','Usamos la identificación, los datos de contacto, el relato y los soportes que aportas para distinguir tu caso, asignarlo, responder y hacer seguimiento. El equipo de mejora continua y los responsables autorizados tienen acceso al registro. <span data-module="pqr">Para '+a(PQR,'consultar el estado de tu PQRS')+', pega el número completo del radicado y selecciona «Consultar estado». Guarda ese número en privado. </span>Si el formulario solicita tu identificación o NIT, escribe solo el número. No adjuntes copias de documentos de identidad. Evita incluir datos sensibles o información innecesaria de terceros.'),
  ('pulso','Acceso a CI Pulso','Tu empresa designa a las personas autorizadas. Usamos su nombre y correo para invitarlas, identificar sus cuentas y administrar permisos. Registramos accesos y acciones de seguridad. Las entregas provienen de nuestra operación y de las mediciones disponibles. Una referencia de vehículo o equipo puede asociarse a una persona según el contexto. '+a(19,'Consulta las condiciones de CI Pulso',params='#ci-pulso')+'.'),
  ('conservacion','Conservación y proveedores','Conservamos el historial operativo de entregas para la trazabilidad interna. Los datos que identifican a personas se conservan mientras sean necesarios para la finalidad informada o exista un deber legal o contractual. Usamos servicios de alojamiento, correo y almacenamiento para gestionar las solicitudes y proteger el acceso. Desactivar una cuenta no elimina el historial de entregas de la empresa.'),
  *([('navegador','Datos en este navegador','Las sesiones de acceso usan cookies técnicas. Al pasar de Cobertura a Cotización, esta pestaña puede conservar ubicación, modalidad, frecuencia y condiciones de acceso. El formulario recupera esos datos durante dos minutos y los retira al leerlos. Para evitar solicitudes duplicadas puede reutilizar una referencia técnica de envío durante 24 horas.'),
@@ -773,6 +773,18 @@ def html(i,desc,body):
  ld.append({'@type':'WebSite','@id':HOST+'/#sitio',**brand,
             'url':HOST+'/','publisher':empresa,'inLanguage':'es-CO'})
  foto={'@type':'ImageObject','@id':url+'#imagen','contentUrl':image,'url':image,'width':width,'height':height,'caption':image_alt}
+ # Los créditos corresponden al archivo fuente. No atribuir a la empresa
+ # fotografías de terceros ni ofrecer licencias sobre el archivo institucional.
+ foto['encodingFormat']='image/webp'
+ ref=next((v for v in FOTOS if Path(v['ruta']).stem==og),None)
+ if ref:
+  foto['creditText']=ref['autor']
+  if ref['licencia_url'].startswith('https://') and not ref['licencia'].startswith('Dominio público'):
+   foto['license']=ref['licencia_url']
+  if ref['fuente'].startswith('https://'):
+   foto['isBasedOn']=ref['fuente']
+  if ref['licencia']=='Archivo institucional':
+   foto['creator']={**empresa,'@type':'Organization','name':brand['name']}
  web={'@type':'WebPage','@id':url+'#pagina','url':url,'name':name,'description':desc,'inLanguage':'es-CO',
       'isPartOf':{'@id':HOST+'/#sitio'},'publisher':empresa,'primaryImageOfPage':foto}
  ld.append(web)
@@ -842,8 +854,8 @@ def html(i,desc,body):
 <script type="application/ld+json">{data}</script>
 </head><body data-mode="{'live' if LIVE else 'contact'}" data-page="{i}"{mod(i)}>{content}</body></html>'''
  if not opt.offline:
-  markup=re.sub(r'(/assets/(?:site\.js|sectores\.css))"',r'\1?v=270101seo"',markup)
-  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101seo"')
+  markup=re.sub(r'(/assets/(?:site\.js|sectores\.css))"',r'\1?v=270101iv"',markup)
+  markup=markup.replace('/assets/base.css"', '/assets/base.css?v=270101iv"')
   markup=markup.replace('/assets/compra.js"', '/assets/compra.js?v=270101lista"')
   markup=markup.replace('/assets/portafolio.css"', '/assets/portafolio.css?v=261231f1"')
   markup=re.sub(r'(/assets/proveedor\.(?:js|css))"',r'\1?v=261230v4"',markup)

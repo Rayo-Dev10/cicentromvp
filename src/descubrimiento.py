@@ -70,7 +70,7 @@ TITULOS = {
     12: 'C.I. Centro Combustibles en Manizales, Caldas',
     13: 'Cobertura de entregas de ACPM por municipio',
     14: 'Cotizar ACPM, energía y servicios industriales',
-    15: 'Atención al cliente y canales de contacto',
+    15: 'Atención al cliente, PQRS y contactos por área',
     16: 'Ficha de proveedor para compras empresariales',
     17: 'Energía solar y mantenimiento para industrias',
     20: 'Cómo cotizar ACPM para una obra',
@@ -256,7 +256,7 @@ EDICIONES = {
         ('2027-01-01T16:57:25-05:00', (3,20,34,37,40,41)),         # fed8c40
         ('2027-01-01T17:33:01-05:00',                              # d74c4ba
          (1,2,4,5,6,7,8,17,19,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,38,39,42,43,44)),
-        ('2027-01-01', (14,)),                                     # Canales de cotización
+        ('2027-01-01T23:05:00-05:00', (14,15,18,29)),                                     # Canales de cotización
     ] for n in ids
 }
 

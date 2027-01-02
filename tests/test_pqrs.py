@@ -105,7 +105,11 @@ class Frontend(unittest.TestCase):
         self.assertTrue(page.locator('form').is_hidden())
         self.assertTrue(page.locator('[name=descripcion]').is_disabled())
         self.assertEqual(page.locator('form').get_attribute('method'), 'post')
-        self.assertTrue(page.locator('a[href^="mailto:lidercomercial@"]:visible').first.is_visible())
+        if page.locator('#alternate').count():
+            self.assertTrue(page.locator('#alternate a[href="https://cicentro.com.co/atencion/"]').is_visible())
+            self.assertIn('activa JavaScript',page.locator('#alternate').inner_text())
+        else:
+            self.assertTrue(page.locator('#pqrs-alternate a[href^="mailto:lidercomercial@"]').is_visible())
         self.assertFalse(self.posts or self.unknown)
 
     def test_blocked_scripts(self):
@@ -294,6 +298,8 @@ class Frontend(unittest.TestCase):
         self.assertEqual(raw.count('\f'),1)
         text=' '.join(raw.split())
         self.assertIn('Solicitud recibida',text)
+        self.assertIn('https://cicentro.com.co/pqr/',text)
+        self.assertNotIn('lidercomercial@',text)
         self.assertEqual(re.findall(r'CIC-\d{8}-[\dA-F]{8}',text),[reference])
         self.assertIn(date,text)
         if clock:
