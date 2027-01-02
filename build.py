@@ -762,7 +762,7 @@ def html(i,desc,body):
  elif i==10:metatitle='CI Pulso | Control de entregas de combustible'
  else:metatitle=esc(name+(' | C.I. Centro' if i in TITULOS or i in SECTOR_VIEW else ' | C.I. Centro Combustibles'))
  brand={'name':'C.I. Centro Combustibles','alternateName':'C.I. Centro'}
- ld=[{'@type':'Organization','@id':HOST+'/#empresa',**brand,'legalName':RAZON,'taxID':NIT,'url':HOST+'/','logo':HOST+'/assets/marca.webp','telephone':'+573103342007','email':'lidercomercial@cicentro.com.co','address':{'@type':'PostalAddress','addressLocality':'Manizales','addressRegion':'Caldas','addressCountry':'CO','streetAddress':'Km 11, vía al Magdalena'}}]
+ ld=[{'@type':'Organization','@id':HOST+'/#empresa',**brand,'legalName':RAZON,'taxID':NIT,'url':HOST+'/','image':HOST+'/assets/portada.webp','logo':HOST+'/assets/marca.webp','telephone':'+573103342007','email':'lidercomercial@cicentro.com.co','address':{'@type':'PostalAddress','addressLocality':'Manizales','addressRegion':'Caldas','addressCountry':'CO','streetAddress':'Km 11, vía al Magdalena'}}]
  # Vincular la identidad comercial y los recursos públicos sin crear sucursales,
  # coberturas, tarifas, reseñas, fechas ni acreditaciones que no figuren en el sitio.
  empresa={'@id':HOST+'/#empresa'}
